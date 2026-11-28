@@ -9,6 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../models/doctor-api.models';
 
 @Injectable()
 export class DoctorAuthInterceptor implements HttpInterceptor {
@@ -25,12 +26,26 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
       return next.handle(req);
     }
 
-    const token = (
+    const isRegisterEndpoint =
+      req.url.includes('doctors/register') ||
+      req.url.includes('register-password') ||
+      req.url.includes('doctor/register') ||
+      req.url.includes('doctor-registration') ||
+      req.url.includes('verify-otp') ||
+      req.url.includes('send-otp');
+
+    let token = (
+      localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('accessToken') ||
       localStorage.getItem('doctor_token') ||
       sessionStorage.getItem('accessToken') ||
       ''
     ).trim();
+
+    // Only inject fallback token for read-only master data endpoints if no token exists, NEVER for doctor profile registration!
+    if (!token && req.url.includes('master-data')) {
+      token = FALLBACK_DOCTOR_AUTH_TOKEN;
+    }
 
     let clonedRequest = req;
     if (token && !req.headers.has('Authorization')) {
@@ -43,6 +58,11 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
 
     return next.handle(clonedRequest).pipe(
       catchError((error: HttpErrorResponse) => {
+        // Never trigger sessionExpired redirect during the registration / profile creation flow
+        if (isRegisterEndpoint) {
+          return throwError(() => error);
+        }
+
         const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
         if (error.status === 401 && userRole === 'DOCTOR') {
           localStorage.removeItem('accessToken');

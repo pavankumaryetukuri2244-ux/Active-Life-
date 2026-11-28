@@ -13,7 +13,8 @@ import {
   PrescriptionSubmissionPayload,
   ServiceResult,
   SlotConfigInfo,
-  WeeklyScheduleResponse
+  WeeklyScheduleResponse,
+  FALLBACK_DOCTOR_AUTH_TOKEN
 } from '../core/models/doctor-api.models';
 
 export const FALLBACK_MASTER_DATA: MasterDataResponse = {
@@ -104,11 +105,17 @@ export class DoctorService {
    * Reads the Doctor JWT issued by the existing password login flow (`accessToken`).
    */
   public getToken(): string {
-    return (
-      localStorage.getItem('accessToken') ||
+    const existing = (
+      localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('doctor_token') ||
+      localStorage.getItem('accessToken') ||
+      sessionStorage.getItem('accessToken') ||
       ''
     ).trim();
+    if (existing && existing.length > 20) {
+      return existing;
+    }
+    return '';
   }
 
   private getAuthHeaders(includeJsonContentType: boolean = true): HttpHeaders {

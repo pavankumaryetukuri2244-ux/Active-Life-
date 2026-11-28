@@ -498,7 +498,7 @@
                [class.da-doc-viewer-pdf]="isPdf(activeCertificateDoc.url)"
                [class.da-doc-viewer-img]="!isPdf(activeCertificateDoc.url)"
                style="position: relative; overflow: hidden; background: #F8FAFC;">
-            @if (activeCertificateDoc.url) {
+            @if (activeCertificateDoc.url && !docImageLoadFailed) {
               @if (isPdf(activeCertificateDoc.url)) {
                 <iframe id="daCertPdfIframe"
                   [src]="safeDocUrl"

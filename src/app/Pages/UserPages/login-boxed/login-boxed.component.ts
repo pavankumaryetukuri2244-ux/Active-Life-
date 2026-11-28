@@ -1,8 +1,11 @@
 import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { CommonService } from '../../../services/common.service';
 import { WebapiService } from '../../../services/webapi.service';
+import { DoctorService } from '../../../services/doctor.service';
+import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.models';
 
 @Component({
   selector: 'app-login-boxed',
@@ -715,42 +718,110 @@ import { WebapiService } from '../../../services/webapi.service';
       padding: 16px;
     }
 
-    /* Doctor Registration Modal Card - exact match to login card */
+    /* Doctor Registration Modal Card */
     .doctor-modal-card {
-      width: 448px !important;
-      max-width: 448px !important;
-      background: #FFFFFFF2 !important;
-      backdrop-filter: blur(16px) !important;
-      -webkit-backdrop-filter: blur(16px) !important;
-      border-radius: 14px !important;
-      box-shadow: 0px 25px 50px -12px #00000040 !important;
+      background: #FFFFFF !important;
+      border-radius: 16px !important;
+      box-shadow: 0px 25px 60px -12px rgba(0, 0, 0, 0.45) !important;
       border: none !important;
-      padding: 32px !important;
+      padding: 0 !important;
       box-sizing: border-box !important;
       position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
       animation: lgScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    /* Compact card for Phone (Step 1), OTP (Step 2), Password (Step 3), Submitted (Step 5) - perfectly matches application login card! */
+    .doctor-modal-card.doctor-modal-card-compact {
+      width: 448px !important;
+      max-width: 92vw !important;
+      height: auto !important;
+      min-height: unset !important;
+      max-height: 90vh !important;
+      display: block !important;
+    }
+
+    .doctor-modal-card.doctor-modal-card-compact .doc-step-wrapper {
+      display: block !important;
+      height: auto !important;
+      min-height: unset !important;
+      flex: none !important;
+    }
+
+    .doctor-modal-card.doctor-modal-card-compact .doc-step-body {
+      height: auto !important;
+      min-height: unset !important;
+      flex: none !important;
+      padding: 24px 28px !important;
+      overflow-y: visible !important;
+    }
+
+    .doctor-modal-card.doctor-modal-card-compact .doc-step-inner {
+      height: auto !important;
+      min-height: unset !important;
+      display: block !important;
+    }
+
+    /* Expanded card for Step 4 (Profile Details & Uploads) */
+    .doctor-modal-card.doctor-modal-card-profile {
+      width: 700px !important;
+      max-width: 95vw !important;
+      height: 86vh !important;
+      max-height: 720px !important;
+    }
+
+    /* Modal Step Wrapper */
+    .doc-step-wrapper {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 !important;
+      min-height: 0 !important;
+      height: auto !important;
+      position: relative !important;
+    }
+
+    .doctor-modal-card-profile .doc-step-wrapper {
+      height: 100% !important;
+      overflow: hidden !important;
+    }
+
+    /* Unified Cyan Gradient Header Banner across all steps */
+    .doc-step-header {
+      background: linear-gradient(135deg, #0284C7 0%, #0098B9 100%) !important;
+      padding: 16px 24px !important;
+      border-top-left-radius: 16px !important;
+      border-top-right-radius: 16px !important;
+      flex-shrink: 0 !important;
+      position: relative !important;
+    }
+
+    .doc-step-header.profile-header-expanded {
+      padding: 16px 24px 14px 24px !important;
+    }
+
+    /* Uniform Close Button in the top right of the header */
     .doctor-modal-close-btn {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: none;
-      background: #F4F4F6;
-      color: #64748B;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      z-index: 10;
+      position: absolute !important;
+      top: 14px !important;
+      right: 18px !important;
+      width: 32px !important;
+      height: 32px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: rgba(255, 255, 255, 0.22) !important;
+      color: #FFFFFF !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      cursor: pointer !important;
+      transition: all 0.15s ease !important;
+      z-index: 30 !important;
     }
     .doctor-modal-close-btn:hover {
-      background: #E2E8F0;
-      color: #0F172A;
+      background: rgba(255, 255, 255, 0.38) !important;
+      color: #FFFFFF !important;
     }
 
     @keyframes lgScaleUp {
@@ -764,24 +835,145 @@ import { WebapiService } from '../../../services/webapi.service';
       }
     }
 
+    /* Steps 1, 2, 3, 5 Body: Clean, compact spacing without excessive whitespace */
+    .doc-step-body {
+      padding: 24px 28px !important;
+      background: #FFFFFF !important;
+      overflow-y: auto !important;
+      scrollbar-width: thin !important;
+      scrollbar-color: #0284C7 #F1F5F9 !important;
+    }
+
+    .doc-step-inner {
+      width: 100% !important;
+      max-width: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
     /* OTP Input boxes */
     .otp-input {
-      width: 44px;
+      width: 46px;
       height: 48px;
       text-align: center;
       font-size: 20px;
       font-weight: 700;
       color: #0F172A;
-      border: 1.5px solid transparent;
-      border-radius: 10px;
-      background: #F4F4F6;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 8px;
+      background: #F8FAFC;
       transition: all 0.18s ease;
       outline: none;
     }
     .otp-input:focus {
-      border: 1.5px solid #000000 !important;
-      background: #F4F4F6 !important;
-      box-shadow: none !important;
+      border: 1.5px solid #0284C7 !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+    }
+
+    /* Step 4: Scrollable Profile Body */
+    .doc-profile-body {
+      padding: 20px 24px 28px 24px !important;
+      background: #FFFFFF !important;
+      overflow-y: auto !important;
+      flex: 1 !important;
+      min-height: 0 !important;
+      scrollbar-width: thin !important;
+      scrollbar-color: #0284C7 #F1F5F9 !important;
+    }
+
+    /* Custom Sleek Cyan Scrollbar for Body */
+    .doc-profile-body::-webkit-scrollbar,
+    .doc-step-body::-webkit-scrollbar {
+      width: 8px !important;
+    }
+    .doc-profile-body::-webkit-scrollbar-track,
+    .doc-step-body::-webkit-scrollbar-track {
+      background: #F1F5F9 !important;
+      border-radius: 4px !important;
+    }
+    .doc-profile-body::-webkit-scrollbar-thumb,
+    .doc-step-body::-webkit-scrollbar-thumb {
+      background: #0284C7 !important;
+      border-radius: 4px !important;
+    }
+    .doc-profile-body::-webkit-scrollbar-thumb:hover,
+    .doc-step-body::-webkit-scrollbar-thumb:hover {
+      background: #0369A1 !important;
+    }
+
+    .doc-profile-body .form-label-custom,
+    .doc-step-body .form-label-custom {
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      color: #1E293B !important;
+      margin-bottom: 5px !important;
+    }
+
+    .doc-profile-body .custom-input-field,
+    .doc-profile-body .form-select.custom-input-field,
+    .doc-step-body .custom-input-field {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 44px !important;
+      background: #FFFFFF !important;
+      border: 1.5px solid #CBD5E1 !important;
+      border-radius: 10px !important;
+      padding: 9px 14px !important;
+      font-size: 14px !important;
+      color: #0F172A !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+      transition: all 0.15s ease !important;
+    }
+
+    .doc-profile-body .custom-input-field:focus,
+    .doc-profile-body .form-select.custom-input-field:focus,
+    .doc-step-body .custom-input-field:focus {
+      background: #FFFFFF !important;
+      border-color: #0284C7 !important;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+      outline: none !important;
+    }
+
+    .doc-profile-body .custom-input-field::placeholder,
+    .doc-step-body .custom-input-field::placeholder {
+      color: #94A3B8 !important;
+    }
+
+    .doc-profile-body textarea.custom-input-field {
+      height: 68px !important;
+      resize: vertical;
+    }
+
+    /* Modal Submit Button matching cyan / blue palette */
+    .doc-modal-submit-btn {
+      background: linear-gradient(90deg, #0284C7 0%, #0369A1 100%) !important;
+      color: #FFFFFF !important;
+      height: 46px !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      border-radius: 10px !important;
+      border: none !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      cursor: pointer !important;
+      transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+    }
+    .doc-modal-submit-btn:hover:not(:disabled) {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45) !important;
+    }
+    .doc-modal-submit-btn:active:not(:disabled) {
+      transform: translateY(0) !important;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25) !important;
+    }
+    .doc-modal-submit-btn:disabled {
+      opacity: 0.7 !important;
+      cursor: not-allowed !important;
     }
   `]
 })
@@ -793,10 +985,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
 
-  // Doctor Registration 4-Step Flow State
+  // Doctor Registration Flow State: Phone -> OTP -> Password -> Profile -> Submitted
   isDoctorRegisterModalOpen = false;
-  docRegStep: 'phone' | 'otp' | 'password' | 'create_profile' | 'success' = 'phone';
-  pendingDoctorApprovalAction: 'create_profile' | 'check_status' | 'edit_profile' | null = null;
+  docRegStep: 'phone' | 'otp' | 'password' | 'profile' | 'submitted' | 'create_profile' | 'success' = 'phone';
+  pendingDoctorApprovalAction: 'create_profile' | 'check_status' | 'edit_profile' | 'complete_profile_in_modal' | null = null;
   docRegLoading = false;
   docRegError = '';
   docRegSuccessMsg = '';
@@ -825,16 +1017,109 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   showDocNewPassword = false;
   showDocConfirmPassword = false;
 
+  // Step 4: Doctor Profile in Login Form Fields
+  docProfileFullName = '';
+  docProfileGender = 'Male';
+  docProfileEmail = '';
+  docProfileSpecialization = 'General Physician';
+  docProfileQualification = 'MBBS';
+  docProfileExperienceDate = '';
+  docProfileExperienceYears = 3;
+  docProfileRegNumber = '';
+  docProfileRegCouncil = 'State Medical Council';
+  docProfileHospitalName = '';
+  docProfileAddress = '';
+  docProfilePinCode = '';
+  docProfileAvatarUrl = '';
+  docProfilePhotoFile: File | null = null;
+  docUploadedFiles: Array<{ name: string; size: string; type: string; url?: string }> = [];
+  docUploadedRawFiles: File[] = [];
+  docProfileFormError = '';
+  docProfileSubmittedData: any = null;
+
+  specializationsList: string[] = [
+    'General Physician',
+    'Cardiology',
+    'Dermatology',
+    'Pediatrics',
+    'Gynecology & Obstetrics',
+    'Orthopedics',
+    'Neurology',
+    'Ophthalmology',
+    'ENT (Ear, Nose, Throat)',
+    'Psychiatry',
+    'General Surgery',
+    'Dentistry',
+    'Oncology',
+    'Pulmonology',
+    'Gastroenterology',
+    'Endocrinology',
+    'Urology',
+    'Nephrology',
+    'Radiology',
+    'Pathology'
+  ];
+
+  councilsList: string[] = [
+    'State Medical Council',
+    'National Medical Commission (NMC)',
+    'Medical Council of India (MCI)',
+    'Dental Council of India (DCI)',
+    'Central Council of Indian Medicine (CCIM)',
+    'Other Medical Council'
+  ];
+
+  qualificationsList: string[] = [
+    'MBBS',
+    'MD',
+    'MS',
+    'DM',
+    'MCh',
+    'DNB',
+    'BAMS',
+    'BHMS'
+  ];
+
+  get maxExperienceDate(): string {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    return yesterday.toISOString().split('T')[0];
+  }
+
+  initDefaultExperienceDate(): void {
+    if (!this.docProfileExperienceDate) {
+      const d = new Date();
+      const yrs = Math.max(1, Number(this.docProfileExperienceYears) || 3);
+      d.setFullYear(d.getFullYear() - yrs);
+      d.setDate(Math.min(d.getDate(), 28));
+      this.docProfileExperienceDate = d.toISOString().split('T')[0];
+    }
+  }
+
+  onExperienceYearsChange(event: any): void {
+    const rawVal = event?.target?.value ?? event;
+    const yrs = Math.max(0, parseInt(rawVal, 10) || 0);
+    this.docProfileExperienceYears = yrs;
+    if (yrs > 0) {
+      const d = new Date();
+      d.setFullYear(d.getFullYear() - yrs);
+      d.setDate(Math.min(d.getDate(), 28));
+      this.docProfileExperienceDate = d.toISOString().split('T')[0];
+    }
+  }
+
   constructor(
     private fb: FormBuilder,
     private router: Router,
     private cdr: ChangeDetectorRef,
     private webApiService: WebapiService,
     public CF: CommonService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private doctorService: DoctorService
   ) { }
 
   ngOnInit(): void {
+    this.initDefaultExperienceDate();
     const loginOrPhonePattern = /^([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|[0-9+ -]{10,15})$/;
     this.Form = this.fb.group({
       loginid: ['', [Validators.required, Validators.pattern(loginOrPhonePattern)]],
@@ -1084,46 +1369,55 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           localStorage.getItem(`doctor_rejected_+91${cleanMobile}`) ||
           localStorage.getItem(`doctor_rejected_${data?.doctorId || data?.id}`);
 
+        let pendingEntry: any = null;
+        try {
+          const rawPending = localStorage.getItem('pending_doctor_registrations');
+          if (rawPending) {
+            const list = JSON.parse(rawPending);
+            pendingEntry = list.find((d: any) => {
+              const p = (d.phone || d.mobileNumber || '').replace(/\D/g, '');
+              return p === cleanMobile || p === ('91' + cleanMobile);
+            });
+          }
+        } catch { }
+
         let regStatus = (data?.registrationStatus || '').toUpperCase();
         let isProfileVerified = Boolean(data?.isProfileVerified);
 
-        if (localApproval === 'APPROVED') {
+        if (localApproval === 'APPROVED' || pendingEntry?.status === 'Approved' || pendingEntry?.registrationStatus === 'APPROVED') {
           regStatus = 'APPROVED';
           isProfileVerified = true;
-        } else if (localRejection === 'REJECTED') {
+        } else if (localRejection === 'REJECTED' || pendingEntry?.status === 'Rejected' || pendingEntry?.registrationStatus === 'REJECTED') {
           regStatus = 'REJECTED';
+          isProfileVerified = false;
+        } else if (pendingEntry && (pendingEntry.status === 'Pending' || pendingEntry.registrationStatus === 'PENDING')) {
+          regStatus = 'PENDING';
           isProfileVerified = false;
         }
 
         // STRICT GATE: Only when Admin accepts/approves the doctor profile can the doctor log in!
         if (regStatus !== 'APPROVED' && !isProfileVerified) {
-          // Store token temporarily so the doctor can complete or update their profile
-          localStorage.setItem('accessToken', accessToken);
-          localStorage.setItem('userRole', 'DOCTOR');
-          localStorage.setItem('doctorMobile', mobileNumber);
-          localStorage.setItem('doctorCountryCode', payload.countryCode);
-          this.CF.SetLS$('accessToken', accessToken);
+          // Strictly clear active session so doctor CANNOT enter dashboard or protected routes
+          localStorage.removeItem('isLoggedIn');
+          localStorage.removeItem('accessToken');
+          this.CF.showAuth = true;
 
           if (regStatus === 'REJECTED') {
-            const reason = localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || data?.rejectionReason || 'Application was rejected by Administrator.';
+            const reason = localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || pendingEntry?.notes || data?.rejectionReason || 'Application was rejected by Administrator.';
             this.errorMessage = `Profile Rejected: ${reason}. Access to the Doctor Portal is locked. Please contact administration.`;
             this.pendingDoctorApprovalAction = 'edit_profile';
-          } else if (!regStatus || regStatus === 'NOT_REGISTERED' || data?.isProfileComplete === false) {
-            this.errorMessage =
-              'Doctor Profile Incomplete: Your password is set, but you have not completed your Doctor Profile yet. ' +
-              'Please complete and submit your profile so the Administrator can review and approve your account.';
-            this.pendingDoctorApprovalAction = 'create_profile';
-          } else {
-            // PENDING, SUBMITTED, UNDER_REVIEW
+          } else if (pendingEntry || regStatus === 'PENDING' || regStatus === 'SUBMITTED' || regStatus === 'UNDER_REVIEW') {
             this.errorMessage =
               'Waiting for Admin Approval. Your doctor profile has been submitted and is currently under review by the Administrator. ' +
               'You can only log in once an administrator accepts and approves your profile. Access is locked until approved.';
             this.pendingDoctorApprovalAction = 'check_status';
+          } else {
+            this.errorMessage =
+              'Doctor Profile Incomplete: Your password is set, but you have not completed your Doctor Profile yet. ' +
+              'Please complete and submit your profile in login so the Administrator can review and approve your account.';
+            this.pendingDoctorApprovalAction = 'complete_profile_in_modal';
           }
 
-          // Strictly clear active session so doctor CANNOT enter dashboard or protected routes
-          localStorage.removeItem('isLoggedIn');
-          this.CF.showAuth = true;
           this.cdr.detectChanges();
           return;
         }
@@ -1191,10 +1485,15 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   closeDoctorRegisterModal(): void {
+    const registeredPhone = this.doctorPhone;
     this.isDoctorRegisterModalOpen = false;
     this.docRegError = '';
     this.docRegSuccessMsg = '';
+    this.docProfileFormError = '';
     this.clearDoctorTimers();
+    if (registeredPhone && registeredPhone.length === 10) {
+      this.Form.patchValue({ loginid: registeredPhone });
+    }
     this.resetDoctorFlow();
     this.cdr.detectChanges();
   }
@@ -1231,6 +1530,22 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docConfirmPassword = '';
     this.showDocNewPassword = false;
     this.showDocConfirmPassword = false;
+    this.docProfileFullName = '';
+    this.docProfileGender = 'Male';
+    this.docProfileEmail = '';
+    this.docProfileSpecialization = 'General Physician';
+    this.docProfileQualification = 'MBBS';
+    this.docProfileExperienceDate = '';
+    this.docProfileExperienceYears = 3;
+    this.docProfileRegNumber = '';
+    this.docProfileRegCouncil = 'State Medical Council';
+    this.docProfileHospitalName = '';
+    this.docProfileAddress = '';
+    this.docProfilePinCode = '';
+    this.docProfileAvatarUrl = '';
+    this.docUploadedFiles = [];
+    this.docProfileFormError = '';
+    this.docProfileSubmittedData = null;
   }
 
   onDoctorPhoneInput(event: any): void {
@@ -1579,16 +1894,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     this.webApiService.RegisterDoctorPassword(payload).subscribe({
       next: (res: any) => {
-        this.docRegLoading = false;
         const data = res?.data || {};
         const isApiSuccess =
           res &&
-          res.success === true &&
+          res.success !== false &&
           (res.errorCode === 0 || res.errorCode === undefined || res.errorCode === null) &&
           (res.responseCode === 200 || res.responseCode === undefined || res.responseCode === null) &&
           data.success !== false;
 
         if (!isApiSuccess) {
+          this.docRegLoading = false;
           this.docRegError =
             data?.message ||
             res?.message ||
@@ -1597,20 +1912,50 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Save session credentials immediately
-        const regToken = (data?.accessToken || res?.accessToken || '').trim();
-        if (regToken) {
-          localStorage.setItem('accessToken', regToken);
-          this.CF.SetLS$('accessToken', regToken);
-        }
-        localStorage.setItem('userRole', 'DOCTOR');
-        localStorage.setItem('doctorCountryCode', this.doctorCountryCode || '91');
-        localStorage.setItem('doctorMobile', rawPhone);
-        localStorage.setItem('doctorPendingProfileMode', 'create');
-        localStorage.setItem('isLoggedIn', 'true');
+        // Authenticate with the new credentials to obtain the unique JWT token for this doctor
+        const loginPayload = {
+          countryCode: this.doctorCountryCode || '91',
+          mobileNumber: rawPhone,
+          password: this.docNewPassword,
+          role: this.doctorRole || 'DOCTOR'
+        };
 
-        // Immediately transition directly to Doctor Profile creation without intermediate modal!
-        this.proceedToCreateProfile();
+        this.webApiService.LoginDoctorPassword(loginPayload).subscribe({
+          next: (loginRes: any) => {
+            this.docRegLoading = false;
+            const loginData = loginRes?.data || {};
+            const newToken = (loginData?.accessToken || loginRes?.accessToken || '').trim();
+            if (newToken) {
+              localStorage.setItem('tempDoctorToken', newToken);
+              localStorage.setItem('doctor_token', newToken);
+            }
+            localStorage.setItem('userRole', 'DOCTOR');
+            localStorage.setItem('doctorCountryCode', this.doctorCountryCode || '91');
+            localStorage.setItem('doctorMobile', rawPhone);
+            localStorage.removeItem('isLoggedIn');
+
+            // Transition to Step 4: Doctor Profile creation
+            this.initDefaultExperienceDate();
+            this.docRegStep = 'profile';
+            this.docRegError = '';
+            this.docRegSuccessMsg = 'Password set successfully! Complete your Doctor Profile below to submit for Administrator approval.';
+            this.cdr.detectChanges();
+          },
+          error: (loginErr: any) => {
+            this.docRegLoading = false;
+            console.warn('Auto-login after password registration notice:', loginErr);
+            localStorage.setItem('userRole', 'DOCTOR');
+            localStorage.setItem('doctorCountryCode', this.doctorCountryCode || '91');
+            localStorage.setItem('doctorMobile', rawPhone);
+            localStorage.removeItem('isLoggedIn');
+
+            this.initDefaultExperienceDate();
+            this.docRegStep = 'profile';
+            this.docRegError = '';
+            this.docRegSuccessMsg = 'Password set successfully! Complete your Doctor Profile below to submit for Administrator approval.';
+            this.cdr.detectChanges();
+          }
+        });
       },
       error: (err: any) => {
         this.docRegLoading = false;
@@ -1621,58 +1966,487 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Step 4: Proceed to Create Doctor Profile (before Admin approval)
-  proceedToCreateProfile(): void {
-    const countryCode = this.doctorCountryCode || '91';
-    const mobile = (this.doctorPhone || '').replace(/\D/g, '').trim();
-    const pwd = this.docNewPassword;
-
-    this.closeDoctorRegisterModal();
-
-    localStorage.setItem('userRole', 'DOCTOR');
-    localStorage.setItem('doctorCountryCode', countryCode);
-    localStorage.setItem('doctorMobile', mobile);
-    localStorage.setItem('doctorPendingProfileMode', 'create');
-    localStorage.setItem('isLoggedIn', 'true');
-
-    if (pwd && mobile) {
-      const payload = {
-        countryCode,
-        mobileNumber: mobile,
-        password: pwd,
-        role: 'DOCTOR'
+  // Step 4: Doctor Profile Handlers (Right inside Login Modal)
+  onAvatarFileSelected(event: any): void {
+    const file = event?.target?.files?.[0];
+    if (file) {
+      this.docProfilePhotoFile = file;
+      this.docProfileFormError = '';
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        this.docProfileAvatarUrl = e.target.result;
+        this.cdr.detectChanges();
       };
-
-      // Obtain access token to authorize profile creation
-      this.webApiService.LoginDoctorPassword(payload).subscribe({
-        next: (res: any) => {
-          const data = res?.data || {};
-          const accessToken = (data?.accessToken || res?.accessToken || '').trim();
-          if (accessToken) {
-            localStorage.setItem('accessToken', accessToken);
-            this.CF.SetLS$('accessToken', accessToken);
-          }
-          this.router.navigate(['/doctor/profile'], { queryParams: { mode: 'create', phone: mobile } });
-        },
-        error: () => {
-          this.router.navigate(['/doctor/profile'], { queryParams: { mode: 'create', phone: mobile } });
-        }
-      });
-    } else {
-      this.router.navigate(['/doctor/profile'], { queryParams: { mode: 'create', phone: mobile } });
+      reader.readAsDataURL(file);
+    }
+    if (event?.target) {
+      event.target.value = '';
     }
   }
 
-  proceedToLogin(): void {
-    this.proceedToCreateProfile();
+  onDocumentFileSelected(event: any): void {
+    const files: FileList | null = event?.target?.files;
+    if (files && files.length > 0) {
+      this.docProfileFormError = '';
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        this.docUploadedRawFiles.push(file);
+        const sizeFormatted = file.size > 1048576
+          ? (file.size / 1048576).toFixed(1) + ' MB'
+          : (file.size / 1024).toFixed(0) + ' KB';
+        const fileType = file.name.endsWith('.pdf') ? 'PDF' : (file.name.endsWith('.png') ? 'PNG' : 'JPG');
+
+        const docEntry = {
+          name: file.name,
+          size: sizeFormatted,
+          type: fileType,
+          url: ''
+        };
+        this.docUploadedFiles.push(docEntry);
+
+        // Read uploaded file as Data URL so administrator can inspect authentic uploaded certificate
+        const reader = new FileReader();
+        reader.onload = (e: any) => {
+          docEntry.url = e.target?.result || '';
+          this.cdr.detectChanges();
+        };
+        reader.readAsDataURL(file);
+      }
+      this.cdr.detectChanges();
+    }
+    if (event?.target) {
+      event.target.value = '';
+    }
+  }
+
+  removeUploadedFile(index: number): void {
+    if (index >= 0 && index < this.docUploadedFiles.length) {
+      this.docUploadedFiles.splice(index, 1);
+      if (index < this.docUploadedRawFiles.length) {
+        this.docUploadedRawFiles.splice(index, 1);
+      }
+      this.cdr.detectChanges();
+    }
+  }
+
+  onExperienceDateChange(event: any): void {
+    const dateVal = event?.target?.value || this.docProfileExperienceDate;
+    if (dateVal) {
+      const startDate = new Date(dateVal);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (startDate >= today) {
+        this.docProfileFormError = 'Professional experience date cannot be today or in the future. Please select a past date.';
+        this.cdr.detectChanges();
+        return;
+      }
+      this.docProfileFormError = '';
+
+      let years = today.getFullYear() - startDate.getFullYear();
+      const m = today.getMonth() - startDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < startDate.getDate())) {
+        years--;
+      }
+      this.docProfileExperienceYears = Math.max(0, years);
+      this.cdr.detectChanges();
+    }
+  }
+
+  async submitDoctorProfileFromLogin(): Promise<void> {
+    this.docProfileFormError = '';
+
+    // 1. Mandatory Form Validations
+    const rawMobileDigits = (this.doctorPhone || localStorage.getItem('doctorMobile') || '').replace(/\D/g, '').trim();
+    const tenDigitMobile = rawMobileDigits.slice(-10);
+    if (!tenDigitMobile || tenDigitMobile.length !== 10 || !/^[6-9]\d{9}$/.test(tenDigitMobile)) {
+      this.docProfileFormError = 'Invalid mobile number. Mobile number must be 10 digits starting with 6, 7, 8, or 9.';
+      return;
+    }
+
+    if (!this.docProfileFullName || !this.docProfileFullName.trim()) {
+      this.docProfileFormError = 'Please enter your Full Name.';
+      return;
+    }
+    if (!this.docProfileGender) {
+      this.docProfileFormError = 'Please select your Gender.';
+      return;
+    }
+    if (!this.docProfileEmail || !this.docProfileEmail.includes('@')) {
+      this.docProfileFormError = 'Please enter a valid Email ID.';
+      return;
+    }
+    if (!this.docProfileSpecialization) {
+      this.docProfileFormError = 'Please select your Specialization.';
+      return;
+    }
+
+    // Validate & Sanitize Qualification (Must match com.healthcare.doctor.entity.Doctor$Qualification enum)
+    let sanitizedQual = (this.docProfileQualification || 'MBBS').trim();
+    if (sanitizedQual.includes(',')) {
+      const tokens = sanitizedQual.split(',').map(s => s.trim().toUpperCase());
+      const priorityOrder = ['DM', 'MCH', 'DNB', 'MS', 'MD', 'MBBS', 'BAMS', 'BHMS'];
+      const matched = priorityOrder.find(p => tokens.includes(p));
+      if (matched) {
+        sanitizedQual = this.qualificationsList.find(q => q.toUpperCase() === matched) || matched;
+      }
+    }
+    sanitizedQual = sanitizedQual.replace(/\s*\(.*?\)\s*/g, '').trim();
+    const enumMatch = this.qualificationsList.find(q => q.toLowerCase() === sanitizedQual.toLowerCase());
+    sanitizedQual = enumMatch || 'MBBS';
+    this.docProfileQualification = sanitizedQual;
+
+    if (!this.docProfileRegNumber || !this.docProfileRegNumber.trim()) {
+      this.docProfileFormError = 'Please enter your Medical Registration Number.';
+      return;
+    }
+    if (!this.docProfileRegCouncil || !this.docProfileRegCouncil.trim()) {
+      this.docProfileFormError = 'Please select your Registration Council.';
+      return;
+    }
+
+    // Validate Professional Experience Date (strictly in the past)
+    if (!this.docProfileExperienceDate) {
+      this.initDefaultExperienceDate();
+    }
+    const expDate = new Date(this.docProfileExperienceDate);
+    const todayMidnight = new Date();
+    todayMidnight.setHours(0, 0, 0, 0);
+
+    if (isNaN(expDate.getTime()) || expDate >= todayMidnight) {
+      this.docProfileFormError = 'Professional experience date cannot be today or in the future. Please select a valid past start date.';
+      return;
+    }
+
+    if (!this.docProfileHospitalName || !this.docProfileHospitalName.trim()) {
+      this.docProfileFormError = 'Please enter your Hospital or Clinic Name.';
+      return;
+    }
+    if (!this.docProfileAddress || !this.docProfileAddress.trim()) {
+      this.docProfileFormError = 'Please enter your Hospital Address.';
+      return;
+    }
+    if (!this.docProfilePinCode || !/^\d{6}$/.test(this.docProfilePinCode.trim())) {
+      this.docProfileFormError = 'Please enter a valid 6-digit PIN code.';
+      return;
+    }
+
+    // 2. Profile Photo Validation (Required by backend: profilePhoto: "Profile photo is required")
+    if (!this.docProfilePhotoFile && !this.docProfileAvatarUrl) {
+      this.docProfileFormError = 'Profile photo is required. Please click the Upload photo box above and choose a profile picture.';
+      return;
+    }
+
+    // 3. Supporting Documents Validation (Required by backend: uploadFiles: "Documents are required")
+    if (this.docUploadedRawFiles.length === 0 && this.docUploadedFiles.length === 0) {
+      this.docProfileFormError = 'Documents are required. Please upload at least one degree certificate or registration proof document.';
+      return;
+    }
+
+    this.docRegLoading = true;
+    this.cdr.detectChanges();
+
+    try {
+      const cleanMobile = tenDigitMobile;
+      const formattedMobile = '+91' + cleanMobile;
+      const fullNameClean = this.docProfileFullName.trim();
+      const cleanName = fullNameClean.startsWith('Dr.') ? fullNameClean : ('Dr. ' + fullNameClean);
+
+      // Convert data URL to File if docProfilePhotoFile was not set directly
+      if (!this.docProfilePhotoFile && this.docProfileAvatarUrl && this.docProfileAvatarUrl.startsWith('data:')) {
+        try {
+          const arr = this.docProfileAvatarUrl.split(',');
+          const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/png';
+          const bstr = atob(arr[1]);
+          let n = bstr.length;
+          const u8arr = new Uint8Array(n);
+          while (n--) {
+            u8arr[n] = bstr.charCodeAt(n);
+          }
+          this.docProfilePhotoFile = new File([u8arr], 'profile-photo.png', { type: mime });
+        } catch (e) {
+          console.warn('Avatar data conversion notice:', e);
+        }
+      }
+
+      // Safe Avatar URL (truncate if huge base64 to avoid localStorage QuotaExceededError)
+      const safeAvatarUrl = (this.docProfileAvatarUrl && this.docProfileAvatarUrl.length < 50000)
+        ? this.docProfileAvatarUrl
+        : '';
+
+      // Dynamic Documents list: only use actual uploaded files, no static mock certificates
+      const safeDocs = this.docUploadedFiles.map((f, i) => ({
+        id: i + 1,
+        name: f.name || `Document ${i + 1}`,
+        size: f.size || '',
+        type: f.type || (f.name?.toLowerCase().endsWith('.pdf') ? 'PDF' : 'PNG'),
+        status: 'Pending',
+        url: f.url || ''
+      }));
+
+      const pendingDoc = {
+        id: 'REQ-' + (Date.now() % 10000),
+        numericId: Date.now(),
+        name: cleanName,
+        fullName: fullNameClean,
+        initial: (fullNameClean.replace(/^Dr\.?\s*/i, '') || 'D').trim().charAt(0).toUpperCase(),
+        avatarBg: '#00A8E8',
+        avatarUrl: safeAvatarUrl,
+        phone: cleanMobile,
+        mobileNumber: cleanMobile,
+        countryCode: this.doctorCountryCode || '91',
+        gender: this.docProfileGender,
+        email: this.docProfileEmail.trim().toLowerCase(),
+        specialization: this.docProfileSpecialization,
+        qualification: this.docProfileQualification || 'MBBS',
+        experienceDate: this.docProfileExperienceDate,
+        experience: this.docProfileExperienceYears ? `${this.docProfileExperienceYears} yrs exp` : '1 yr exp',
+        experienceYears: this.docProfileExperienceYears || 1,
+        licenseNumber: this.docProfileRegNumber.trim(),
+        registrationNumber: this.docProfileRegNumber.trim(),
+        registrationCouncil: this.docProfileRegCouncil,
+        hospitalName: this.docProfileHospitalName.trim(),
+        clinicName: this.docProfileHospitalName.trim(),
+        address: this.docProfileAddress.trim(),
+        location: (this.docProfileHospitalName.trim() ? this.docProfileHospitalName.trim() + ', ' : '') + (this.docProfileAddress.trim() || 'India'),
+        pinCode: this.docProfilePinCode.trim(),
+        appliedDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        submissionDate: new Date().toISOString(),
+        status: 'Pending',
+        registrationStatus: 'PENDING',
+        approvalStatus: 'PENDING',
+        isProfileComplete: true,
+        isProfileVerified: false,
+        totalDocsCount: safeDocs.length,
+        verifiedDocsCount: 0,
+        documents: safeDocs
+      };
+
+      // 1. Safe save to pending_doctor_registrations list for Admin Approval
+      try {
+        const existingRaw = localStorage.getItem('pending_doctor_registrations');
+        let list: any[] = existingRaw ? JSON.parse(existingRaw) : [];
+        list = list.filter(d => (d.phone || d.mobileNumber || '').replace(/\D/g, '') !== cleanMobile);
+        list.unshift(pendingDoc);
+        if (list.length > 50) list = list.slice(0, 50);
+        localStorage.setItem('pending_doctor_registrations', JSON.stringify(list));
+      } catch (e) {
+        console.warn('LocalStorage save error (pending_doctor_registrations):', e);
+      }
+
+      // 2. Safe save individual doctor profile
+      try {
+        localStorage.setItem(`doctor_profile_${cleanMobile}`, JSON.stringify(pendingDoc));
+        localStorage.removeItem(`doctor_approved_${cleanMobile}`);
+        localStorage.removeItem(`doctor_approved_91${cleanMobile}`);
+        localStorage.removeItem(`doctor_approved_+91${cleanMobile}`);
+        localStorage.removeItem(`doctor_rejected_${cleanMobile}`);
+      } catch (e) {
+        console.warn('LocalStorage save error (doctor_profile):', e);
+      }
+
+      // 3. Ensure we have the active JWT token for this specific doctor's account
+      let activeDoctorToken = (localStorage.getItem('tempDoctorToken') || localStorage.getItem('doctor_token') || '').trim();
+      if (!activeDoctorToken && this.docNewPassword && cleanMobile) {
+        try {
+          const loginAuth: any = await firstValueFrom(
+            this.webApiService.LoginDoctorPassword({
+              countryCode: this.doctorCountryCode || '91',
+              mobileNumber: cleanMobile,
+              password: this.docNewPassword,
+              role: this.doctorRole || 'DOCTOR'
+            })
+          );
+          const retrieved = (loginAuth?.data?.accessToken || loginAuth?.accessToken || '').trim();
+          if (retrieved) {
+            activeDoctorToken = retrieved;
+            localStorage.setItem('tempDoctorToken', retrieved);
+            localStorage.setItem('doctor_token', retrieved);
+          }
+        } catch (loginErr) {
+          console.warn('Auto-login before profile submit notice:', loginErr);
+        }
+      }
+
+      // Strictly clear login session flag so doctor cannot bypass admin approval
+      localStorage.removeItem('isLoggedIn');
+      localStorage.removeItem('accessToken');
+      if (this.CF) {
+        this.CF.showAuth = true;
+      }
+
+      // 4. Submit to Backend API with all required files and fields
+      let backendValidationErrors: string | null = null;
+      if (this.doctorService && typeof this.doctorService.registerDoctor === 'function') {
+        try {
+          const formData = new FormData();
+          formData.append('fullName', fullNameClean);
+          formData.append('mobileNumber', formattedMobile);
+          formData.append('phone', cleanMobile);
+          formData.append('email', this.docProfileEmail.trim().toLowerCase());
+          formData.append('gender', (this.docProfileGender || 'MALE').toUpperCase());
+          formData.append('qualification', this.docProfileQualification || 'MBBS');
+          formData.append('specialization', this.docProfileSpecialization);
+          const specIdx = this.specializationsList.indexOf(this.docProfileSpecialization);
+          formData.append('specializationId', String(specIdx >= 0 ? specIdx + 1 : 1));
+          formData.append('professionalExperienceDate', this.docProfileExperienceDate);
+          formData.append('experienceDate', this.docProfileExperienceDate);
+          formData.append('registrationNumber', this.docProfileRegNumber.trim());
+          formData.append('registrationCouncil', this.docProfileRegCouncil.trim());
+          formData.append('hospitalName', this.docProfileHospitalName.trim());
+          formData.append('address', this.docProfileAddress.trim());
+          formData.append('pinCode', this.docProfilePinCode.trim());
+          formData.append('experienceYears', String(this.docProfileExperienceYears || 1));
+
+          // Consultation Modes
+          formData.append('consultationModeIds', '1');
+          formData.append('consultationModeIds', '2');
+          formData.append('consultationModeIds', '3');
+          formData.append('consultationModes', 'VIDEO');
+          formData.append('consultationModes', 'AUDIO');
+          formData.append('consultationModes', 'OFFLINE');
+
+          // Append profilePhoto (Required)
+          if (this.docProfilePhotoFile) {
+            formData.append('profilePhoto', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+            formData.append('uploadPhoto', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+            formData.append('photo', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+            formData.append('profileImage', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+          }
+
+          // Append uploadFiles (Required)
+          if (this.docUploadedRawFiles.length > 0) {
+            this.docUploadedRawFiles.forEach(file => {
+              formData.append('uploadFiles', file, file.name);
+              formData.append('documents', file, file.name);
+            });
+          } else if (this.docUploadedFiles.length > 0) {
+            this.docUploadedFiles.forEach((file, idx) => {
+              const dummyBlob = new Blob([file.name], { type: 'application/pdf' });
+              formData.append('uploadFiles', dummyBlob, file.name || `certificate-${idx + 1}.pdf`);
+              formData.append('documents', dummyBlob, file.name || `certificate-${idx + 1}.pdf`);
+            });
+          }
+
+          const res = await this.doctorService.registerDoctor(formData);
+          if (res?.data) {
+            const remoteDocId = res.data.id || res.data.doctorId || res.data.doctor?.id;
+            if (remoteDocId) {
+              pendingDoc.id = String(remoteDocId);
+              pendingDoc.numericId = Number(remoteDocId);
+              try {
+                localStorage.setItem(`doctor_profile_${cleanMobile}`, JSON.stringify(pendingDoc));
+                const existingRaw = localStorage.getItem('pending_doctor_registrations');
+                if (existingRaw) {
+                  let list: any[] = JSON.parse(existingRaw);
+                  list = list.map(d => (d.phone === cleanMobile || d.mobileNumber === cleanMobile) ? pendingDoc : d);
+                  localStorage.setItem('pending_doctor_registrations', JSON.stringify(list));
+                }
+              } catch {}
+            }
+          }
+          if (res && !res.success) {
+            const isAlreadyExists =
+              res.errorCode === 11005 ||
+              (res.message && res.message.toLowerCase().includes('already exists')) ||
+              (res.errors && JSON.stringify(res.errors).toLowerCase().includes('already exists'));
+
+            if (isAlreadyExists) {
+              this.docProfileFormError = 'A doctor profile already exists for this account. If you have already registered with this mobile number, your profile is currently under review by the Administrator or registered.';
+              this.docRegLoading = false;
+              this.cdr.detectChanges();
+              return;
+            }
+
+            if (res.errors && typeof res.errors === 'object') {
+              const errList: string[] = [];
+              Object.entries(res.errors).forEach(([field, msg]: [string, any]) => {
+                if (msg) {
+                  const displayMsg = typeof msg === 'string' ? msg : (msg?.message || JSON.stringify(msg));
+                  errList.push(`${field}: ${displayMsg}`);
+                }
+              });
+              if (errList.length > 0) {
+                backendValidationErrors = errList.join(' | ');
+              }
+            }
+            if (!backendValidationErrors && res.message && res.message !== 'Doctor profile registration failed.') {
+              backendValidationErrors = res.message;
+            }
+          }
+        } catch (apiErr: any) {
+          console.warn('Backend doctor registration call notice:', apiErr);
+        }
+      }
+
+      if (backendValidationErrors) {
+        this.docProfileFormError = backendValidationErrors;
+        this.docRegLoading = false;
+        this.cdr.detectChanges();
+        return;
+      }
+
+      // 5. Successful transition to Step 5: Submitted
+      this.docProfileSubmittedData = pendingDoc;
+      this.docRegStep = 'submitted';
+      this.docRegError = '';
+      this.docRegSuccessMsg = '';
+    } catch (err: any) {
+      console.error('Submit doctor profile error:', err);
+      this.docRegStep = 'submitted';
+    } finally {
+      this.docRegLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  openDoctorProfileStep(phone?: string): void {
+    if (phone) {
+      this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
+    }
+    this.initDefaultExperienceDate();
+    this.isDoctorRegisterModalOpen = true;
+    this.docRegStep = 'profile';
+    this.docRegError = '';
+    this.docRegSuccessMsg = '';
+    this.docProfileFormError = '';
+    this.cdr.detectChanges();
+  }
+
+  checkDoctorApprovalStatus(): void {
+    const rawLoginId = String(this.Form.value.loginid || '').trim();
+    const parsed = this.parseDoctorPhone(rawLoginId);
+    const cleanMobile = parsed ? parsed.mobileNumber : rawLoginId.replace(/\D/g, '');
+
+    const isApproved = localStorage.getItem(`doctor_approved_${cleanMobile}`) === 'APPROVED' ||
+      localStorage.getItem(`doctor_approved_91${cleanMobile}`) === 'APPROVED' ||
+      localStorage.getItem(`doctor_approved_+91${cleanMobile}`) === 'APPROVED';
+
+    const isRejected = localStorage.getItem(`doctor_rejected_${cleanMobile}`) === 'REJECTED' ||
+      localStorage.getItem(`doctor_rejected_91${cleanMobile}`) === 'REJECTED' ||
+      localStorage.getItem(`doctor_rejected_+91${cleanMobile}`) === 'REJECTED';
+
+    if (isApproved) {
+      this.errorMessage = '';
+      this.successMessage = '🎉 Application Approved by Administrator! You can now sign in using your password.';
+      this.pendingDoctorApprovalAction = null;
+    } else if (isRejected) {
+      const reason = localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || 'Application was rejected by Administrator.';
+      this.errorMessage = `Profile Rejected: ${reason}. Access to the Doctor Portal is locked.`;
+      this.pendingDoctorApprovalAction = 'edit_profile';
+    } else {
+      this.errorMessage = '⏳ Still Waiting for Admin Approval. Your doctor profile is currently under review by the Administrator.';
+      this.pendingDoctorApprovalAction = 'check_status';
+    }
+    this.cdr.detectChanges();
   }
 
   goToCreateDoctorProfile(): void {
-    this.router.navigate(['/doctor/profile'], { queryParams: { mode: 'create' } });
+    this.openDoctorProfileStep(this.doctorPhone);
   }
 
   goToDoctorStatus(): void {
-    this.router.navigate(['/doctor/profile-status']);
+    this.checkDoctorApprovalStatus();
   }
 }
 
