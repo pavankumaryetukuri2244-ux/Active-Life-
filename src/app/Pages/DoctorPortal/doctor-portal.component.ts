@@ -381,15 +381,34 @@ export class DoctorPortalComponent implements OnInit {
 
     if (profileRes.success && profileRes.data) {
       this.profile = profileRes.data;
-      const regStatus = (profileRes.data.registrationStatus || this.portalState.registrationStatus || '').toUpperCase();
+      const cleanMobile = (this.mobileNumber || '').replace(/\D/g, '');
+      const localApproval =
+        localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
+        localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
+        localStorage.getItem(`doctor_approved_+91${cleanMobile}`) ||
+        localStorage.getItem(`doctor_approved_${profileRes.data?.id}`);
+
+      let regStatus = (profileRes.data.registrationStatus || this.portalState.registrationStatus || '').toUpperCase();
+      if (localApproval === 'APPROVED') {
+        regStatus = 'APPROVED';
+      }
+
+      const isApproved = regStatus === 'APPROVED' || Boolean(profileRes.data.isProfileVerified);
+
       if (regStatus) {
         this.portalState = {
           ...this.portalState,
           registrationStatus: regStatus,
-          isProfileVerified: regStatus === 'APPROVED' || Boolean(profileRes.data.isProfileVerified),
+          isProfileVerified: isApproved,
           isProfileComplete: regStatus !== 'NOT_REGISTERED'
         };
         localStorage.setItem('doctorPortalState', JSON.stringify(this.portalState));
+      }
+
+      if (!isApproved) {
+        // STRICT GATE: Locked until Admin approves
+        this.router.navigate(['/doctor/profile-status']);
+        return;
       }
     }
 

@@ -970,6 +970,18 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
             }
           }).filter((item): item is DoctorApprovalItem => item !== null);
 
+          const pendingRaw = localStorage.getItem('pending_doctor_registrations');
+          if (pendingRaw) {
+            try {
+              const localList: DoctorApprovalItem[] = JSON.parse(pendingRaw);
+              localList.forEach(loc => {
+                if (!mapped.some(r => r.phone === loc.phone || r.email === loc.email)) {
+                  mapped.unshift(loc);
+                }
+              });
+            } catch {}
+          }
+
           if (mapped.length > 0) {
             this.requests = this.sortApprovalsAscending(mapped);
           } else {
@@ -1305,6 +1317,26 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
         this.closeCertificateViewer();
         this.closeRejectModal();
         this.applyStatusChange(item, 'Approved');
+
+        // SYNC APPROVAL FOR DOCTOR LOGIN GATE
+        const phone = (item.phone || item['mobileNumber'] || '').replace(/\D/g, '');
+        if (phone) {
+          localStorage.setItem(`doctor_approved_${phone}`, 'APPROVED');
+          localStorage.setItem(`doctor_approved_91${phone}`, 'APPROVED');
+          localStorage.setItem(`doctor_approved_+91${phone}`, 'APPROVED');
+        }
+        if (item.id) localStorage.setItem(`doctor_approved_${item.id}`, 'APPROVED');
+        if (item.numericId) localStorage.setItem(`doctor_approved_${item.numericId}`, 'APPROVED');
+
+        try {
+          const pendingRaw = localStorage.getItem('pending_doctor_registrations');
+          if (pendingRaw) {
+            let list: any[] = JSON.parse(pendingRaw);
+            list = list.map(d => (d.phone === item.phone || d.id === item.id) ? { ...d, status: 'Approved', registrationStatus: 'APPROVED', approvalStatus: 'APPROVED' } : d);
+            localStorage.setItem('pending_doctor_registrations', JSON.stringify(list));
+          }
+        } catch {}
+
         this.showToast(`${item.name} approved successfully`, 'success');
         this.cdr.markForCheck();
         this.cdr.detectChanges();

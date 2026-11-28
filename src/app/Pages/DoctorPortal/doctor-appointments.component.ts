@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
 import {
   BlockDateEntry,
@@ -393,7 +393,10 @@ export class DoctorAppointmentsComponent implements OnInit {
     activeAppointmentsCount: number;
   }> = [];
 
-  constructor(private doctorService: DoctorService) { }
+  constructor(
+    private doctorService: DoctorService,
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
     this.loadAllAppointmentData();
@@ -415,6 +418,21 @@ export class DoctorAppointmentsComponent implements OnInit {
     }
 
     if (profileRes.success && profileRes.data) {
+      const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+      const localApproval =
+        localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
+        localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
+        localStorage.getItem(`doctor_approved_+91${cleanMobile}`) ||
+        localStorage.getItem(`doctor_approved_${profileRes.data.id}`);
+
+      const regStatus = (profileRes.data.registrationStatus || '').toUpperCase();
+      const isApproved = regStatus === 'APPROVED' || Boolean(profileRes.data.isProfileVerified) || localApproval === 'APPROVED';
+
+      if (!isApproved) {
+        this.router.navigate(['/doctor/profile-status']);
+        return;
+      }
+
       this.loadedProfile = profileRes.data;
       this.doctorId = profileRes.data.id != null ? String(profileRes.data.id) : '';
       this.doctorName = profileRes.data.fullName || '';

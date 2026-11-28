@@ -19,7 +19,11 @@
 
     @if (registrationStatus === 'PENDING' || registrationStatus === 'REGISTERED') {
       <div class="p-3 rounded-3 mb-3" style="background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 14px;">
-        Your submitted medical credentials are currently under review by the medical verification board. Typical review time is <strong>24 to 48 business hours</strong>.
+        <div class="fw-bold mb-1">Under Review &bull; Pending Admin Approval</div>
+        Your submitted medical credentials and certificates are currently being reviewed by the Administrator.
+        <div class="mt-2" style="font-size: 13px; font-weight: 500;">
+          🔒 <strong>Access Locked:</strong> You will only be able to log in and access your Doctor Dashboard and clinical features once an administrator accepts and approves your profile.
+        </div>
       </div>
     } @else if (registrationStatus === 'REJECTED') {
       <div class="p-3 rounded-3 mb-3" style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 14px;">

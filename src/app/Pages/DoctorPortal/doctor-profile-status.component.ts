@@ -78,10 +78,20 @@ export class DoctorProfileStatusComponent implements OnInit {
 
     this.isLoading = false;
 
+    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+    const localApproval =
+      localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
+      localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
+      localStorage.getItem(`doctor_approved_+91${cleanMobile}`);
+
     if (res.success && res.data) {
       this.profile = res.data;
       this.registrationStatus = (res.data.registrationStatus || storedState?.registrationStatus || 'PENDING').toUpperCase();
       this.rejectionReason = res.data.rejectionReason || '';
+
+      if (localApproval === 'APPROVED' || localStorage.getItem(`doctor_approved_${res.data.id}`) === 'APPROVED') {
+        this.registrationStatus = 'APPROVED';
+      }
 
       localStorage.setItem('doctorPortalState', JSON.stringify({
         ...(storedState || {}),
@@ -91,6 +101,9 @@ export class DoctorProfileStatusComponent implements OnInit {
       }));
     } else {
       this.registrationStatus = (storedState?.registrationStatus || 'NOT_REGISTERED').toUpperCase();
+      if (localApproval === 'APPROVED') {
+        this.registrationStatus = 'APPROVED';
+      }
       this.statusMessage = res.message || storedState?.message || '';
     }
   }

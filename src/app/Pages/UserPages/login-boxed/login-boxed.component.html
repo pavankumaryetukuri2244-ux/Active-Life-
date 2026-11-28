@@ -33,7 +33,22 @@
 
         <!-- Error / Success alerts -->
         <div *ngIf="errorMessage" class="alert-box-error animate-fade-in" role="alert">
-          {{ errorMessage }}
+          <div>{{ errorMessage }}</div>
+          <div *ngIf="pendingDoctorApprovalAction === 'create_profile'" class="mt-2 text-end">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-primary" (click)="goToCreateDoctorProfile()">
+              Complete Doctor Profile Now &rarr;
+            </button>
+          </div>
+          <div *ngIf="pendingDoctorApprovalAction === 'check_status'" class="mt-2 text-end">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-primary" (click)="goToDoctorStatus()">
+              Check Verification Status &rarr;
+            </button>
+          </div>
+          <div *ngIf="pendingDoctorApprovalAction === 'edit_profile'" class="mt-2 text-end">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-danger" (click)="goToCreateDoctorProfile()">
+              Update & Resubmit Profile &rarr;
+            </button>
+          </div>
         </div>
 
         <div *ngIf="successMessage" class="alert-box-success animate-fade-in" role="alert">
@@ -341,25 +356,35 @@
       </div>
 
       <!-- ══════════════════════════════════════════════
-           STEP 4: REGISTRATION SUCCESS & LOG IN
+           STEP 4: COMPLETE DOCTOR PROFILE (BEFORE ADMIN APPROVAL)
            ══════════════════════════════════════════════ -->
-      <div *ngIf="docRegStep === 'success'" class="animate-fade-in text-center py-2">
+      <div *ngIf="docRegStep === 'create_profile' || docRegStep === 'success'" class="animate-fade-in text-center py-2">
         <div class="d-inline-flex align-items-center justify-content-center mb-3"
-          style="width: 64px; height: 64px; border-radius: 50%; background: #ECFDF5; color: #10B981; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          style="width: 64px; height: 64px; border-radius: 50%; background: #EFF6FF; color: #0284C7; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
             stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
           </svg>
         </div>
-        <h2 class="login-heading justify-content-center mb-1">Registration Successful!</h2>
-        <p class="login-subheading justify-content-center mb-4">
-          Your doctor account has been registered with phone number <strong>+91 {{ doctorPhone }}</strong>.
+        <h2 class="login-heading justify-content-center mb-1">Password Created!</h2>
+        <div class="badge mb-2 px-3 py-1" style="background: #E0F2FE; color: #0369A1; font-size: 12px; font-weight: 700;">
+          Step 4 of 4: Doctor Profile & Verification
+        </div>
+        <p class="login-subheading justify-content-center mb-3" style="font-size: 13.5px; line-height: 1.5;">
+          Account for <strong>+91 {{ doctorPhone }}</strong> is registered. Now, complete your Doctor Profile with your medical credentials, specialization, and council certificates so the <strong>Administrator can review and approve your account</strong>.
         </p>
 
+        <div class="p-3 mb-3 rounded-3 text-start" style="background: #FFFBEB; border: 1px solid #FEF3C7; font-size: 12.5px; color: #92400E; line-height: 1.45;">
+          <strong>⚠️ Note on Approval:</strong> Once you submit your doctor profile, an administrator will review your credentials and certificates. You will be able to log in to your Doctor Portal workspace once your profile is accepted.
+        </div>
+
         <div class="btn-login-custom-wrap">
-          <button type="button" class="btn btn-login-custom" (click)="proceedToLogin()"
-            style="background: linear-gradient(90deg, #10B981 0%, #059669 100%) !important;">
-            Log In Now &rarr;
+          <button type="button" class="btn btn-login-custom" (click)="proceedToCreateProfile()"
+            style="background: linear-gradient(90deg, #0284C7 0%, #0369A1 100%) !important;">
+            Complete Doctor Profile &rarr;
           </button>
         </div>
       </div>

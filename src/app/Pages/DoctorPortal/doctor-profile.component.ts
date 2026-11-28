@@ -28,6 +28,60 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
       box-shadow: 0 8px 24px rgba(0, 136, 186, 0.2);
     }
 
+    .dpr-upload-box {
+      width: 72px;
+      height: 72px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.7);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .dpr-upload-box:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: #FFFFFF;
+    }
+
+    .dpr-section-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0082B3;
+      letter-spacing: 0.5px;
+      margin: 0 0 16px 0;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dpr-modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+
+    .dpr-modal-card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      max-width: 520px;
+      width: 100%;
+      padding: 34px 30px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+    }
+
     .dpr-card {
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
@@ -206,6 +260,7 @@ export class DoctorProfileComponent implements OnInit {
   isEditMode = false;
   isLoading = true;
   isSubmitting = false;
+  isSubmittedModalOpen = false;
 
   errorMessage = '';
   successMessage = '';
@@ -557,27 +612,69 @@ export class DoctorProfileComponent implements OnInit {
       return;
     }
 
-    const nextStatus = result.data?.registrationStatus || 'PENDING';
+    const nextStatus = 'PENDING';
     const currentState = this.getStoredPortalState() || {};
     localStorage.setItem('doctorPortalState', JSON.stringify({
       ...currentState,
       registrationStatus: nextStatus,
       isProfileComplete: true,
-      isProfileVerified: nextStatus === 'APPROVED',
-      title: nextStatus === 'APPROVED' ? 'Doctor Account Verified' : 'Profile Under Review',
-      message: result.message || 'Your doctor profile has been submitted for verification.'
+      isProfileVerified: false,
+      title: 'Profile Under Review',
+      message: 'Your doctor profile has been submitted for administrator review and approval.'
     }));
 
-    this.successMessage = result.message || (
-      this.isEditMode
-        ? 'Doctor profile updated and submitted.'
-        : 'Doctor registration submitted for review.'
-    );
+    // Register into Admin Approvals queue so Admin sees this doctor immediately in Doctor Approvals
+    try {
+      const rawMobile = String(raw.mobileNumber || '').trim();
+      const newPendingEntry = {
+        id: 'REQ-' + (Date.now() % 10000),
+        numericId: Date.now(),
+        name: raw.fullName || 'Doctor Applicant',
+        initial: (raw.fullName || 'D').trim().charAt(0).toUpperCase(),
+        avatarBg: '#00A8E8',
+        specialization: this.getSpecializationLabel(),
+        experience: 'New Applicant',
+        email: raw.email,
+        phone: raw.mobileNumber,
+        location: raw.address || raw.hospitalName || 'India',
+        hospitalName: raw.hospitalName,
+        qualification: raw.qualification,
+        licenseNumber: raw.registrationNumber,
+        registrationCouncil: raw.registrationCouncil,
+        appliedDate: new Date().toLocaleDateString('en-GB'),
+        status: 'Pending',
+        registrationStatus: 'PENDING',
+        approvalStatus: 'PENDING',
+        verifiedDocsCount: 0,
+        totalDocsCount: this.selectedCertFiles.length || 1,
+        documents: this.selectedCertFiles.map((f, i) => ({
+          name: f.name,
+          type: 'Medical Certificate',
+          status: 'Pending'
+        }))
+      };
 
-    if (!this.isEditMode || this.existingProfile?.registrationStatus === 'REJECTED') {
-      setTimeout(() => {
-        this.router.navigate(['/doctor/profile-status']);
-      }, 900);
+      const existingRaw = localStorage.getItem('pending_doctor_registrations');
+      const list = existingRaw ? JSON.parse(existingRaw) : [];
+      list.unshift(newPendingEntry);
+      localStorage.setItem('pending_doctor_registrations', JSON.stringify(list));
+    } catch {
+      // Ignore
     }
+
+    this.successMessage = 'Doctor profile submitted for Administrator approval.';
+    this.isSubmittedModalOpen = true;
+  }
+
+  returnToLogin(): void {
+    // Clear temporary registration session so doctor cannot enter workspace before Admin accepts
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('accessToken');
+    this.commonService.showAuth = true;
+    this.router.navigate(['/pages/login-boxed'], {
+      queryParams: {
+        status: 'pending_approval'
+      }
+    });
   }
 }

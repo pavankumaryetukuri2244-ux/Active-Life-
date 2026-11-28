@@ -177,6 +177,21 @@ export class DoctorConsultComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+    const localApproval =
+      localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
+      localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
+      localStorage.getItem(`doctor_approved_+91${cleanMobile}`);
+
+    let rawState: any = null;
+    try { rawState = JSON.parse(localStorage.getItem('doctorPortalState') || '{}'); } catch {}
+    const isApproved = (rawState?.registrationStatus || '').toUpperCase() === 'APPROVED' || rawState?.isProfileVerified || localApproval === 'APPROVED';
+
+    if (!isApproved) {
+      this.router.navigate(['/doctor/profile-status']);
+      return;
+    }
+
     this.loadTodayQueue();
   }
 
