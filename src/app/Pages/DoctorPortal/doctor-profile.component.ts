@@ -266,7 +266,7 @@ export class DoctorProfileComponent implements OnInit {
   successMessage = '';
   fieldErrors: Record<string, string> = {};
 
-  selectedModes: string[] = [];
+  selectedModes: string[] = ['VIDEO', 'AUDIO', 'OFFLINE'];
   selectedPhotoFile: File | null = null;
   photoPreviewUrl = '';
   photoError = '';
@@ -363,14 +363,16 @@ export class DoctorProfileComponent implements OnInit {
 
   ngOnInit(): void {
     const savedMobile = (localStorage.getItem('doctorMobile') || '').trim();
+    const queryPhone = (this.route.snapshot.queryParamMap.get('phone') || '').trim();
+    const phoneToUse = queryPhone || savedMobile;
     const forceEdit = this.route.snapshot.queryParamMap.get('mode') === 'edit';
 
     this.profileForm = this.fb.group({
       fullName: ['', [Validators.required, Validators.minLength(2)]],
-      mobileNumber: [savedMobile, [Validators.required, Validators.pattern(/^(\+91)?[6-9][0-9]{9}$/)]],
+      mobileNumber: [phoneToUse, [Validators.required, Validators.pattern(/^(\+91)?[6-9][0-9]{9}$/)]],
       gender: ['MALE', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
-      qualification: ['', [Validators.required]],
+      qualification: ['MBBS', [Validators.required]],
       specializationId: ['', [Validators.required]],
       departmentId: [''],
       professionalExperienceDate: ['', [Validators.required]],
@@ -395,6 +397,9 @@ export class DoctorProfileComponent implements OnInit {
 
     if (masterRes?.data) {
       this.masterData = masterRes.data;
+      if (!this.profileForm.get('qualification')?.value && this.masterData.qualifications?.length) {
+        this.profileForm.get('qualification')?.setValue(this.masterData.qualifications[0]);
+      }
     }
 
     if (profileRes.success && profileRes.data) {

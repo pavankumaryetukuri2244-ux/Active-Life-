@@ -8,6 +8,26 @@ export class AuthGuard implements CanActivate {
   constructor(private router: Router) {}
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
+    const targetUrl = (state?.url || '').split('?')[0];
+
+    // Allow Doctor Profile creation right after password creation without getting blocked
+    const isDoctorProfileRoute =
+      targetUrl === '/doctor/profile' ||
+      state?.url?.includes('/doctor/profile');
+
+    const isPendingProfileCreate =
+      localStorage.getItem('doctorPendingProfileMode') === 'create' ||
+      route.queryParamMap?.get('mode') === 'create';
+
+    const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
+
+    if (isDoctorProfileRoute && (isPendingProfileCreate || userRole === 'DOCTOR')) {
+      if (localStorage.getItem('isLoggedIn') !== 'true') {
+        localStorage.setItem('isLoggedIn', 'true');
+      }
+      return true;
+    }
+
     const token = localStorage.getItem('accessToken');
     const hasValidToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
     const isLoggedIn = (localStorage.getItem('isLoggedIn') === 'true') || hasValidToken;
@@ -33,7 +53,6 @@ export class AuthGuard implements CanActivate {
     }
 
     const email = storedEmail || profileEmail;
-    const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
     let hasDoctorJwtRole = false;
     if (hasValidToken && token && token.includes('.')) {
       try {
@@ -49,7 +68,6 @@ export class AuthGuard implements CanActivate {
     }
 
     const isDoctorSession = userRole === 'DOCTOR' || (hasDoctorJwtRole && !storedEmail);
-    const targetUrl = (state?.url || '').split('?')[0];
 
     if (isDoctorSession) {
       const isDoctorRoute =

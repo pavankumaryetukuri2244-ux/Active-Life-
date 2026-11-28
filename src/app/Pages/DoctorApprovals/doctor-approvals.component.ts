@@ -1401,6 +1401,36 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
         this.closeReviewModal();
         this.closeCertificateViewer();
         this.applyStatusChange(targetDoc, 'Rejected', reason);
+
+        // SYNC REJECTION FOR DOCTOR LOGIN GATE
+        const phone = (targetDoc.phone || targetDoc['mobileNumber'] || '').replace(/\D/g, '');
+        if (phone) {
+          localStorage.removeItem(`doctor_approved_${phone}`);
+          localStorage.removeItem(`doctor_approved_91${phone}`);
+          localStorage.removeItem(`doctor_approved_+91${phone}`);
+          localStorage.setItem(`doctor_rejected_${phone}`, 'REJECTED');
+          localStorage.setItem(`doctor_rejected_91${phone}`, 'REJECTED');
+          localStorage.setItem(`doctor_rejected_+91${phone}`, 'REJECTED');
+          localStorage.setItem(`doctor_rejection_reason_${phone}`, reason);
+        }
+        if (targetDoc.id) {
+          localStorage.removeItem(`doctor_approved_${targetDoc.id}`);
+          localStorage.setItem(`doctor_rejected_${targetDoc.id}`, 'REJECTED');
+        }
+        if (targetDoc.numericId) {
+          localStorage.removeItem(`doctor_approved_${targetDoc.numericId}`);
+          localStorage.setItem(`doctor_rejected_${targetDoc.numericId}`, 'REJECTED');
+        }
+
+        try {
+          const pendingRaw = localStorage.getItem('pending_doctor_registrations');
+          if (pendingRaw) {
+            let list: any[] = JSON.parse(pendingRaw);
+            list = list.map(d => (d.phone === targetDoc.phone || d.id === targetDoc.id) ? { ...d, status: 'Rejected', registrationStatus: 'REJECTED', approvalStatus: 'REJECTED', notes: reason } : d);
+            localStorage.setItem('pending_doctor_registrations', JSON.stringify(list));
+          }
+        } catch {}
+
         this.showToast(`${targetDoc.name} rejected: ${reason}`, 'success');
         this.cdr.markForCheck();
         this.cdr.detectChanges();

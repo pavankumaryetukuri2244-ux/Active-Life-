@@ -84,6 +84,11 @@ export class DoctorProfileStatusComponent implements OnInit {
       localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
       localStorage.getItem(`doctor_approved_+91${cleanMobile}`);
 
+    const localRejection =
+      localStorage.getItem(`doctor_rejected_${cleanMobile}`) ||
+      localStorage.getItem(`doctor_rejected_91${cleanMobile}`) ||
+      localStorage.getItem(`doctor_rejected_+91${cleanMobile}`);
+
     if (res.success && res.data) {
       this.profile = res.data;
       this.registrationStatus = (res.data.registrationStatus || storedState?.registrationStatus || 'PENDING').toUpperCase();
@@ -91,6 +96,9 @@ export class DoctorProfileStatusComponent implements OnInit {
 
       if (localApproval === 'APPROVED' || localStorage.getItem(`doctor_approved_${res.data.id}`) === 'APPROVED') {
         this.registrationStatus = 'APPROVED';
+      } else if (localRejection === 'REJECTED' || localStorage.getItem(`doctor_rejected_${res.data.id}`) === 'REJECTED') {
+        this.registrationStatus = 'REJECTED';
+        this.rejectionReason = this.rejectionReason || localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || 'Application was rejected by Administrator.';
       }
 
       localStorage.setItem('doctorPortalState', JSON.stringify({
@@ -103,6 +111,9 @@ export class DoctorProfileStatusComponent implements OnInit {
       this.registrationStatus = (storedState?.registrationStatus || 'NOT_REGISTERED').toUpperCase();
       if (localApproval === 'APPROVED') {
         this.registrationStatus = 'APPROVED';
+      } else if (localRejection === 'REJECTED') {
+        this.registrationStatus = 'REJECTED';
+        this.rejectionReason = localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || 'Application was rejected by Administrator.';
       }
       this.statusMessage = res.message || storedState?.message || '';
     }
@@ -120,12 +131,12 @@ export class DoctorProfileStatusComponent implements OnInit {
   get statusDisplayLabel(): string {
     switch (this.registrationStatus) {
       case 'APPROVED':
-        return 'Verified & Approved';
+        return 'Profile Approved';
       case 'PENDING':
       case 'REGISTERED':
-        return 'Under Review';
+        return 'Waiting for Admin Approval';
       case 'REJECTED':
-        return 'Rejected — Action Required';
+        return 'Profile Rejected';
       default:
         return 'Profile Not Submitted';
     }
