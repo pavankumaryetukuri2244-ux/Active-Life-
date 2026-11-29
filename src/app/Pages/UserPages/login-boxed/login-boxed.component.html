@@ -169,8 +169,7 @@
   </div><!-- /login-scroll-inner -->
 
   <!-- ─── Doctor Registration Modal (Phone OTP & Password & Profile Flow) ─── -->
-  <div *ngIf="isDoctorRegisterModalOpen" class="doctor-modal-backdrop animate-fade-in"
-    (click)="closeDoctorRegisterModal()">
+  <div *ngIf="isDoctorRegisterModalOpen" class="doctor-modal-backdrop animate-fade-in">
     <div class="doctor-modal-card animate-scale-up" [class.doctor-modal-card-profile]="docRegStep === 'profile' || docRegStep === 'create_profile'" [class.doctor-modal-card-compact]="docRegStep !== 'profile' && docRegStep !== 'create_profile'" (click)="$event.stopPropagation()">
       <!-- Close Button (X) fixed at top right of the header banner -->
       <button type="button" class="doctor-modal-close-btn" (click)="closeDoctorRegisterModal()" aria-label="Close">
@@ -624,28 +623,33 @@
           </div>
 
           <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-            <button type="button" class="btn btn-sm d-flex align-items-center gap-2 px-3 py-2"
-              [ngClass]="isDocConsultationModeSelected('Video Call') ? 'btn-primary' : 'btn-outline-secondary'"
-              style="border-radius: 999px; font-size: 13px; font-weight: 600;"
+            <!-- Video Call -->
+            <button type="button" class="consult-mode-pill"
+              [class.selected]="isDocConsultationModeSelected('Video Call')"
               (click)="toggleDocConsultationMode('Video Call')">
-              <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor;"
-                [style.background]="isDocConsultationModeSelected('Video Call') ? '#FFFFFF' : 'transparent'"></span>
+              <span class="mode-radio-circle">
+                <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Video Call')"></span>
+              </span>
               <span>Video Call</span>
             </button>
-            <button type="button" class="btn btn-sm d-flex align-items-center gap-2 px-3 py-2"
-              [ngClass]="isDocConsultationModeSelected('Audio Call') ? 'btn-primary' : 'btn-outline-secondary'"
-              style="border-radius: 999px; font-size: 13px; font-weight: 600;"
+
+            <!-- Audio Call -->
+            <button type="button" class="consult-mode-pill"
+              [class.selected]="isDocConsultationModeSelected('Audio Call')"
               (click)="toggleDocConsultationMode('Audio Call')">
-              <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor;"
-                [style.background]="isDocConsultationModeSelected('Audio Call') ? '#FFFFFF' : 'transparent'"></span>
+              <span class="mode-radio-circle">
+                <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Audio Call')"></span>
+              </span>
               <span>Audio Call</span>
             </button>
-            <button type="button" class="btn btn-sm d-flex align-items-center gap-2 px-3 py-2"
-              [ngClass]="isDocConsultationModeSelected('Offline') ? 'btn-primary' : 'btn-outline-secondary'"
-              style="border-radius: 999px; font-size: 13px; font-weight: 600;"
+
+            <!-- Offline -->
+            <button type="button" class="consult-mode-pill"
+              [class.selected]="isDocConsultationModeSelected('Offline')"
               (click)="toggleDocConsultationMode('Offline')">
-              <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor;"
-                [style.background]="isDocConsultationModeSelected('Offline') ? '#FFFFFF' : 'transparent'"></span>
+              <span class="mode-radio-circle">
+                <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Offline')"></span>
+              </span>
               <span>Offline</span>
             </button>
           </div>

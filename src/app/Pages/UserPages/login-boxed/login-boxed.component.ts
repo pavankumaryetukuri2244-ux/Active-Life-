@@ -18,9 +18,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
        LOGIN PAGE
        ============================================================ */
 
-    /* Background: diagonal gradient */
+    /* Background: healthcare gradient matching application */
     .login-bg {
-      background: linear-gradient(135deg, #155DFC 0%, #9810FA 50%, #E60076 100%) !important;
+      background: linear-gradient(135deg, #061A2B 0%, #004D74 35%, #0082B3 70%, #00A0D2 100%) !important;
       opacity: 1 !important;
       transform: rotate(0deg) !important;
       /* position:fixed fills entire browser window — scrollbar aligns with browser right edge */
@@ -709,8 +709,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(4px);
+      background: rgba(6, 26, 43, 0.75) !important;
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
       z-index: 1050;
       display: flex;
       align-items: center;
@@ -981,6 +982,66 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       resize: vertical;
     }
 
+    /* Consultation Modes Offered Pills - matching Figma clean radio pills */
+    .consult-mode-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 9px !important;
+      padding: 9px 18px !important;
+      border-radius: 9999px !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 13.5px !important;
+      font-weight: 500 !important;
+      cursor: pointer !important;
+      background: #FFFFFF !important;
+      border: 1.5px solid #CBD5E1 !important;
+      color: #334155 !important;
+      transition: all 0.16s ease !important;
+      user-select: none !important;
+      outline: none !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    }
+
+    .consult-mode-pill:hover {
+      border-color: #94A3B8 !important;
+      background: #F8FAFC !important;
+      color: #0F172A !important;
+    }
+
+    .consult-mode-pill.selected {
+      background: #F0F9FF !important;
+      border-color: #0284C7 !important;
+      color: #0284C7 !important;
+      font-weight: 600 !important;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12) !important;
+    }
+
+    .mode-radio-circle {
+      width: 16px !important;
+      height: 16px !important;
+      border-radius: 50% !important;
+      border: 1.5px solid #94A3B8 !important;
+      background: #FFFFFF !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+      transition: all 0.15s ease !important;
+    }
+
+    .consult-mode-pill.selected .mode-radio-circle {
+      border-color: #0284C7 !important;
+      border-width: 2px !important;
+    }
+
+    .mode-radio-dot {
+      width: 8px !important;
+      height: 8px !important;
+      border-radius: 50% !important;
+      background: #0284C7 !important;
+      display: block !important;
+    }
+
     /* Modal Submit Button matching cyan / blue palette */
     .doc-modal-submit-btn {
       background: linear-gradient(90deg, #0284C7 0%, #0369A1 100%) !important;
@@ -1072,7 +1133,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   docProfileHospitalName = '';
   docProfileAddress = '';
   docProfilePinCode = '';
-  docProfileConsultationModes: string[] = ['Video Call', 'Audio Call', 'Offline'];
+  docProfileConsultationModes: string[] = ['Video Call'];
   docProfileAvatarUrl = '';
   docProfilePhotoFile: File | null = null;
   docUploadedFiles: Array<{ name: string; size: string; type: string; url?: string }> = [];
@@ -1683,7 +1744,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docProfileHospitalName = '';
     this.docProfileAddress = '';
     this.docProfilePinCode = '';
-    this.docProfileConsultationModes = ['Video Call', 'Audio Call', 'Offline'];
+    this.docProfileConsultationModes = ['Video Call'];
     this.docProfileAvatarUrl = '';
     this.docUploadedFiles = [];
     this.docProfileFormError = '';
