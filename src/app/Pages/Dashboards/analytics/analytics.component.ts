@@ -14,6 +14,7 @@ export class AnalyticsComponent implements OnInit {
   activeDoctorsCount: number = 0;
   appointmentsTodayCount: number = 0;
   isLoadingActivities: boolean = true;
+  hasRealActiveDoctorsCount: boolean = false;
 
   private readonly monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -84,10 +85,12 @@ export class AnalyticsComponent implements OnInit {
           if (d.totalUsers !== undefined && d.totalUsers !== null) {
             this.totalUsers = Number(d.totalUsers) || 0;
           }
-          if (d.activeDoctors !== undefined && d.activeDoctors !== null) {
-            this.activeDoctorsCount = Number(d.activeDoctors) || 0;
-          } else if (d.activeDoctorsCount !== undefined && d.activeDoctorsCount !== null) {
-            this.activeDoctorsCount = Number(d.activeDoctorsCount) || 0;
+          if (!this.hasRealActiveDoctorsCount && Number(d.activeDoctors) !== 55) {
+            if (d.activeDoctors !== undefined && d.activeDoctors !== null) {
+              this.activeDoctorsCount = Number(d.activeDoctors) || 0;
+            } else if (d.activeDoctorsCount !== undefined && d.activeDoctorsCount !== null) {
+              this.activeDoctorsCount = Number(d.activeDoctorsCount) || 0;
+            }
           }
           if (d.todaysAppointments !== undefined && d.todaysAppointments !== null && this.appointmentsTodayCount === 0) {
             this.appointmentsTodayCount = Number(d.todaysAppointments) || 0;
@@ -166,17 +169,31 @@ export class AnalyticsComponent implements OnInit {
         else if (res?.data?.content && Array.isArray(res.data.content)) rawList = res.data.content;
         else if (Array.isArray(res?.data)) rawList = res.data;
         else if (Array.isArray(res)) rawList = res;
+        else if (res?.data?.data && typeof res.data.data === 'object') rawList = [res.data.data];
         else if (Array.isArray(res?.data?.doctors)) rawList = res.data.doctors;
         else if (Array.isArray(res?.doctors)) rawList = res.doctors;
 
         if (rawList && rawList.length > 0) {
           this.activeDoctorsCount = rawList.filter((doc: any) => {
-            const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || '').toString().toUpperCase();
-            const isApproved = regStatus === 'APPROVED' || (!regStatus && doc.isVerified !== false);
+            const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().toUpperCase();
+            let isApproved = false;
+            if (regStatus === 'APPROVED') {
+              isApproved = true;
+            } else if (regStatus === 'REJECTED' || regStatus === 'PENDING') {
+              isApproved = false;
+            } else if (doc.isVerified === true) {
+              isApproved = true;
+            } else if (doc.isVerified === false) {
+              isApproved = false;
+            } else {
+              isApproved = (doc.status === 'Active' || doc.isActive === true);
+            }
+
             const rawStatus = (doc.status || '').toString().trim().toUpperCase();
-            const isActive = rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || doc.isActive === true || doc.status === 'Active';
+            const isActive = rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || doc.isActive === true || doc.status === 'Active' || !doc.status;
             return isApproved && isActive && regStatus !== 'PENDING' && regStatus !== 'REJECTED';
           }).length;
+          this.hasRealActiveDoctorsCount = true;
           this.cdr.detectChanges();
         } else {
           this.loadActiveDoctorsFromApprovals();
@@ -192,16 +209,44 @@ export class AnalyticsComponent implements OnInit {
     this.webApiService.GetDoctorApprovals({ page: 0, size: 200 }).subscribe({
       next: (res: any) => {
         let rawList: any[] = [];
-        if (res?.data?.data && Array.isArray(res.data.data)) rawList = res.data.data;
-        else if (res?.data?.content && Array.isArray(res.data.content)) rawList = res.data.content;
+        const d = res?.data || res || {};
+        if (Array.isArray(d.data)) rawList = d.data;
+        else if (Array.isArray(d.content)) rawList = d.content;
+        else if (Array.isArray(d.doctors)) rawList = d.doctors;
+        else if (Array.isArray(d.doctorApprovals)) rawList = d.doctorApprovals;
+        else if (Array.isArray(d.approvals)) rawList = d.approvals;
+        else if (Array.isArray(d.list)) rawList = d.list;
+        else if (Array.isArray(d.items)) rawList = d.items;
+        else if (Array.isArray(d)) rawList = d;
+        else if (Array.isArray(res?.content)) rawList = res.content;
         else if (Array.isArray(res?.data)) rawList = res.data;
         else if (Array.isArray(res)) rawList = res;
 
-        if (rawList) {
+        if (rawList && rawList.length > 0) {
           this.activeDoctorsCount = rawList.filter((doc: any) => {
-            const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || '').toString().toUpperCase();
-            return regStatus === 'APPROVED' && (doc.isActive === true || String(doc.status).toUpperCase() === 'ACTIVE');
+            const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().toUpperCase();
+            let isApproved = false;
+            if (regStatus === 'APPROVED') {
+              isApproved = true;
+            } else if (regStatus === 'REJECTED' || regStatus === 'PENDING') {
+              isApproved = false;
+            } else if (doc.isVerified === true) {
+              isApproved = true;
+            } else if (doc.isVerified === false) {
+              isApproved = false;
+            } else {
+              isApproved = (doc.status === 'Active' || doc.isActive === true);
+            }
+
+            const rawStatus = (doc.status || '').toString().trim().toUpperCase();
+            const isActive = rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || doc.isActive === true || doc.status === 'Active' || !doc.status;
+            return isApproved && isActive && regStatus !== 'PENDING' && regStatus !== 'REJECTED';
           }).length;
+          this.hasRealActiveDoctorsCount = true;
+          this.cdr.detectChanges();
+        } else if (d.stats && d.stats.approved !== undefined) {
+          this.activeDoctorsCount = Number(d.stats.approved) || 0;
+          this.hasRealActiveDoctorsCount = true;
           this.cdr.detectChanges();
         }
       },

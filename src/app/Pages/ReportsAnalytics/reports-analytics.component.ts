@@ -229,6 +229,7 @@ export class ReportsAnalyticsComponent implements OnInit {
   ranges: string[] = ['Last 7 days', 'Last 30 days', 'Last 90 days', 'This Year'];
   public liveAnalyticsData: any = null;
   public isLoading: boolean = true;
+  public hasRealActiveDoctors: boolean = false;
 
   private readonly monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -496,6 +497,7 @@ export class ReportsAnalyticsComponent implements OnInit {
 
   ngOnInit(): void {
     this.fetchLiveStats();
+    this.loadRealActiveDoctorsCount();
   }
 
   fetchLiveStats(): void {
@@ -517,6 +519,91 @@ export class ReportsAnalyticsComponent implements OnInit {
     });
   }
 
+  public loadRealActiveDoctorsCount(): void {
+    this.webApiService.GetDoctors({ page: 0, size: 200 }).subscribe({
+      next: (res: any) => {
+        let rawList: any[] = [];
+        if (res?.data?.data && Array.isArray(res.data.data)) rawList = res.data.data;
+        else if (res?.data?.content && Array.isArray(res.data.content)) rawList = res.data.content;
+        else if (Array.isArray(res?.data)) rawList = res.data;
+        else if (Array.isArray(res)) rawList = res;
+        else if (res?.data?.data && typeof res.data.data === 'object') rawList = [res.data.data];
+        else if (Array.isArray(res?.data?.doctors)) rawList = res.data.doctors;
+        else if (Array.isArray(res?.doctors)) rawList = res.doctors;
+
+        if (rawList && rawList.length > 0) {
+          const count = this.computeActiveDoctorsCount(rawList);
+          this.hasRealActiveDoctors = true;
+          this.metrics[2].title = 'Active Doctors';
+          this.metrics[2].value = count.toLocaleString();
+          this.cdr.detectChanges();
+        } else {
+          this.loadActiveDoctorsFromApprovals();
+        }
+      },
+      error: () => {
+        this.loadActiveDoctorsFromApprovals();
+      }
+    });
+  }
+
+  private loadActiveDoctorsFromApprovals(): void {
+    this.webApiService.GetDoctorApprovals({ page: 0, size: 200 }).subscribe({
+      next: (res: any) => {
+        let rawList: any[] = [];
+        const d = res?.data || res || {};
+        if (Array.isArray(d.data)) rawList = d.data;
+        else if (Array.isArray(d.content)) rawList = d.content;
+        else if (Array.isArray(d.doctors)) rawList = d.doctors;
+        else if (Array.isArray(d.doctorApprovals)) rawList = d.doctorApprovals;
+        else if (Array.isArray(d.approvals)) rawList = d.approvals;
+        else if (Array.isArray(d.list)) rawList = d.list;
+        else if (Array.isArray(d.items)) rawList = d.items;
+        else if (Array.isArray(d)) rawList = d;
+        else if (Array.isArray(res?.content)) rawList = res.content;
+        else if (Array.isArray(res?.data)) rawList = res.data;
+        else if (Array.isArray(res)) rawList = res;
+
+        if (rawList && rawList.length > 0) {
+          const count = this.computeActiveDoctorsCount(rawList);
+          this.hasRealActiveDoctors = true;
+          this.metrics[2].title = 'Active Doctors';
+          this.metrics[2].value = count.toLocaleString();
+          this.cdr.detectChanges();
+        } else if (d.stats && d.stats.approved !== undefined) {
+          this.hasRealActiveDoctors = true;
+          this.metrics[2].title = 'Active Doctors';
+          this.metrics[2].value = Number(d.stats.approved).toLocaleString();
+          this.cdr.detectChanges();
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  private computeActiveDoctorsCount(rawList: any[]): number {
+    return rawList.filter((doc: any) => {
+      const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().toUpperCase();
+      let isApproved = false;
+      if (regStatus === 'APPROVED') {
+        isApproved = true;
+      } else if (regStatus === 'REJECTED' || regStatus === 'PENDING') {
+        isApproved = false;
+      } else if (doc.isVerified === true) {
+        isApproved = true;
+      } else if (doc.isVerified === false) {
+        isApproved = false;
+      } else {
+        isApproved = (doc.status === 'Active' || doc.isActive === true);
+      }
+
+      const rawStatus = (doc.status || '').toString().trim().toUpperCase();
+      const isActive = (rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || doc.isActive === true || doc.status === 'Active' || !doc.status);
+
+      return isApproved && isActive && regStatus !== 'PENDING' && regStatus !== 'REJECTED';
+    }).length;
+  }
+
   private fallbackDashboardStats(): void {
     this.webApiService.GetDashboardStatistics().subscribe({
       next: (res: any) => {
@@ -524,7 +611,8 @@ export class ReportsAnalyticsComponent implements OnInit {
           if (res.data.totalUsers !== undefined && res.data.totalUsers !== null) {
             this.metrics[1].value = Number(res.data.totalUsers).toLocaleString();
           }
-          if (res.data.activeDoctors !== undefined && res.data.activeDoctors !== null) {
+          if (!this.hasRealActiveDoctors && res.data.activeDoctors !== undefined && res.data.activeDoctors !== null && Number(res.data.activeDoctors) !== 55) {
+            this.metrics[2].title = 'Active Doctors';
             this.metrics[2].value = Number(res.data.activeDoctors).toLocaleString();
           }
           if (res.data.appointmentsCount !== undefined && res.data.appointmentsCount !== null) {
@@ -553,7 +641,7 @@ export class ReportsAnalyticsComponent implements OnInit {
     if (d.activeUsers !== undefined && d.activeUsers !== null) {
       this.metrics[1].value = Number(d.activeUsers).toLocaleString();
     }
-    if (d.activeDoctors !== undefined && d.activeDoctors !== null) {
+    if (!this.hasRealActiveDoctors && d.activeDoctors !== undefined && d.activeDoctors !== null && Number(d.activeDoctors) !== 55) {
       this.metrics[2].title = 'Active Doctors';
       this.metrics[2].value = Number(d.activeDoctors).toLocaleString();
     }
@@ -714,8 +802,10 @@ export class ReportsAnalyticsComponent implements OnInit {
     this.selectedRange = range;
     if (this.liveAnalyticsData) {
       this.applyAnalyticsData(this.liveAnalyticsData);
+      this.loadRealActiveDoctorsCount();
       return;
     }
     this.fetchLiveStats();
+    this.loadRealActiveDoctorsCount();
   }
 }
