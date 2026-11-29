@@ -1160,6 +1160,25 @@ export class DoctorManagementComponent implements OnInit, OnDestroy {
   }
 
   public printCertificate(): void {
+    const docUrl = this.activeCertificateDoc?.url;
+    if (!docUrl) {
+      window.print();
+      return;
+    }
+    try {
+      document.body.style.pointerEvents = 'auto';
+      window.focus();
+    } catch (_) {}
+    if (docUrl.toLowerCase().endsWith('.pdf') || docUrl.toLowerCase().includes('.pdf')) {
+      const cleanUrl = docUrl.split('#')[0];
+      const win = window.open(cleanUrl, '_blank');
+      if (win) {
+        win.focus();
+      } else {
+        window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
     window.print();
   }
 

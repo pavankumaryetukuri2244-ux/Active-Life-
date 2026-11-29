@@ -964,14 +964,19 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
     if (!item) return false;
     const actUpper = action.toUpperCase();
 
-    // If already completed, cannot mark complete or cancel
+    // If cancelled, can only view details and view notes
+    if (item.status === 'Cancelled') {
+      return actUpper === 'VIEW_DETAILS' || actUpper === 'VIEW_NOTES';
+    }
+
+    // If already completed, cannot mark complete or cancel or reschedule
     if (item.status === 'Completed') {
       return actUpper === 'VIEW_DETAILS' || actUpper === 'VIEW_NOTES';
     }
 
-    // Explicitly allow MARK_COMPLETE for any non-completed appointment
+    // Explicitly allow MARK_COMPLETE only for Scheduled appointments
     if (actUpper === 'MARK_COMPLETE') {
-      return true;
+      return item.status === 'Scheduled';
     }
 
     if (item.allowedActions && Array.isArray(item.allowedActions) && item.allowedActions.length > 0) {
@@ -987,9 +992,6 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
       });
     }
 
-    if (item.status === 'Cancelled') {
-      return actUpper === 'VIEW_DETAILS';
-    }
     return true;
   }
 

@@ -200,7 +200,7 @@
               </button>
 
               <!-- Reject & Approve Buttons (ONLY shown for Pending requests) -->
-              @if (item.status === 'Pending') {
+              @if ((item.status || '').toLowerCase() === 'pending') {
                 <button
                   type="button"
                   class="da-btn-action da-btn-reject flex-grow-1"
@@ -298,10 +298,18 @@
               {{ selectedItem.initial }}
             </div>
             <div>
-              <h3 style="font-size: 18px; font-weight: 700; color: #0F172A; margin: 0;">
-                {{ selectedItem.name }}
-              </h3>
-              <span class="text-muted small">{{ selectedItem.id }} • {{ selectedItem.specialization }}</span>
+              <div class="d-flex align-items-center gap-2">
+                <h3 style="font-size: 18px; font-weight: 700; color: #0F172A; margin: 0;">
+                  {{ selectedItem.name }}
+                </h3>
+                <span class="badge"
+                  [style.background]="selectedItem.status === 'Pending' ? '#FFFBEB' : (selectedItem.status === 'Approved' ? '#ECFDF5' : '#FEF2F2')"
+                  [style.color]="selectedItem.status === 'Pending' ? '#D97706' : (selectedItem.status === 'Approved' ? '#059669' : '#DC2626')"
+                  style="border-radius: 12px; padding: 4px 10px; font-size: 11.5px; font-weight: 600;">
+                  {{ selectedItem.status }}
+                </span>
+              </div>
+              <span class="text-muted small">{{ selectedItem.id }} • {{ selectedItem.specialization }} • {{ selectedItem.appliedDate }}</span>
             </div>
           </div>
           <button type="button" class="btn btn-sm btn-light rounded-circle p-2" (click)="closeReviewModal()">✕</button>
@@ -392,7 +400,7 @@
           <button type="button" class="btn btn-light" (click)="closeReviewModal()">
             Close
           </button>
-          @if (selectedItem.status === 'Pending') {
+          @if ((selectedItem.status || '').toLowerCase() === 'pending') {
             <button
               type="button"
               class="btn btn-outline-danger d-inline-flex align-items-center gap-2"
@@ -617,7 +625,7 @@
             <button type="button" class="btn btn-sm btn-light" (click)="closeCertificateViewer()">
               Back to Details
             </button>
-            @if (activeCertificateDoctor.status === 'Pending') {
+            @if ((activeCertificateDoctor.status || '').toLowerCase() === 'pending') {
             <button type="button" class="btn btn-sm btn-outline-danger"
               (click)="openRejectModal(activeCertificateDoctor)">
               Reject Application
