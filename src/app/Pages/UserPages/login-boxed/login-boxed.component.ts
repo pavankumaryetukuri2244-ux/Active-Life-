@@ -764,12 +764,12 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       display: block !important;
     }
 
-    /* Expanded card for Step 4 (Profile Details & Uploads) */
+    /* Expanded card for Step 4 (Profile Details & Uploads) - Generous width & height */
     .doctor-modal-card.doctor-modal-card-profile {
-      width: 700px !important;
+      width: 780px !important;
       max-width: 95vw !important;
-      height: 86vh !important;
-      max-height: 720px !important;
+      height: 90vh !important;
+      max-height: 840px !important;
     }
 
     /* Modal Step Wrapper */
@@ -926,6 +926,42 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       transition: all 0.15s ease !important;
     }
 
+    /* Leading icon input & select padding to strictly avoid text overlapping icons */
+    .doc-profile-body .custom-input-field.ps-5,
+    .doc-profile-body .form-select.custom-input-field.ps-5,
+    .doc-profile-body input.custom-input-field.ps-5,
+    .doc-profile-body select.custom-input-field.ps-5 {
+      padding-left: 44px !important;
+    }
+
+    .doc-profile-body .form-select.custom-input-field.ps-5 {
+      padding-left: 44px !important;
+      background-position: right 14px center !important;
+    }
+
+    .doc-profile-body .position-relative span.position-absolute {
+      width: 20px !important;
+      height: 20px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      left: 14px !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      margin-left: 0 !important;
+      color: #94A3B8 !important;
+      pointer-events: none !important;
+      z-index: 5 !important;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-animation {
+      animation: spin 0.8s linear infinite !important;
+    }
+
     .doc-profile-body .custom-input-field:focus,
     .doc-profile-body .form-select.custom-input-field:focus,
     .doc-step-body .custom-input-field:focus {
@@ -993,6 +1029,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   docRegLoading = false;
   docRegError = '';
   docRegSuccessMsg = '';
+  docApprovalStatusInModal: 'PENDING' | 'APPROVED' | 'REJECTED' = 'PENDING';
+  docApprovalStatusMsg = '';
+  isRefreshingModalApproval = false;
 
   doctorCountryCode = '91';
   doctorPhone = '';
@@ -2490,6 +2529,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
       // 5. Successful transition to Step 5: Submitted
       this.docProfileSubmittedData = pendingDoc;
+      this.docApprovalStatusInModal = 'PENDING';
+      this.docApprovalStatusMsg = 'Your doctor profile has been submitted and is currently pending review by the Administrator.';
       this.docRegStep = 'submitted';
       this.docRegError = '';
       this.docRegSuccessMsg = '';
@@ -2520,13 +2561,33 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const parsed = this.parseDoctorPhone(rawLoginId);
     const cleanMobile = parsed ? parsed.mobileNumber : rawLoginId.replace(/\D/g, '');
 
-    const isApproved = localStorage.getItem(`doctor_approved_${cleanMobile}`) === 'APPROVED' ||
-      localStorage.getItem(`doctor_approved_91${cleanMobile}`) === 'APPROVED' ||
-      localStorage.getItem(`doctor_approved_+91${cleanMobile}`) === 'APPROVED';
+    let pendingEntry: any = null;
+    try {
+      const rawPending = localStorage.getItem('pending_doctor_registrations');
+      if (rawPending) {
+        const list = JSON.parse(rawPending);
+        pendingEntry = list.find((d: any) => {
+          const p = (d.phone || d.mobileNumber || '').replace(/\D/g, '');
+          return p === cleanMobile || p === ('91' + cleanMobile);
+        });
+      }
+    } catch { }
 
-    const isRejected = localStorage.getItem(`doctor_rejected_${cleanMobile}`) === 'REJECTED' ||
+    const isApproved =
+      localStorage.getItem(`doctor_approved_${cleanMobile}`) === 'APPROVED' ||
+      localStorage.getItem(`doctor_approved_91${cleanMobile}`) === 'APPROVED' ||
+      localStorage.getItem(`doctor_approved_+91${cleanMobile}`) === 'APPROVED' ||
+      pendingEntry?.status === 'Approved' ||
+      pendingEntry?.registrationStatus === 'APPROVED' ||
+      pendingEntry?.approvalStatus === 'APPROVED';
+
+    const isRejected =
+      localStorage.getItem(`doctor_rejected_${cleanMobile}`) === 'REJECTED' ||
       localStorage.getItem(`doctor_rejected_91${cleanMobile}`) === 'REJECTED' ||
-      localStorage.getItem(`doctor_rejected_+91${cleanMobile}`) === 'REJECTED';
+      localStorage.getItem(`doctor_rejected_+91${cleanMobile}`) === 'REJECTED' ||
+      pendingEntry?.status === 'Rejected' ||
+      pendingEntry?.registrationStatus === 'REJECTED' ||
+      pendingEntry?.approvalStatus === 'REJECTED';
 
     if (isApproved) {
       this.errorMessage = '';
@@ -2540,6 +2601,70 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       this.errorMessage = '⏳ Still Waiting for Admin Approval. Your doctor profile is currently under review by the Administrator.';
       this.pendingDoctorApprovalAction = 'check_status';
     }
+    this.cdr.detectChanges();
+  }
+
+  checkDoctorApprovalStatusInModal(): void {
+    this.isRefreshingModalApproval = true;
+    const cleanMobile = (this.doctorPhone || localStorage.getItem('doctorMobile') || '').replace(/\D/g, '').slice(-10);
+
+    setTimeout(() => {
+      let pendingEntry: any = null;
+      try {
+        const rawPending = localStorage.getItem('pending_doctor_registrations');
+        if (rawPending) {
+          const list = JSON.parse(rawPending);
+          pendingEntry = list.find((d: any) => {
+            const p = (d.phone || d.mobileNumber || '').replace(/\D/g, '');
+            return p === cleanMobile || p === ('91' + cleanMobile);
+          });
+        }
+      } catch { }
+
+      const isApproved =
+        localStorage.getItem(`doctor_approved_${cleanMobile}`) === 'APPROVED' ||
+        localStorage.getItem(`doctor_approved_91${cleanMobile}`) === 'APPROVED' ||
+        localStorage.getItem(`doctor_approved_+91${cleanMobile}`) === 'APPROVED' ||
+        pendingEntry?.status === 'Approved' ||
+        pendingEntry?.registrationStatus === 'APPROVED' ||
+        pendingEntry?.approvalStatus === 'APPROVED';
+
+      const isRejected =
+        localStorage.getItem(`doctor_rejected_${cleanMobile}`) === 'REJECTED' ||
+        localStorage.getItem(`doctor_rejected_91${cleanMobile}`) === 'REJECTED' ||
+        localStorage.getItem(`doctor_rejected_+91${cleanMobile}`) === 'REJECTED' ||
+        pendingEntry?.status === 'Rejected' ||
+        pendingEntry?.registrationStatus === 'REJECTED' ||
+        pendingEntry?.approvalStatus === 'REJECTED';
+
+      this.isRefreshingModalApproval = false;
+
+      if (isApproved) {
+        this.docApprovalStatusInModal = 'APPROVED';
+        this.docApprovalStatusMsg = '🎉 Application Approved by Administrator! You can now sign in using your credentials.';
+      } else if (isRejected) {
+        this.docApprovalStatusInModal = 'REJECTED';
+        const reason = localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || 'Application was rejected by Administrator.';
+        this.docApprovalStatusMsg = `Profile Rejected: ${reason}. Access is locked.`;
+      } else {
+        this.docApprovalStatusInModal = 'PENDING';
+        this.docApprovalStatusMsg = '⏳ Still Waiting for Admin Approval. Your doctor profile is currently under review by the Administrator. Access will unlock once approved.';
+      }
+      this.cdr.detectChanges();
+    }, 450);
+  }
+
+  proceedToSignInFromModal(): void {
+    const phone = (this.doctorPhone || localStorage.getItem('doctorMobile') || '').replace(/\D/g, '').slice(-10);
+    this.closeDoctorRegisterModal();
+    if (phone) {
+      this.Form.patchValue({
+        loginid: phone,
+        password: ''
+      });
+    }
+    this.errorMessage = '';
+    this.successMessage = '🎉 Account approved! Please enter your password to sign in.';
     this.cdr.detectChanges();
   }
 
