@@ -19,19 +19,19 @@ export interface ConsultationViewItem extends ConsultationRecord {
   styles: [`
     .dc-page {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      max-width: 1240px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 0 16px 40px;
+      padding: 4px 16px 40px;
       color: #0F172A;
     }
 
     .dc-hero {
       background: #0284C7;
-      border-radius: 18px;
-      padding: 22px 26px;
+      border-radius: 16px;
+      padding: 20px 24px;
       color: #FFFFFF;
       margin-bottom: 24px;
-      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.2);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.18);
     }
 
     .dc-hero-title {
@@ -40,6 +40,7 @@ export interface ConsultationViewItem extends ConsultationRecord {
       margin: 0 0 4px 0;
       color: #FFFFFF;
       letter-spacing: -0.2px;
+      line-height: 1.25;
     }
 
     .dc-hero-sub {
@@ -47,13 +48,14 @@ export interface ConsultationViewItem extends ConsultationRecord {
       opacity: 0.92;
       margin: 0;
       color: #E0F2FE;
+      line-height: 1.3;
     }
 
     .dc-card {
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px 20px 20px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
       height: 100%;
       display: flex;
@@ -61,11 +63,20 @@ export interface ConsultationViewItem extends ConsultationRecord {
       justify-content: space-between;
     }
 
+    /* Inner Patient Box matching Figma */
+    .dc-patient-box {
+      background: #F0F9FF;
+      border: 1px solid #E0F2FE;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
     .dc-avatar {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 12px;
-      background: #EFF6FF;
+      background: #DBEAFE;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -76,14 +87,15 @@ export interface ConsultationViewItem extends ConsultationRecord {
       font-size: 16px;
       font-weight: 700;
       color: #0F172A;
-      margin: 0;
-      line-height: 1.25;
+      margin: 0 0 2px 0;
+      line-height: 1.3;
     }
 
     .dc-patient-sub {
       font-size: 13px;
       color: #64748B;
-      margin-top: 2px;
+      margin: 0;
+      line-height: 1.3;
     }
 
     .dc-mode-badge {
@@ -92,6 +104,7 @@ export interface ConsultationViewItem extends ConsultationRecord {
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
+      line-height: 1.4;
     }
 
     .dc-mode-online {
@@ -105,21 +118,31 @@ export interface ConsultationViewItem extends ConsultationRecord {
     }
 
     .dc-complaint {
-      font-size: 13.5px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(224, 242, 254, 0.85);
+      font-size: 13px;
       color: #64748B;
-      font-weight: 500;
+      line-height: 1.4;
     }
 
     .dc-complaint-text {
-      color: #334155;
-      font-weight: 500;
+      color: #1E293B;
+      font-weight: 600;
+    }
+
+    /* Notes Area */
+    .dc-notes-section {
+      margin-bottom: 16px;
+      flex-grow: 1;
     }
 
     .dc-label {
       font-size: 13px;
       font-weight: 600;
       color: #0F172A;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      display: block;
     }
 
     .dc-notes-area {
@@ -130,11 +153,12 @@ export interface ConsultationViewItem extends ConsultationRecord {
       padding: 12px 14px;
       font-size: 13.5px;
       color: #0F172A;
-      resize: vertical;
-      min-height: 85px;
+      resize: none;
+      min-height: 88px;
       outline: none;
       transition: border-color 0.15s ease;
       box-sizing: border-box;
+      font-family: inherit;
     }
 
     .dc-notes-area:focus {
@@ -143,13 +167,26 @@ export interface ConsultationViewItem extends ConsultationRecord {
       box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.12);
     }
 
+    .dc-notes-area::placeholder {
+      color: #94A3B8;
+    }
+
+    /* Action Buttons */
+    .dc-actions-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: auto;
+    }
+
     .dc-btn-rx {
       width: 100%;
+      height: 44px;
       border: none;
       border-radius: 12px;
       background: #D1FAE5;
       color: #047857;
-      padding: 11px 16px;
+      padding: 0 16px;
       font-size: 14px;
       font-weight: 600;
       display: inline-flex;
@@ -166,9 +203,10 @@ export interface ConsultationViewItem extends ConsultationRecord {
 
     .dc-action-btn {
       flex: 1 1 0;
+      height: 42px;
       border: none;
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 0 12px;
       font-size: 13.5px;
       font-weight: 600;
       display: inline-flex;

@@ -23,9 +23,9 @@
       @for (item of queue; track (item.appointmentId || item.id || $index)) {
         <div class="col-lg-6 col-12">
           <div class="dc-card">
-            <div>
-              <!-- Top Row: Avatar + Name & Subtitle + Mode Badge -->
-              <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+            <!-- Inner Patient Info Box matching Figma -->
+            <div class="dc-patient-box">
+              <div class="d-flex align-items-start justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
                   <div class="dc-avatar">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"
@@ -47,23 +47,23 @@
                 </span>
               </div>
 
-              <!-- Chief Complaint -->
-              <div class="dc-complaint mb-3">
+              <!-- Chief Complaint Row inside Patient Box -->
+              <div class="dc-complaint">
                 Chief complaint: <span class="dc-complaint-text">{{ item.chiefComplaint || item.symptoms || 'Chest pain, shortness of breath' }}</span>
-              </div>
-
-              <!-- Diagnosis / Notes -->
-              <div class="mb-3">
-                <label class="dc-label mb-2 d-block">Diagnosis / Notes</label>
-                <textarea
-                  class="dc-notes-area"
-                  [(ngModel)]="item.notesDraft"
-                  placeholder="Enter diagnosis and clinical notes..."></textarea>
               </div>
             </div>
 
-            <!-- Buttons matching Figma -->
-            <div class="d-flex flex-column gap-2.5">
+            <!-- Diagnosis / Notes Section -->
+            <div class="dc-notes-section">
+              <label class="dc-label">Diagnosis / Notes</label>
+              <textarea
+                class="dc-notes-area"
+                [(ngModel)]="item.notesDraft"
+                placeholder="Enter diagnosis and clinical notes..."></textarea>
+            </div>
+
+            <!-- Action Buttons Section matching Figma -->
+            <div class="dc-actions-wrapper">
               <button type="button" class="dc-btn-rx" (click)="openAddPrescription(item)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
