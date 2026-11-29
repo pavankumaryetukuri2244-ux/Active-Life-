@@ -21,10 +21,6 @@
             {{ doctorInitials }}
           }
         </span>
-        <button type="button" class="dp-hero-logout-btn" (click)="signOut()" [disabled]="isLoggingOut">
-          <i class="pe-7s-power"></i>
-          <span>{{ isLoggingOut ? 'Signing out...' : 'Sign Out' }}</span>
-        </button>
       </div>
     </div>
 
@@ -54,38 +50,6 @@
           <p class="dp-kpi-label">Completed</p>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Live Onboarding & Verification Strip -->
-  <div class="dp-verify-strip">
-    <div>
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-        <span style="font-size: 14px; font-weight: 700; color: #0F172A;">
-          {{ portalState.title || 'Doctor Account Verification' }}
-        </span>
-        <span class="dp-status-pill"
-          [ngClass]="{
-            'dp-status-completed': activeRegistrationStatus === 'APPROVED',
-            'dp-status-pending': activeRegistrationStatus === 'PENDING' || activeRegistrationStatus === 'REGISTERED',
-            'dp-status-rejected': activeRegistrationStatus === 'REJECTED',
-            'dp-status-upcoming': activeRegistrationStatus === 'NOT_REGISTERED'
-          }">
-          {{ formattedRegistrationStatus }}
-        </span>
-      </div>
-      @if (portalState.message) {
-        <div style="font-size: 13px; color: #64748B;">{{ portalState.message }}</div>
-      }
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      @for (step of steps; track step.label) {
-        <span class="dp-verify-step-chip" [class.done]="step.completed">
-          <span>{{ step.completed ? '✓' : '○' }}</span>
-          <span>{{ step.label }}</span>
-        </span>
-      }
     </div>
   </div>
 

@@ -431,7 +431,9 @@ export class DoctorAppointmentsComponent implements OnInit {
       this.loadedProfile = profileRes.data;
       this.doctorId = profileRes.data.id != null ? String(profileRes.data.id) : '';
       this.doctorName = profileRes.data.fullName || '';
-      this.specialization = profileRes.data.specializationName || profileRes.data.specialization || '';
+      const rawSpec = profileRes.data.specialization as any;
+      const specObjName = (rawSpec && typeof rawSpec === 'object') ? (rawSpec.categoryName || rawSpec.name || '') : '';
+      this.specialization = profileRes.data.specializationName || specObjName || (typeof rawSpec === 'string' ? rawSpec : '') || '';
       this.hospitalClinic = profileRes.data.hospitalName || '';
     } else if (profileRes.message) {
       this.profileErrorMsg = profileRes.message;

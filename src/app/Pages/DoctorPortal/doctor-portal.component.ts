@@ -6,7 +6,8 @@ import { DoctorService } from '../../services/doctor.service';
 import {
   ConsultationRecord,
   DoctorDashboardResponse,
-  DoctorProfileData
+  DoctorProfileData,
+  MasterDataResponse
 } from '../../core/models/doctor-api.models';
 
 export interface DoctorOnboardingStep {
@@ -332,6 +333,7 @@ export class DoctorPortalComponent implements OnInit {
   portalState: DoctorPortalState = {};
   steps: DoctorOnboardingStep[] = [];
   profile: DoctorProfileData | null = null;
+  masterData: MasterDataResponse | null = null;
   dashboard: DoctorDashboardResponse | null = null;
   todaySchedule: ConsultationRecord[] = [];
 
@@ -373,11 +375,16 @@ export class DoctorPortalComponent implements OnInit {
     this.isLoading = true;
     this.dashboardError = '';
 
-    const [profileRes, dashRes, todayRes] = await Promise.all([
+    const [profileRes, dashRes, todayRes, masterRes] = await Promise.all([
       this.doctorService.getProfile(),
       this.doctorService.getConsultationsDashboard(),
-      this.doctorService.getTodayConsultations()
+      this.doctorService.getTodayConsultations(),
+      this.doctorService.getAllMasterData()
     ]);
+
+    if (masterRes.success && masterRes.data) {
+      this.masterData = masterRes.data;
+    }
 
     if (profileRes.success && profileRes.data) {
       this.profile = profileRes.data;
@@ -438,13 +445,66 @@ export class DoctorPortalComponent implements OnInit {
     return this.formattedMobile ? `Doctor (${this.formattedMobile})` : 'Doctor Portal';
   }
 
+  get doctorSpecialization(): string {
+    if (!this.profile) {
+      return '';
+    }
+
+    // 1. If specializationName is a valid string:
+    if (typeof this.profile.specializationName === 'string') {
+      const sName = this.profile.specializationName.trim();
+      if (sName && sName !== '[object Object]') {
+        return sName;
+      }
+    }
+
+    // 2. If specialization is an object:
+    const rawSpec = this.profile.specialization as any;
+    if (rawSpec && typeof rawSpec === 'object') {
+      const name = rawSpec.categoryName || rawSpec.name || rawSpec.specializationName || rawSpec.displayName;
+      if (name && typeof name === 'string' && name.trim()) {
+        return name.trim();
+      }
+    }
+
+    // 3. If specialization is a valid string:
+    if (typeof rawSpec === 'string') {
+      const s = rawSpec.trim();
+      if (s && s !== '[object Object]') {
+        return s;
+      }
+    }
+
+    // 4. Look up specializationId from master data:
+    const specId = this.profile.specializationId || (typeof rawSpec === 'object' ? rawSpec?.id : null);
+    if (specId != null && this.masterData?.specializations) {
+      const found = this.masterData.specializations.find((item: any) => String(item.id) === String(specId));
+      if (found?.categoryName) {
+        return found.categoryName;
+      }
+    }
+
+    // 5. Check department:
+    const deptName = (this.profile as any)?.departmentName || (this.profile as any)?.department?.categoryName;
+    if (typeof deptName === 'string' && deptName.trim()) {
+      return deptName.trim();
+    }
+
+    // 6. Check qualification:
+    if (typeof this.profile.qualification === 'string' && this.profile.qualification.trim()) {
+      return this.profile.qualification.trim();
+    }
+
+    return 'General Medicine';
+  }
+
   get displaySubtitle(): string {
-    if (this.profile) {
-      const spec = this.profile.specializationName || this.profile.specialization || this.profile.qualification || 'Physician';
-      const hosp = this.profile.hospitalName || 'ActiveLife Clinic';
+    const spec = this.doctorSpecialization;
+    const hosp = (this.profile?.hospitalName || '').trim();
+    if (spec && hosp) {
       return `${spec} · ${hosp}`;
     }
-    return this.portalState.title || 'Complete your doctor profile to activate consultations';
+    return spec || hosp || 'General Medicine';
   }
 
   get profilePhotoUrl(): string {
