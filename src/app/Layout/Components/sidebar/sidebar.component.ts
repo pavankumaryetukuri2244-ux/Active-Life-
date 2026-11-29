@@ -665,13 +665,6 @@ export class SidebarComponent implements OnInit {
             route: '/doctor/patients',
             icon: 'pe-7s-users',
             activeMenu: 'doctorPatientsMenu'
-          },
-          {
-            type: 'link',
-            title: 'Profile & KYC',
-            route: '/doctor/profile',
-            icon: 'pe-7s-user',
-            activeMenu: 'doctorProfileMenu'
           }
         ];
         return;

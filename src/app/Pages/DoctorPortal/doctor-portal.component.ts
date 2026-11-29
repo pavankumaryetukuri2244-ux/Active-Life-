@@ -502,11 +502,11 @@ export class DoctorPortalComponent implements OnInit {
       items.push({ label: `${todayTotal} Scheduled Appointment${todayTotal > 1 ? 's' : ''} Today`, route: '/doctor/appointments' });
     }
     if (this.activeRegistrationStatus === 'NOT_REGISTERED') {
-      items.push({ label: 'Complete your medical profile & document upload', route: '/doctor/profile' });
+      items.push({ label: 'Review your clinical appointment settings', route: '/doctor/appointments' });
     } else if (this.activeRegistrationStatus === 'PENDING' || this.activeRegistrationStatus === 'REGISTERED') {
-      items.push({ label: 'Doctor verification is currently under review', route: '/doctor/profile' });
+      items.push({ label: 'Doctor verification is currently under review', route: '/doctor' });
     } else if (this.activeRegistrationStatus === 'REJECTED') {
-      items.push({ label: 'Profile review needs document resubmission', route: '/doctor/profile' });
+      items.push({ label: 'Profile review needs administrator review', route: '/doctor' });
     }
     return items;
   }

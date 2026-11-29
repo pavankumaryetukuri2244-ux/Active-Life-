@@ -86,17 +86,6 @@
           <span>{{ step.label }}</span>
         </span>
       }
-      @if (activeRegistrationStatus === 'NOT_REGISTERED') {
-        <button type="button" class="btn btn-sm btn-primary fw-semibold" style="border-radius: 10px;"
-          (click)="navigateTo('/doctor/profile')">
-          Complete Profile
-        </button>
-      } @else if (activeRegistrationStatus !== 'APPROVED') {
-        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
-          (click)="navigateTo('/doctor/profile')">
-          View Profile
-        </button>
-      }
     </div>
   </div>
 
