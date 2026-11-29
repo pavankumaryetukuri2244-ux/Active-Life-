@@ -22,34 +22,25 @@ export interface MedicineFormRow {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   styles: [`
-    .dx-page-wrapper {
-      min-height: 100vh;
-      background: #F8FAFC;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding-bottom: 90px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    .dx-page-container {
-      width: 100%;
-      max-width: 480px;
-      padding: 0 16px;
+    .dx-page {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 16px 40px;
+      color: #0F172A;
     }
 
     .dx-hero {
-      background: #00A36C;
-      border-radius: 0 0 16px 16px;
-      padding: 24px 20px 20px;
+      background: linear-gradient(135deg, #00A36C 0%, #00875A 100%);
+      border-radius: 18px;
+      padding: 24px 28px;
       color: #FFFFFF;
-      margin-bottom: 18px;
-      margin-left: -16px;
-      margin-right: -16px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 24px rgba(0, 163, 108, 0.2);
     }
 
     .dx-hero-title {
-      font-size: 20px;
+      font-size: 24px;
       font-weight: 700;
       margin: 0 0 4px 0;
       color: #FFFFFF;
@@ -57,72 +48,93 @@ export interface MedicineFormRow {
     }
 
     .dx-hero-sub {
-      font-size: 13px;
-      opacity: 0.9;
+      font-size: 14px;
+      opacity: 0.92;
       margin: 0;
       color: #E6F7F0;
     }
 
     .dx-back-btn {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.18);
       border: 1px solid rgba(255, 255, 255, 0.35);
       color: #FFFFFF;
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .dx-section-label {
+      border-radius: 10px;
+      padding: 8px 16px;
       font-size: 13px;
       font-weight: 600;
-      color: #64748B;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .dx-back-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
     }
 
     .dx-card {
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      margin-bottom: 20px;
     }
 
     .dx-avatar {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 12px;
       background: #EFF6FF;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
     .dx-patient-name {
-      font-size: 14.5px;
+      font-size: 16px;
       font-weight: 700;
-      color: #1E293B;
+      color: #0F172A;
       line-height: 1.3;
     }
 
     .dx-patient-sub {
-      font-size: 12px;
+      font-size: 13px;
       color: #64748B;
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .dx-med-title {
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 700;
-      color: #1E293B;
+      color: #0F172A;
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dx-med-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #E6F7F0;
+      color: #00A36C;
+      font-size: 12px;
+      font-weight: 700;
     }
 
     .dx-field-label {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
-      color: #64748B;
+      color: #475569;
       margin-bottom: 6px;
       display: block;
     }
@@ -134,7 +146,7 @@ export interface MedicineFormRow {
       border-radius: 10px;
       padding: 10px 14px;
       font-size: 14px;
-      color: #1E293B;
+      color: #0F172A;
       outline: none;
       transition: all 0.15s ease;
       box-sizing: border-box;
@@ -152,7 +164,7 @@ export interface MedicineFormRow {
 
     .dx-timing-btn {
       flex: 1 1 0;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 10px;
       border: 1px solid #E2E8F0;
       background: #F8FAFC;
@@ -162,43 +174,44 @@ export interface MedicineFormRow {
       cursor: pointer;
       transition: all 0.15s ease;
       text-align: center;
+      white-space: nowrap;
     }
 
     .dx-timing-btn.active {
       background: #D1FAE5;
-      border-color: #A7F3D0;
+      border-color: #86EFAC;
       color: #047857;
       font-weight: 700;
     }
 
     .dx-add-med-btn {
-      width: 100%;
-      padding: 12px 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
       border-radius: 12px;
       border: 1.5px dashed #0284C7;
       background: #F0F9FF;
       color: #0284C7;
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 600;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       transition: all 0.15s ease;
-      margin-top: 4px;
-      margin-bottom: 12px;
     }
 
     .dx-add-med-btn:hover {
       background: #E0F2FE;
+      border-color: #0369A1;
     }
 
     .dx-save-btn {
-      width: 100%;
-      padding: 14px 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 28px;
       border: none;
       border-radius: 12px;
-      background: #00A36C;
+      background: linear-gradient(135deg, #00A36C 0%, #00875A 100%);
       color: #FFFFFF;
       font-size: 15px;
       font-weight: 700;
@@ -208,7 +221,8 @@ export interface MedicineFormRow {
     }
 
     .dx-save-btn:hover:not(:disabled) {
-      background: #008F5D;
+      background: linear-gradient(135deg, #008F5E 0%, #00764E 100%);
+      box-shadow: 0 6px 18px rgba(0, 163, 108, 0.35);
     }
 
     .dx-save-btn:disabled {
@@ -216,41 +230,23 @@ export interface MedicineFormRow {
       cursor: not-allowed;
     }
 
-    /* Bottom Navigation Bar */
-    .dx-bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #FFFFFF;
-      border-top: 1px solid #E2E8F0;
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      padding: 8px 0;
-      z-index: 1000;
-      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
-    }
-
-    .dx-nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      text-decoration: none;
-      color: #94A3B8;
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      border: none;
+    .dx-remove-btn {
       background: transparent;
-      padding: 4px 14px;
-      transition: color 0.15s ease;
+      border: none;
+      color: #EF4444;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.15s ease;
     }
 
-    .dx-nav-item.active {
-      color: #00A36C;
-      font-weight: 700;
+    .dx-remove-btn:hover {
+      background: #FEE2E2;
     }
   `]
 })
