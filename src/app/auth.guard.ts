@@ -10,23 +10,7 @@ export class AuthGuard implements CanActivate {
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const targetUrl = (state?.url || '').split('?')[0];
 
-    // Allow Doctor Profile creation right after password creation without getting blocked
-    const isDoctorProfileRoute =
-      targetUrl === '/doctor/profile' ||
-      state?.url?.includes('/doctor/profile');
-
-    const isPendingProfileCreate =
-      localStorage.getItem('doctorPendingProfileMode') === 'create' ||
-      route.queryParamMap?.get('mode') === 'create';
-
     const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
-
-    if (isDoctorProfileRoute && (isPendingProfileCreate || userRole === 'DOCTOR')) {
-      if (localStorage.getItem('isLoggedIn') !== 'true') {
-        localStorage.setItem('isLoggedIn', 'true');
-      }
-      return true;
-    }
 
     const token = localStorage.getItem('accessToken');
     const hasValidToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
