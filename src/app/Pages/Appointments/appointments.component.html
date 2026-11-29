@@ -83,14 +83,14 @@
               class="apt-search-input">
           </div>
 
-          <!-- Status Tab Filter Chips (All, Scheduled, Completed, Cancelled) -->
+          <!-- Status Tab Filter Chips (Today, Scheduled, Completed, Cancelled, All) -->
           <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
             <button
               type="button"
               class="apt-filter-chip"
-              [class.active]="activeTab === 'All'"
-              (click)="setTab('All')">
-              All
+              [class.active]="activeTab === 'Today'"
+              (click)="setTab('Today')">
+              Today
             </button>
             <button
               type="button"
@@ -116,9 +116,9 @@
             <button
               type="button"
               class="apt-filter-chip"
-              [class.active]="activeTab === 'Today'"
-              (click)="setTab('Today')">
-              Today
+              [class.active]="activeTab === 'All'"
+              (click)="setTab('All')">
+              All
             </button>
           </div>
         </div>
