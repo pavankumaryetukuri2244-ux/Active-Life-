@@ -18,9 +18,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
        LOGIN PAGE
        ============================================================ */
 
-    /* Background: healthcare gradient matching application */
+    /* Background: diagonal gradient */
     .login-bg {
-      background: linear-gradient(135deg, #061A2B 0%, #004D74 35%, #0082B3 70%, #00A0D2 100%) !important;
+      background: linear-gradient(135deg, #155DFC 0%, #9810FA 50%, #E60076 100%) !important;
       opacity: 1 !important;
       transform: rotate(0deg) !important;
       /* position:fixed fills entire browser window — scrollbar aligns with browser right edge */
@@ -709,9 +709,8 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(6, 26, 43, 0.75) !important;
-      backdrop-filter: blur(8px) !important;
-      -webkit-backdrop-filter: blur(8px) !important;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
       z-index: 1050;
       display: flex;
       align-items: center;
