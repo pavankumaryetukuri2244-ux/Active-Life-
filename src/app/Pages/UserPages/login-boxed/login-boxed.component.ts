@@ -1180,7 +1180,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }
 
     const rawLoginId = String(this.Form.value.loginid || '').trim();
-    const password = String(this.Form.value.password || '');
+    const password = String(this.Form.value.password || '').trim();
 
     if (rawLoginId.includes('@')) {
       this.loginAdminWithEmail(rawLoginId, password);
@@ -1329,10 +1329,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   private loginDoctorWithMobile(countryCode: string, mobileNumber: string, password: string): void {
     this.success = true;
+    const cleanPassword = (password || '').trim();
     const payload = {
       countryCode: countryCode || '91',
       mobileNumber,
-      password,
+      password: cleanPassword,
       role: 'DOCTOR'
     };
 
@@ -1468,13 +1469,14 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   openDoctorResetPassword(rawInput?: string): void {
+    let phone = '';
     if (rawInput) {
       const parsed = this.parseDoctorPhone(rawInput);
       if (parsed) {
-        this.doctorPhone = parsed.mobileNumber;
+        phone = parsed.mobileNumber;
       }
     }
-    this.openDoctorRegisterModal();
+    this.openDoctorRegisterModal(phone);
   }
 
   onForgotPasswordClick(event: Event): void {
@@ -1482,22 +1484,23 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     if (rawLoginId && !rawLoginId.includes('@')) {
       if (event) event.preventDefault();
       const parsedPhone = this.parseDoctorPhone(rawLoginId);
-      if (parsedPhone) {
-        this.doctorPhone = parsedPhone.mobileNumber;
-      }
-      this.openDoctorRegisterModal();
+      this.openDoctorRegisterModal(parsedPhone?.mobileNumber);
       return;
     }
     this.router.navigate(['/pages/forgot-password-boxed']);
   }
 
   // Doctor Registration Modal Handlers (4-Step Flow)
-  openDoctorRegisterModal(): void {
+  openDoctorRegisterModal(initialPhone?: string): void {
+    const phoneToPreserve = initialPhone || this.doctorPhone;
     this.isDoctorRegisterModalOpen = true;
     this.docRegStep = 'phone';
     this.docRegError = '';
     this.docRegSuccessMsg = '';
     this.resetDoctorFlow();
+    if (phoneToPreserve) {
+      this.doctorPhone = phoneToPreserve;
+    }
     this.cdr.detectChanges();
   }
 
@@ -1877,17 +1880,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docRegError = '';
     this.docRegSuccessMsg = '';
 
-    if (!this.docNewPassword || this.docNewPassword.length < 6) {
+    const cleanPwd = (this.docNewPassword || '').trim();
+    const cleanConfirm = (this.docConfirmPassword || '').trim();
+
+    if (!cleanPwd || cleanPwd.length < 6) {
       this.docRegError = 'Password must be at least 6 characters long.';
       return;
     }
 
-    if (!this.docConfirmPassword) {
+    if (!cleanConfirm) {
       this.docRegError = 'Please confirm your password.';
       return;
     }
 
-    if (this.docNewPassword !== this.docConfirmPassword) {
+    if (cleanPwd !== cleanConfirm) {
       this.docRegError = 'New password and Confirm password do not match.';
       return;
     }
@@ -1904,8 +1910,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const payload = {
       countryCode: this.doctorCountryCode || '91',
       mobileNumber: rawPhone,
-      password: this.docNewPassword,
-      confirmPassword: this.docConfirmPassword,
+      password: cleanPwd,
+      confirmPassword: cleanConfirm,
       role: this.doctorRole || 'DOCTOR'
     };
 
