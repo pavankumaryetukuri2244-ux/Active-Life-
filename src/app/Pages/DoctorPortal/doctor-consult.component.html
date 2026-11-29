@@ -18,6 +18,11 @@
       <div class="spinner-border text-primary mx-auto mb-2" role="status"></div>
       <div style="font-size: 14px; color: #64748B;">Loading today's consultations...</div>
     </div>
+  } @else if (queue.length === 0) {
+    <div class="dc-card text-center py-5">
+      <div style="font-size: 16px; font-weight: 600; color: #0F172A; margin-bottom: 6px;">No consultations scheduled for today</div>
+      <div style="font-size: 13.5px; color: #64748B;">Patient consultations scheduled for today will appear here in real time.</div>
+    </div>
   } @else {
     <div class="row g-4">
       @for (item of queue; track (item.appointmentId || item.id || $index)) {
@@ -35,9 +40,15 @@
                     </svg>
                   </div>
                   <div>
-                    <h2 class="dc-patient-name">{{ item.patientName || item.fullName || 'Ramesh Kumar' }}</h2>
+                    <h2 class="dc-patient-name">{{ item.patientName || item.fullName || 'Patient' }}</h2>
                     <div class="dc-patient-sub">
-                      Age {{ item.age || 45 }} · {{ isOnlineMode(item) ? 'Online' : 'In person' }} · {{ item.appointmentTime || item.slotTime || '10:00 AM' }}
+                      @if (item.age) {
+                        <span>Age {{ item.age }} · </span>
+                      }
+                      <span>{{ isOnlineMode(item) ? 'Online' : 'In person' }}</span>
+                      @if (item.appointmentTime || item.slotTime) {
+                        <span> · {{ item.appointmentTime || item.slotTime }}</span>
+                      }
                     </div>
                   </div>
                 </div>
@@ -49,7 +60,7 @@
 
               <!-- Chief Complaint Row inside Patient Box -->
               <div class="dc-complaint">
-                Chief complaint: <span class="dc-complaint-text">{{ item.chiefComplaint || item.symptoms || 'Chest pain, shortness of breath' }}</span>
+                Chief complaint: <span class="dc-complaint-text">{{ item.chiefComplaint || item.symptoms || 'General Consultation' }}</span>
               </div>
             </div>
 

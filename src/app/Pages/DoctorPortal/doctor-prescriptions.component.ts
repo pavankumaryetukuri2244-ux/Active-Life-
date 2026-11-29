@@ -254,10 +254,10 @@ export class DoctorPrescriptionsComponent implements OnInit {
   appointmentsQueue: ConsultationRecord[] = [];
 
   selectedAppointmentId: number | string = '';
-  patientName = 'Ramesh Kumar';
-  patientAge: string | number = 45;
-  patientCode = 'PAT-2024-001';
-  consultationDate = 'May 20, 2026';
+  patientName = '';
+  patientAge: string | number = '';
+  patientCode = '';
+  consultationDate = '';
 
   medicines: MedicineFormRow[] = [
     {
@@ -327,9 +327,20 @@ export class DoctorPrescriptionsComponent implements OnInit {
         this.syncPatientFromSelectedAppointment();
       }
     } else {
-      // Default fallback demo values matching Figma
-      if (!this.selectedAppointmentId) {
-        this.selectedAppointmentId = 1;
+      const dashRes = await this.doctorService.getConsultationsDashboard();
+      if (dashRes.success && dashRes.data) {
+        const merged = [
+          ...(Array.isArray(dashRes.data.upcoming) ? dashRes.data.upcoming : []),
+          ...(Array.isArray(dashRes.data.completed) ? dashRes.data.completed : [])
+        ];
+        if (merged.length > 0) {
+          this.appointmentsQueue = merged;
+          if (!this.selectedAppointmentId) {
+            const first = this.appointmentsQueue[0];
+            this.selectedAppointmentId = first.appointmentId || first.id || '';
+            this.syncPatientFromSelectedAppointment();
+          }
+        }
       }
     }
 
@@ -345,9 +356,9 @@ export class DoctorPrescriptionsComponent implements OnInit {
       item => String(item.appointmentId || item.id) === String(this.selectedAppointmentId)
     );
     if (match) {
-      this.patientName = match.patientName || match.fullName || 'Ramesh Kumar';
-      this.patientAge = match.age || 45;
-      this.patientCode = match.patientCode || (match.patientId ? `PAT-${match.patientId}` : 'PAT-2024-001');
+      this.patientName = match.patientName || match.fullName || 'Patient';
+      this.patientAge = match.age || '';
+      this.patientCode = match.patientCode || (match.patientId ? `PAT-${match.patientId}` : '');
       if (match.appointmentDate) {
         this.consultationDate = match.appointmentDate;
       }
@@ -410,10 +421,10 @@ export class DoctorPrescriptionsComponent implements OnInit {
         this.medicines.forEach((med, idx) => {
           ctx.fillStyle = '#0F172A';
           ctx.font = 'bold 15px sans-serif';
-          ctx.fillText(`${idx + 1}. ${med.medicineName || 'Paracetamol 500mg'}`, 30, y);
+          ctx.fillText(`${idx + 1}. ${med.medicineName || 'Medicine'}`, 30, y);
           ctx.font = '13px sans-serif';
           ctx.fillStyle = '#475569';
-          ctx.fillText(`   Dosage: ${med.dosage || '1-0-1'} | Days: ${med.days || 5} | Timing: ${med.timing}`, 30, y + 20);
+          ctx.fillText(`   Dosage: ${med.dosage || '-'} | Days: ${med.days || 1} | Timing: ${med.timing}`, 30, y + 20);
           if (med.specialInstructions) {
             ctx.fillStyle = '#047857';
             ctx.fillText(`   Instructions: ${med.specialInstructions}`, 30, y + 38);

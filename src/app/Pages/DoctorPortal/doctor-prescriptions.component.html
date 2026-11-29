@@ -47,12 +47,18 @@
         </div>
         <div>
           <div class="dx-patient-name">
-            {{ patientName || 'Ramesh Kumar' }}
-            <span class="text-muted fw-normal" style="font-size: 14px;"> · Age {{ patientAge || 45 }}</span>
+            {{ patientName || 'Patient' }}
+            @if (patientAge) {
+              <span class="text-muted fw-normal" style="font-size: 14px;"> · Age {{ patientAge }}</span>
+            }
           </div>
           <div class="dx-patient-sub">
-            <span class="badge bg-light text-primary border me-2">{{ patientCode || 'PAT-2024-001' }}</span>
-            <span>Consultation: <strong>{{ consultationDate || 'May 20, 2026' }}</strong></span>
+            @if (patientCode) {
+              <span class="badge bg-light text-primary border me-2">{{ patientCode }}</span>
+            }
+            @if (consultationDate) {
+              <span>Consultation: <strong>{{ consultationDate }}</strong></span>
+            }
             @if (selectedAppointmentId) {
               <span class="ms-2 text-muted">· Appointment #{{ selectedAppointmentId }}</span>
             }

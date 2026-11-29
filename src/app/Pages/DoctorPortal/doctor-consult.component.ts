@@ -277,30 +277,8 @@ export class DoctorConsultComponent implements OnInit {
       }
     }
 
-    // Default Figma demo cards from prototype
-    this.queue = [
-      {
-        appointmentId: 101,
-        patientName: 'Ramesh Kumar',
-        age: 45,
-        consultationMode: 'Online',
-        appointmentTime: '10:00 AM',
-        chiefComplaint: 'Chest pain, shortness of breath',
-        localState: 'Active',
-        notesDraft: ''
-      },
-      {
-        appointmentId: 102,
-        patientName: 'Sunita Devi',
-        age: 38,
-        consultationMode: 'In-person',
-        appointmentTime: '10:15 AM',
-        chiefComplaint: 'Follow up for hypertension',
-        localState: 'Waiting',
-        notesDraft: ''
-      }
-    ];
-
+    // Dynamic queue only — no static fake cards
+    this.queue = [];
     this.isLoading = false;
   }
 
