@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, ChangeDetectorRef, NgZone, HostListener } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -1041,6 +1041,53 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       display: block !important;
     }
 
+    /* Affiliated Hospitals Custom Dropdown Menu - strictly opens DOWNWARDS */
+    .affiliated-hospitals-dropdown-menu {
+      position: absolute !important;
+      top: calc(100% + 4px) !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: auto !important;
+      background: #FFFFFF !important;
+      border: 1.5px solid #CBD5E1 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+      z-index: 1090 !important;
+      max-height: 220px !important;
+      overflow-y: auto !important;
+      padding: 6px 0 !important;
+    }
+
+    .hospital-option-row {
+      display: flex !important;
+      align-items: center !important;
+      padding: 9px 16px !important;
+      font-size: 13.5px !important;
+      color: #1E293B !important;
+      cursor: pointer !important;
+      transition: background 0.15s ease, color 0.15s ease !important;
+      user-select: none !important;
+    }
+
+    .hospital-option-row:hover {
+      background: #F0F9FF !important;
+      color: #0284C7 !important;
+    }
+
+    .hospital-option-row .form-check-input {
+      cursor: pointer !important;
+      width: 16px !important;
+      height: 16px !important;
+      border-color: #94A3B8 !important;
+      margin-top: 0 !important;
+      margin-right: 10px !important;
+    }
+
+    .hospital-option-row .form-check-input:checked {
+      background-color: #0284C7 !important;
+      border-color: #0284C7 !important;
+    }
+
     /* Modal Submit Button matching cyan / blue palette */
     .doc-modal-submit-btn {
       background: linear-gradient(90deg, #0284C7 0%, #0369A1 100%) !important;
@@ -1165,6 +1212,53 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     'Medicover Hospitals',
     'City General Clinic'
   ];
+
+  docSelectedHospitals: string[] = [];
+  isHospitalsDropdownOpen = false;
+
+  @HostListener('document:click')
+  onDocClickOutside(): void {
+    this.isHospitalsDropdownOpen = false;
+  }
+
+  toggleHospitalsDropdown(event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.isHospitalsDropdownOpen = !this.isHospitalsDropdownOpen;
+  }
+
+  isHospitalSelected(hospital: string): boolean {
+    return this.docSelectedHospitals.includes(hospital);
+  }
+
+  toggleHospitalSelection(hospital: string): void {
+    const idx = this.docSelectedHospitals.indexOf(hospital);
+    if (idx > -1) {
+      this.docSelectedHospitals.splice(idx, 1);
+    } else {
+      this.docSelectedHospitals.push(hospital);
+    }
+    this.docProfileAffiliatedHospitals = this.docSelectedHospitals.join(', ');
+  }
+
+  getSelectedHospitalsLabel(): string {
+    if (!this.docSelectedHospitals || this.docSelectedHospitals.length === 0) {
+      return 'Select Hospitals';
+    }
+    if (this.docSelectedHospitals.length === 1) {
+      return this.docSelectedHospitals[0];
+    }
+    if (this.docSelectedHospitals.length === 2) {
+      return this.docSelectedHospitals.join(', ');
+    }
+    return `${this.docSelectedHospitals[0]}, ${this.docSelectedHospitals[1]} +${this.docSelectedHospitals.length - 2} more`;
+  }
+
+  removeProfilePhoto(): void {
+    this.docProfilePhotoFile = null;
+    this.docProfileAvatarUrl = '';
+  }
 
   toggleDocConsultationMode(mode: string): void {
     const idx = this.docProfileConsultationModes.indexOf(mode);
@@ -1740,6 +1834,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docProfileRegNumber = '';
     this.docProfileRegCouncil = 'State Medical Council';
     this.docProfileAffiliatedHospitals = '';
+    this.docSelectedHospitals = [];
+    this.isHospitalsDropdownOpen = false;
     this.docProfileHospitalName = '';
     this.docProfileAddress = '';
     this.docProfilePinCode = '';
