@@ -617,13 +617,13 @@
             <button type="button" class="btn btn-sm btn-light" (click)="closeCertificateViewer()">
               Back to Details
             </button>
-            @if (activeCertificateDoctor.status !== 'Rejected') {
+            @if (activeCertificateDoctor.status === 'Pending') {
             <button type="button" class="btn btn-sm btn-outline-danger"
               (click)="openRejectModal(activeCertificateDoctor)">
               Reject Application
             </button>
             <button type="button" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1"
-              [disabled]="activeCertificateDoctor.status === 'Pending' && activeCertificateDoctor.verifiedDocsCount < activeCertificateDoctor.totalDocsCount"
+              [disabled]="activeCertificateDoctor.verifiedDocsCount < activeCertificateDoctor.totalDocsCount"
               [title]="activeCertificateDoctor.verifiedDocsCount < activeCertificateDoctor.totalDocsCount ? 'View all certificates first' : 'Approve Doctor'"
               (click)="approve(activeCertificateDoctor)">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">

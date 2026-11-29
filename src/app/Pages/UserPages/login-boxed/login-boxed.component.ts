@@ -985,16 +985,16 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .consult-mode-pill {
       display: inline-flex !important;
       align-items: center !important;
-      gap: 9px !important;
-      padding: 9px 18px !important;
+      gap: 10px !important;
+      padding: 9px 20px !important;
       border-radius: 9999px !important;
       font-family: 'Inter', sans-serif !important;
       font-size: 13.5px !important;
-      font-weight: 500 !important;
+      font-weight: 600 !important;
       cursor: pointer !important;
       background: #FFFFFF !important;
       border: 1.5px solid #CBD5E1 !important;
-      color: #334155 !important;
+      color: #1E293B !important;
       transition: all 0.16s ease !important;
       user-select: none !important;
       outline: none !important;
@@ -1002,17 +1002,17 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     }
 
     .consult-mode-pill:hover {
-      border-color: #94A3B8 !important;
-      background: #F8FAFC !important;
-      color: #0F172A !important;
+      border-color: #0369A1 !important;
+      background: #F0F9FF !important;
+      color: #0369A1 !important;
     }
 
     .consult-mode-pill.selected {
-      background: #F0F9FF !important;
-      border-color: #0284C7 !important;
-      color: #0284C7 !important;
+      background: #004D8C !important;
+      border-color: #004D8C !important;
+      color: #FFFFFF !important;
       font-weight: 600 !important;
-      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12) !important;
+      box-shadow: 0 3px 10px rgba(0, 77, 140, 0.3) !important;
     }
 
     .mode-radio-circle {
@@ -1029,15 +1029,15 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     }
 
     .consult-mode-pill.selected .mode-radio-circle {
-      border-color: #0284C7 !important;
-      border-width: 2px !important;
+      border-color: #FFFFFF !important;
+      background: #FFFFFF !important;
     }
 
     .mode-radio-dot {
       width: 8px !important;
       height: 8px !important;
       border-radius: 50% !important;
-      background: #0284C7 !important;
+      background: #004D8C !important;
       display: block !important;
     }
 

@@ -354,7 +354,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
 
   // Filter & Search
   public searchQuery: string = '';
-  public activeTab: 'All' | 'Scheduled' | 'Completed' | 'Cancelled' | 'Today' = 'All';
+  public activeTab: 'All' | 'Scheduled' | 'Completed' | 'Cancelled' | 'Today' = 'Today';
   private searchSubject: Subject<string> = new Subject<string>();
   private destroy$: Subject<void> = new Subject<void>();
 
@@ -379,6 +379,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
   public isCancelModalOpen: boolean = false;
   public appointmentToCancel: AppointmentItem | null = null;
   public cancelReason: string = '';
+  public cancelReasonError: string = '';
   public isCancelling: boolean = false;
   public rescheduleDate: string = '';
   public rescheduleTime: string = '';
@@ -1136,7 +1137,8 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
 
   public openCancelModal(item: AppointmentItem): void {
     this.appointmentToCancel = item;
-    this.cancelReason = 'Patient requested cancellation';
+    this.cancelReason = '';
+    this.cancelReasonError = '';
     this.isCancelModalOpen = true;
     this.closeDropdown();
   }
@@ -1145,6 +1147,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
     this.isCancelModalOpen = false;
     this.appointmentToCancel = null;
     this.cancelReason = '';
+    this.cancelReasonError = '';
     this.isCancelling = false;
   }
 
@@ -1154,10 +1157,16 @@ export class AppointmentsComponent implements OnInit, OnDestroy {
 
   public confirmCancelAppointment(): void {
     if (!this.appointmentToCancel) return;
+    const reasonText = (this.cancelReason && this.cancelReason.trim()) ? this.cancelReason.trim() : '';
+    if (!reasonText) {
+      this.cancelReasonError = 'Cancellation reason is required. Please enter a reason.';
+      return;
+    }
+    this.cancelReasonError = '';
+
     const item = this.appointmentToCancel;
     const rawId = item.appointmentId !== undefined ? item.appointmentId : (item.dbId !== undefined ? item.dbId : this.extractIdNumber(item.id));
     const targetId = Number(rawId) || 1;
-    const reasonText = (this.cancelReason && this.cancelReason.trim()) ? this.cancelReason.trim() : 'Cancelled by administrator';
 
     this.isCancelling = true;
 

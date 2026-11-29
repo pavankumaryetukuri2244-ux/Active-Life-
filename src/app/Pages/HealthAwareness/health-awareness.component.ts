@@ -512,8 +512,8 @@ export class HealthAwarenessComponent implements OnInit, OnDestroy {
   // Dropdown menu state
   public openDropdownId: number | null = null;
 
-  // Categories list - strictly only these 20 categories
-  public selectableCategories: string[] = [
+  // Categories list - strictly only these 20 categories validated by backend pattern
+  public readonly validCategories: string[] = [
     'Cardiology',
     'Psychiatry',
     'Endocrinology',
@@ -535,8 +535,32 @@ export class HealthAwarenessComponent implements OnInit, OnDestroy {
     'Surgery',
     'Anesthesiology'
   ];
+  public selectableCategories: string[] = [...this.validCategories];
 
-  public categories: string[] = ['All', ...this.selectableCategories];
+  public normalizeCategory(cat: string): string {
+    if (!cat) return 'General Medicine';
+    const trimmed = cat.trim();
+    const exact = this.validCategories.find(c => c.toLowerCase() === trimmed.toLowerCase());
+    if (exact) return exact;
+    if (/heart|cardio/i.test(trimmed)) return 'Cardiology';
+    if (/child|baby|infant|pediatric/i.test(trimmed)) return 'Pediatrics';
+    if (/skin|derma/i.test(trimmed)) return 'Dermatology';
+    if (/brain|neuro/i.test(trimmed)) return 'Neurology';
+    if (/cancer|onco/i.test(trimmed)) return 'Oncology';
+    if (/bone|joint|ortho/i.test(trimmed)) return 'Orthopedics';
+    if (/ear|nose|throat|ent/i.test(trimmed)) return 'ENT';
+    if (/stomach|digest|gastro/i.test(trimmed)) return 'Gastroenterology';
+    if (/kidney|renal|nephro/i.test(trimmed)) return 'Nephrology';
+    if (/lung|respir|pulmo/i.test(trimmed)) return 'Pulmonology';
+    if (/women|matern|gynec/i.test(trimmed)) return 'Gynecology';
+    if (/teeth|dental|dentist/i.test(trimmed)) return 'Dentistry';
+    if (/eye|vision|ophthal/i.test(trimmed)) return 'Ophthalmology';
+    if (/mind|mental|psych/i.test(trimmed)) return 'Psychiatry';
+    if (/hormone|diabet|thyroid|endocrin/i.test(trimmed)) return 'Endocrinology';
+    return 'General Medicine';
+  }
+
+  public categories: string[] = ['All', ...this.validCategories];
 
   public get dynamicCategories(): string[] {
     const present = this.articles
@@ -630,13 +654,17 @@ export class HealthAwarenessComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: any) => {
         if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
-          const fetchedCats = res.data.map((c: string) => c.trim()).filter((c: string) => c.length > 0);
-          this.selectableCategories = fetchedCats;
+          const fetchedCats = res.data
+            .map((c: string) => this.normalizeCategory(c))
+            .filter((c: string, idx: number, arr: string[]) => arr.indexOf(c) === idx);
+          if (fetchedCats.length > 0) {
+            this.selectableCategories = this.validCategories;
+          }
           this.updateCategories();
         }
       },
       error: () => {
-        // Keep standard list
+        this.selectableCategories = this.validCategories;
       }
     });
   }
@@ -868,27 +896,24 @@ export class HealthAwarenessComponent implements OnInit, OnDestroy {
       this.formError = 'Please select a category.';
       return;
     }
-    if (!plainText && !descriptionHtml.includes('<table') && !descriptionHtml.includes('<img')) {
+    const validCategory = this.normalizeCategory(category);
+
+    if (!plainText && !descriptionHtml.trim()) {
       this.formError = 'Please enter an article description.';
-      return;
-    }
-    const descLength = plainText.length || (descriptionHtml ? descriptionHtml.replace(/<[^>]*>/g, '').trim().length : 0);
-    if (descLength < 1 || descLength > 500) {
-      this.formError = 'Description must be between 1 and 500 characters.';
       return;
     }
 
     this.isSaving = true;
 
-    // Use strictly the required keys for the request body
+    // Use strictly the required keys matching SaveHealthContentRequest OpenAPI schema
     const requestBody: any = {
       title: title,
-      category: category,
-      description: descriptionHtml
+      category: validCategory,
+      description: descriptionHtml || plainText
     };
 
-    if (this.isEditing && this.formModel.id !== undefined && this.formModel.id !== null && this.formModel.id !== '') {
-      requestBody.id = String(this.formModel.id);
+    if (this.isEditing && this.formModel.id !== undefined && this.formModel.id !== null && String(this.formModel.id).trim() !== '') {
+      requestBody.id = Number(this.formModel.id);
     }
 
     this.webApiService.CreateHealthAwareness(requestBody).pipe(
@@ -933,13 +958,24 @@ export class HealthAwarenessComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.isSaving = false;
         let backendMsg = '';
-        if (err?.error?.errors && typeof err.error.errors === 'object') {
+        if (Array.isArray(err?.error?.errors)) {
+          backendMsg = err.error.errors
+            .map((e: any) => e.defaultMessage || e.message || (typeof e === 'string' ? e : `${e.field}: invalid`))
+            .filter(Boolean)
+            .join('; ');
+        } else if (err?.error?.errors && typeof err.error.errors === 'object') {
           const detailMsgs = Object.entries(err.error.errors)
-            .map(([field, msg]) => `${field}: ${msg}`)
+            .map(([field, msg]: [string, any]) => {
+              if (typeof msg === 'string') return `${field}: ${msg}`;
+              if (msg && typeof msg === 'object') return `${field}: ${msg.defaultMessage || msg.message || JSON.stringify(msg)}`;
+              return `${field}: ${msg}`;
+            })
             .filter(Boolean);
           if (detailMsgs.length > 0) {
             backendMsg = detailMsgs.join('; ');
           }
+        } else if (Array.isArray(err?.error?.fieldErrors)) {
+          backendMsg = err.error.fieldErrors.map((e: any) => `${e.field}: ${e.message}`).join('; ');
         }
         if (!backendMsg) {
           backendMsg = err?.error?.message || err?.message || 'Failed to save health awareness content. Please check input and try again.';

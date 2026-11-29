@@ -396,8 +396,8 @@ export class WebapiService {
       category: body.category,
       description: body.description
     };
-    if (body.id !== undefined && body.id !== null && body.id !== '') {
-      payload.id = body.id;
+    if (body.id !== undefined && body.id !== null && String(body.id).trim() !== '') {
+      payload.id = Number(body.id);
     }
     return this.Http.post<any>(url, payload, { headers });
   }

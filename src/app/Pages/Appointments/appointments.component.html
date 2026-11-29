@@ -385,7 +385,7 @@
             {{ selectedAppointment.status }}
           </span>
 
-          <span class="badge bg-light text-secondary border">
+          <span class="badge" style="background: #E0F2FE; color: #0369A1; font-weight: 600; font-size: 12px; padding: 5px 11px; border-radius: 6px; border: 1px solid #BAE6FD;">
             {{ selectedAppointment.mode || 'In-Person' }}
           </span>
         </div>
@@ -604,13 +604,19 @@
           </label>
           <textarea
             class="form-control"
+            [class.is-invalid]="cancelReasonError"
             rows="3"
             [(ngModel)]="cancelReason"
-            placeholder="Please enter reason for cancelling this appointment..."
+            (input)="cancelReasonError = ''"
+            placeholder="Please enter reason for cancelling this appointment (required)..."
             style="font-size: 13px; border-radius: 8px; border-color: #CBD5E1; resize: none;"></textarea>
-          <span class="text-muted" style="font-size: 11px;">
-            This reason will be recorded and sent to the cancellation API.
-          </span>
+          @if (cancelReasonError) {
+            <div class="text-danger mt-1 small fw-medium">{{ cancelReasonError }}</div>
+          } @else {
+            <span class="text-muted" style="font-size: 11px;">
+              A cancellation reason is mandatory and will be recorded with this cancellation.
+            </span>
+          }
         </div>
 
         <!-- Actions -->
@@ -622,7 +628,7 @@
             type="button"
             class="btn btn-sm btn-danger px-4 d-inline-flex align-items-center"
             style="background: #DC2626; border-color: #DC2626; gap: 6px;"
-            [disabled]="isCancelling"
+            [disabled]="isCancelling || !cancelReason || !cancelReason.trim()"
             (click)="confirmCancelAppointment()">
             @if (isCancelling) {
               <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>

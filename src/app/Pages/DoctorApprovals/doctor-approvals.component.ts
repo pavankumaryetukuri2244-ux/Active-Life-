@@ -1970,13 +1970,42 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
   public printCertificate(): void {
     const docUrl = this.activeCertificateDoc?.url;
     const docName = this.activeCertificateDoc?.name || 'Doctor Certificate';
+    const drName = this.activeCertificateDoctor?.name || 'Doctor';
 
     if (!docUrl) {
       window.print();
       return;
     }
 
-    // 1. If document is an image: print ONLY the image in an isolated clean window
+    // Reset pointer events and active focus on main document body
+    try {
+      document.body.style.pointerEvents = 'auto';
+      window.focus();
+    } catch (_) {}
+
+    // 1. If document is a PDF:
+    // Open directly in a dedicated clean tab/window with browser native viewer & print tools.
+    // This completely prevents Chromium iframe print dialog focus traps and ensures the main portal never freezes!
+    if (this.isPdf(docUrl)) {
+      const cleanUrl = docUrl.split('#')[0];
+      const win = window.open(cleanUrl, '_blank');
+      if (win) {
+        win.focus();
+        try {
+          win.onload = () => {
+            try {
+              win.focus();
+              win.print();
+            } catch (_) {}
+          };
+        } catch (_) {}
+      } else {
+        window.open(cleanUrl, '_blank');
+      }
+      return;
+    }
+
+    // 2. If document is an image: print ONLY the image in an isolated clean window
     if (this.isImage(docUrl)) {
       const win = window.open('', '_blank', 'width=900,height=700');
       if (win) {
@@ -1984,7 +2013,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
           <!DOCTYPE html>
           <html>
             <head>
-              <title>${docName}</title>
+              <title>${docName} - ${drName}</title>
               <style>
                 @page { size: auto; margin: 0; }
                 html, body {
@@ -2007,7 +2036,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
               </style>
             </head>
             <body>
-              <img src="${docUrl}" alt="${docName}" onload="window.focus(); window.print(); window.close();" onerror="window.print(); window.close();" />
+              <img src="${docUrl}" alt="${docName}" onload="window.focus(); window.print();" onerror="window.print();" />
             </body>
           </html>
         `);
@@ -2016,57 +2045,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
       }
     }
 
-    // 2. If document is a PDF
-    if (this.isPdf(docUrl)) {
-      // First attempt: try printing directly via embedded iframe (prints only the PDF document stream)
-      const iframeEl = document.getElementById('daCertPdfIframe') as HTMLIFrameElement;
-      if (iframeEl && iframeEl.contentWindow) {
-        try {
-          iframeEl.contentWindow.focus();
-          iframeEl.contentWindow.print();
-          return;
-        } catch (e) {
-          console.warn('[DoctorApprovals] Direct iframe print failed, trying print iframe fallback:', e);
-        }
-      }
-
-      // Second attempt: dedicated hidden print iframe with clean URL
-      try {
-        const cleanUrl = docUrl.split('#')[0];
-        const printFrame = document.createElement('iframe');
-        printFrame.style.position = 'fixed';
-        printFrame.style.right = '0';
-        printFrame.style.bottom = '0';
-        printFrame.style.width = '0';
-        printFrame.style.height = '0';
-        printFrame.style.border = '0';
-        printFrame.src = cleanUrl;
-        document.body.appendChild(printFrame);
-
-        printFrame.onload = () => {
-          setTimeout(() => {
-            try {
-              printFrame.contentWindow?.focus();
-              printFrame.contentWindow?.print();
-            } catch (err) {
-              console.warn('[DoctorApprovals] Hidden iframe print blocked, falling back to window.print():', err);
-              window.print();
-            } finally {
-              setTimeout(() => {
-                if (document.body.contains(printFrame)) {
-                  document.body.removeChild(printFrame);
-                }
-              }, 3000);
-            }
-          }, 400);
-        };
-        return;
-      } catch (err) {
-        console.warn('[DoctorApprovals] Hidden print iframe creation failed:', err);
-      }
-    }
-
-    // 3. Fallback: window.print() (which @media print styles ensure prints ONLY the document)
+    // 3. Fallback: window.print()
     window.print();
   }
 
