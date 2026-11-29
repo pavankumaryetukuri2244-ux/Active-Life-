@@ -291,11 +291,6 @@ export class DoctorPrescriptionsComponent implements OnInit {
     try { rawState = JSON.parse(localStorage.getItem('doctorPortalState') || '{}'); } catch {}
     const isApproved = (rawState?.registrationStatus || '').toUpperCase() === 'APPROVED' || rawState?.isProfileVerified || localApproval === 'APPROVED';
 
-    if (!isApproved) {
-      this.router.navigate(['/doctor/profile-status']);
-      return;
-    }
-
     const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     this.consultationDate = todayStr;
 

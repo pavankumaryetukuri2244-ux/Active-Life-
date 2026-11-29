@@ -187,11 +187,6 @@ export class DoctorConsultComponent implements OnInit {
     try { rawState = JSON.parse(localStorage.getItem('doctorPortalState') || '{}'); } catch {}
     const isApproved = (rawState?.registrationStatus || '').toUpperCase() === 'APPROVED' || rawState?.isProfileVerified || localApproval === 'APPROVED';
 
-    if (!isApproved) {
-      this.router.navigate(['/doctor/profile-status']);
-      return;
-    }
-
     this.loadTodayQueue();
   }
 

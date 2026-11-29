@@ -41,7 +41,7 @@
       <div style="font-size: 15px; font-weight: 600; color: #92400E; margin-bottom: 8px;">{{ errorMessage }}</div>
       <div class="d-flex justify-content-center gap-2">
         <button type="button" class="btn btn-sm btn-primary" (click)="loadTodayQueue()">Retry</button>
-        <a routerLink="/doctor/profile-status" class="btn btn-sm btn-outline-secondary">Check Profile Status</a>
+        <a routerLink="/doctor/profile" class="btn btn-sm btn-outline-secondary">View Doctor Profile</a>
       </div>
     </div>
   } @else if (filteredQueue.length === 0) {

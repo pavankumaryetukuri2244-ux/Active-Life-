@@ -406,9 +406,7 @@ export class DoctorPortalComponent implements OnInit {
       }
 
       if (!isApproved) {
-        // STRICT GATE: Locked until Admin approves
-        this.router.navigate(['/doctor/profile-status']);
-        return;
+        // Continue rendering doctor portal with status banner
       }
     }
 
@@ -506,9 +504,9 @@ export class DoctorPortalComponent implements OnInit {
     if (this.activeRegistrationStatus === 'NOT_REGISTERED') {
       items.push({ label: 'Complete your medical profile & document upload', route: '/doctor/profile' });
     } else if (this.activeRegistrationStatus === 'PENDING' || this.activeRegistrationStatus === 'REGISTERED') {
-      items.push({ label: 'Doctor verification is currently under review', route: '/doctor/profile-status' });
+      items.push({ label: 'Doctor verification is currently under review', route: '/doctor/profile' });
     } else if (this.activeRegistrationStatus === 'REJECTED') {
-      items.push({ label: 'Profile review needs document resubmission', route: '/doctor/profile-status' });
+      items.push({ label: 'Profile review needs document resubmission', route: '/doctor/profile' });
     }
     return items;
   }

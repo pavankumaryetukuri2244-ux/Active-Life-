@@ -672,13 +672,6 @@ export class SidebarComponent implements OnInit {
             route: '/doctor/profile',
             icon: 'pe-7s-user',
             activeMenu: 'doctorProfileMenu'
-          },
-          {
-            type: 'link',
-            title: 'Verification Status',
-            route: '/doctor/profile-status',
-            icon: 'pe-7s-check',
-            activeMenu: 'doctorStatusMenu'
           }
         ];
         return;

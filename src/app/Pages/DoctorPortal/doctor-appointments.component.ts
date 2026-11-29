@@ -428,11 +428,6 @@ export class DoctorAppointmentsComponent implements OnInit {
       const regStatus = (profileRes.data.registrationStatus || '').toUpperCase();
       const isApproved = regStatus === 'APPROVED' || Boolean(profileRes.data.isProfileVerified) || localApproval === 'APPROVED';
 
-      if (!isApproved) {
-        this.router.navigate(['/doctor/profile-status']);
-        return;
-      }
-
       this.loadedProfile = profileRes.data;
       this.doctorId = profileRes.data.id != null ? String(profileRes.data.id) : '';
       this.doctorName = profileRes.data.fullName || '';
