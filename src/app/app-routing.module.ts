@@ -71,8 +71,9 @@ const routes: Routes = [
       { path: 'doctor/consult', component: DoctorConsultComponent, data: { extraParameter: 'doctorConsultMenu' } },
       { path: 'doctor/prescriptions', component: DoctorPrescriptionsComponent, data: { extraParameter: 'doctorPrescriptionsMenu' } },
       { path: 'doctor/patients', component: DoctorPatientsComponent, data: { extraParameter: 'doctorPatientsMenu' } },
-      { path: 'doctor/profile', redirectTo: '/doctor', pathMatch: 'full' },
-      { path: 'doctor/profile-status', redirectTo: '/doctor', pathMatch: 'full' },
+      { path: 'doctor', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
+      { path: 'doctor/profile', component: DoctorProfileComponent, data: { extraParameter: 'doctorProfileMenu' } },
+      { path: 'doctor/profile-status', component: DoctorProfileStatusComponent, data: { extraParameter: 'doctorProfileStatusMenu' } },
       { path: 'doctor-portal', redirectTo: '/doctor/dashboard', pathMatch: 'full' }
     ]
   },

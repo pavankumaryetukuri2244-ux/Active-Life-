@@ -389,14 +389,14 @@
             </div>
 
             <div class="p-2.5 rounded-3 mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12px; color: #64748B;">
-              <span class="fw-semibold text-dark">Next step:</span> You will complete your Doctor Profile & credentials for Admin review and approval.
+              <span class="fw-semibold text-dark">Next step:</span> You will be directed to the login screen to sign in and set your Doctor Profile.
             </div>
 
             <div class="btn-login-custom-wrap mt-2">
               <button type="button" class="btn doc-modal-submit-btn" (click)="completeDoctorRegistration()"
                 [disabled]="docRegLoading">
                 <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Saving...' : 'Set Password & Continue' }}</span>
+                <span>{{ docRegLoading ? 'Saving...' : 'Set Password & Go to Login' }}</span>
               </button>
             </div>
           </div>

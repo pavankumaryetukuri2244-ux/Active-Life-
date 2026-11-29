@@ -1397,44 +1397,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           isProfileVerified = false;
         }
 
-        // STRICT GATE: Only when Admin accepts/approves the doctor profile can the doctor log in!
-        if (regStatus !== 'APPROVED' && !isProfileVerified) {
-          // Strictly clear active session so doctor CANNOT enter dashboard or protected routes
-          localStorage.removeItem('isLoggedIn');
-          localStorage.removeItem('accessToken');
-          this.CF.showAuth = true;
-
-          if (regStatus === 'REJECTED') {
-            const reason = localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || pendingEntry?.notes || data?.rejectionReason || 'Application was rejected by Administrator.';
-            this.errorMessage = `Profile Rejected: ${reason}. Access to the Doctor Portal is locked. Please contact administration.`;
-            this.pendingDoctorApprovalAction = 'edit_profile';
-          } else if (pendingEntry || regStatus === 'PENDING' || regStatus === 'SUBMITTED' || regStatus === 'UNDER_REVIEW') {
-            this.errorMessage =
-              'Waiting for Admin Approval. Your doctor profile has been submitted and is currently under review by the Administrator. ' +
-              'You can only log in once an administrator accepts and approves your profile. Access is locked until approved.';
-            this.pendingDoctorApprovalAction = 'check_status';
-          } else {
-            this.errorMessage =
-              'Doctor Profile Incomplete: Your password is set, but you have not completed your Doctor Profile yet. ' +
-              'Please complete and submit your profile in login so the Administrator can review and approve your account.';
-            this.pendingDoctorApprovalAction = 'complete_profile_in_modal';
-          }
-
-          this.cdr.detectChanges();
-          return;
-        }
-
-        // DOCTOR IS APPROVED BY ADMIN! Grant full workspace access
+        // Doctor login successful: generate token and set session
         this.pendingDoctorApprovalAction = null;
         const refreshToken = (data?.refreshToken || response?.refreshToken || '').trim();
         const expiresIn = data?.expiresIn != null ? String(data.expiresIn) : '43200';
+        const isProfileComplete = Boolean(data?.isProfileComplete) || Boolean(pendingEntry?.isProfileComplete) || Boolean(localApproval === 'APPROVED');
+
         const doctorPortalState = {
           success: true,
           message: data?.message || response?.message || '',
-          title: 'Doctor Account Verified',
-          registrationStatus: 'APPROVED',
-          isProfileVerified: true,
-          isProfileComplete: true,
+          title: regStatus === 'APPROVED' ? 'Doctor Account Verified' : (isProfileComplete ? 'Profile Under Review' : 'Doctor Profile Setup'),
+          registrationStatus: regStatus || (isProfileComplete ? 'PENDING' : 'NOT_REGISTERED'),
+          isProfileVerified: isProfileVerified,
+          isProfileComplete: isProfileComplete,
           steps: Array.isArray(data?.steps) ? data.steps : []
         };
 
@@ -1443,6 +1418,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         localStorage.removeItem('adminProfile');
         localStorage.removeItem('lastKnownPassword');
 
+        // Store Doctor Session and generated JWT token
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('accessToken', accessToken);
         if (refreshToken) {
@@ -1460,7 +1436,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.CF.refreshLogin$.next(true);
         this.CF.showAuth = false;
 
-        this.navigateAfterLogin('/doctor/dashboard');
+        // Flow: If doctor profile is not set yet, direct to set the Doctor Profile!
+        const localDoctorProfile = localStorage.getItem(`doctor_profile_${cleanMobile}`);
+        if (!isProfileComplete && regStatus !== 'APPROVED' && !pendingEntry && !localDoctorProfile) {
+          this.navigateAfterLogin('/doctor/profile');
+        } else {
+          this.navigateAfterLogin('/doctor/dashboard');
+        }
         this.cdr.detectChanges();
       },
       error: (error: any) => {
@@ -1947,50 +1929,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Authenticate with the new credentials to obtain the unique JWT token for this doctor
-        const loginPayload = {
-          countryCode: this.doctorCountryCode || '91',
-          mobileNumber: rawPhone,
-          password: this.docNewPassword,
-          role: this.doctorRole || 'DOCTOR'
-        };
-
-        this.webApiService.LoginDoctorPassword(loginPayload).subscribe({
-          next: (loginRes: any) => {
-            this.docRegLoading = false;
-            const loginData = loginRes?.data || {};
-            const newToken = (loginData?.accessToken || loginRes?.accessToken || '').trim();
-            if (newToken) {
-              localStorage.setItem('tempDoctorToken', newToken);
-              localStorage.setItem('doctor_token', newToken);
-            }
-            localStorage.setItem('userRole', 'DOCTOR');
-            localStorage.setItem('doctorCountryCode', this.doctorCountryCode || '91');
-            localStorage.setItem('doctorMobile', rawPhone);
-            localStorage.removeItem('isLoggedIn');
-
-            // Transition to Step 4: Doctor Profile creation
-            this.initDefaultExperienceDate();
-            this.docRegStep = 'profile';
-            this.docRegError = '';
-            this.docRegSuccessMsg = 'Password set successfully! Complete your Doctor Profile below to submit for Administrator approval.';
-            this.cdr.detectChanges();
-          },
-          error: (loginErr: any) => {
-            this.docRegLoading = false;
-            console.warn('Auto-login after password registration notice:', loginErr);
-            localStorage.setItem('userRole', 'DOCTOR');
-            localStorage.setItem('doctorCountryCode', this.doctorCountryCode || '91');
-            localStorage.setItem('doctorMobile', rawPhone);
-            localStorage.removeItem('isLoggedIn');
-
-            this.initDefaultExperienceDate();
-            this.docRegStep = 'profile';
-            this.docRegError = '';
-            this.docRegSuccessMsg = 'Password set successfully! Complete your Doctor Profile below to submit for Administrator approval.';
-            this.cdr.detectChanges();
-          }
+        this.docRegLoading = false;
+        // Flow: Set Password -> Direct to Login Screen
+        this.closeDoctorRegisterModal();
+        this.Form.patchValue({
+          loginid: rawPhone,
+          password: ''
         });
+        this.successMessage = 'Password set successfully! Please sign in with your phone number and password.';
+        this.errorMessage = '';
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.docRegLoading = false;
