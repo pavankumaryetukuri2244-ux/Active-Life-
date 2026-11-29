@@ -642,27 +642,38 @@ export class DoctorService {
         });
       }
 
-      // 2. Normalize medicines: map frequency to valid master data string & ensure durationDays >= 1
-      const normalizedMedicines = (payload.medicines || []).map(m => ({
-        medicineName: (m.medicineName || '').trim(),
-        medicationForm: (m.medicationForm || 'Tablet').trim(),
-        dosage: (m.dosage || '').trim() || undefined,
-        frequency: this.mapMasterFrequency(m.frequency),
-        durationDays: Math.max(1, Number(m.durationDays) || 1)
-      }));
+      // 2. Normalize medicines: map duration & frequency for backend
+      const normalizedMedicines = (payload.medicines || []).map(m => {
+        const medObj: Record<string, any> = {
+          medicineName: (m.medicineName || '').trim(),
+          dosage: (m.dosage || '').trim(),
+          durationDays: Math.max(1, Number(m.durationDays || m.days) || 1),
+          frequency: this.mapMasterFrequency(m.frequency || 'Twice Daily')
+        };
+        if (m.medicationForm) {
+          medObj['medicationForm'] = m.medicationForm.trim();
+        }
+        if (m.timing) {
+          medObj['timing'] = m.timing.trim();
+        }
+        const note = (m.specialInstructions || m.instructions || '').trim();
+        if (note) {
+          medObj['instructions'] = note;
+          medObj['specialInstructions'] = note;
+        }
+        return medObj;
+      });
 
       const body: Record<string, any> = {
         appointmentId: Number(payload.appointmentId),
-        category: (payload.category || 'General Consultation').trim(),
-        reportName: (payload.reportName || 'Prescription').trim(),
-        description: (payload.description || '').trim() || 'Prescription notes',
         medicines: normalizedMedicines,
         uploadDocuments: normalizedDocs.slice(0, 4)
       };
 
-      if (payload.hospitalName) {
-        body['hospitalName'] = payload.hospitalName.trim();
-      }
+      if (payload.category) body['category'] = payload.category.trim();
+      if (payload.reportName) body['reportName'] = payload.reportName.trim();
+      if (payload.description) body['description'] = payload.description.trim();
+      if (payload.hospitalName) body['hospitalName'] = payload.hospitalName.trim();
 
       const res = await firstValueFrom(
         this.http.post<ApiResponse<any>>(

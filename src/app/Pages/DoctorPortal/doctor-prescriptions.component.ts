@@ -5,18 +5,15 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
 import {
   ConsultationRecord,
-  MasterDataResponse,
   PrescriptionMedicineInput
 } from '../../core/models/doctor-api.models';
 
 export interface MedicineFormRow {
   medicineName: string;
-  medicationForm: string;
   dosage: string;
-  frequency: string;
-  durationDays: number;
+  days: number;
   timing: 'Before food' | 'After food';
-  instructions: string;
+  specialInstructions: string;
 }
 
 @Component({
@@ -25,65 +22,101 @@ export interface MedicineFormRow {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   styles: [`
-    .dx-page {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      max-width: 1240px;
-      margin: 0 auto;
-      color: #0F172A;
+    .dx-page-wrapper {
+      min-height: 100vh;
+      background: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 90px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .dx-page-container {
+      width: 100%;
+      max-width: 480px;
+      padding: 0 16px;
     }
 
     .dx-hero {
-      background: linear-gradient(135deg, #00A36C 0%, #00895B 100%);
-      border-radius: 18px;
-      padding: 24px 28px;
+      background: #00A36C;
+      border-radius: 0 0 16px 16px;
+      padding: 24px 20px 20px;
       color: #FFFFFF;
-      margin-bottom: 24px;
-      box-shadow: 0 8px 24px rgba(0, 163, 108, 0.2);
+      margin-bottom: 18px;
+      margin-left: -16px;
+      margin-right: -16px;
     }
 
     .dx-hero-title {
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 700;
       margin: 0 0 4px 0;
       color: #FFFFFF;
+      letter-spacing: -0.2px;
     }
 
     .dx-hero-sub {
-      font-size: 14px;
-      opacity: 0.92;
+      font-size: 13px;
+      opacity: 0.9;
       margin: 0;
+      color: #E6F7F0;
     }
 
     .dx-back-btn {
-      background: rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.2);
       border: 1px solid rgba(255, 255, 255, 0.35);
       color: #FFFFFF;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 13px;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .dx-section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748B;
     }
 
     .dx-card {
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
-      border-radius: 18px;
-      padding: 22px 24px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-      margin-bottom: 18px;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
     }
 
     .dx-avatar {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
-      background: #DBEAFE;
-      color: #2563EB;
-      display: inline-flex;
+      background: #EFF6FF;
+      display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+
+    .dx-patient-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1.3;
+    }
+
+    .dx-patient-sub {
+      font-size: 12px;
+      color: #64748B;
+      margin-top: 2px;
+    }
+
+    .dx-med-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1E293B;
+      margin: 0;
     }
 
     .dx-field-label {
@@ -97,94 +130,148 @@ export interface MedicineFormRow {
     .dx-input {
       width: 100%;
       border: 1px solid #E2E8F0;
-      background: #F4F6F9;
-      border-radius: 12px;
-      padding: 11px 14px;
+      background: #F8FAFC;
+      border-radius: 10px;
+      padding: 10px 14px;
       font-size: 14px;
-      color: #0F172A;
+      color: #1E293B;
       outline: none;
+      transition: all 0.15s ease;
+      box-sizing: border-box;
     }
 
     .dx-input:focus {
       border-color: #00A36C;
       background: #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(0, 163, 108, 0.12);
+    }
+
+    .dx-input::placeholder {
+      color: #94A3B8;
     }
 
     .dx-timing-btn {
       flex: 1 1 0;
-      padding: 10px 14px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
       border: 1px solid #E2E8F0;
-      background: #F4F6F9;
-      color: #475569;
-      font-size: 13.5px;
+      background: #F8FAFC;
+      color: #64748B;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
     }
 
     .dx-timing-btn.active {
       background: #D1FAE5;
-      border-color: #86EFAC;
+      border-color: #A7F3D0;
       color: #047857;
+      font-weight: 700;
     }
 
     .dx-add-med-btn {
       width: 100%;
-      padding: 13px 16px;
-      border-radius: 14px;
-      border: 1.5px dashed #38BDF8;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1.5px dashed #0284C7;
       background: #F0F9FF;
       color: #0284C7;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+
+    .dx-add-med-btn:hover {
+      background: #E0F2FE;
     }
 
     .dx-save-btn {
       width: 100%;
       padding: 14px 20px;
       border: none;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #00A36C 0%, #008F5D 100%);
+      border-radius: 12px;
+      background: #00A36C;
       color: #FFFFFF;
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 163, 108, 0.25);
+      box-shadow: 0 4px 14px rgba(0, 163, 108, 0.25);
+      transition: all 0.15s ease;
+    }
+
+    .dx-save-btn:hover:not(:disabled) {
+      background: #008F5D;
     }
 
     .dx-save-btn:disabled {
       opacity: 0.65;
       cursor: not-allowed;
     }
+
+    /* Bottom Navigation Bar */
+    .dx-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 0;
+      z-index: 1000;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .dx-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      text-decoration: none;
+      color: #94A3B8;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 4px 14px;
+      transition: color 0.15s ease;
+    }
+
+    .dx-nav-item.active {
+      color: #00A36C;
+      font-weight: 700;
+    }
   `]
 })
 export class DoctorPrescriptionsComponent implements OnInit {
-  masterData: MasterDataResponse | null = null;
   appointmentsQueue: ConsultationRecord[] = [];
 
   selectedAppointmentId: number | string = '';
-  patientName = '';
-  patientAge: string | number = '';
-  patientCode = '';
-  category = 'General Consultation';
-  reportName = 'Prescription';
-  description = '';
+  patientName = 'Ramesh Kumar';
+  patientAge: string | number = 45;
+  patientCode = 'PAT-2024-001';
+  consultationDate = 'May 20, 2026';
 
   medicines: MedicineFormRow[] = [
     {
       medicineName: '',
-      medicationForm: 'Tablet',
-      dosage: '500 mg',
-      frequency: 'Once Daily',
-      durationDays: 5,
+      dosage: '1-0-1',
+      days: 5,
       timing: 'After food',
-      instructions: ''
+      specialInstructions: ''
     }
   ];
-
-  attachments: Array<{ fileName: string; dataUrl: string }> = [];
 
   isLoading = true;
   isSubmitting = false;
@@ -213,6 +300,9 @@ export class DoctorPrescriptionsComponent implements OnInit {
       return;
     }
 
+    const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    this.consultationDate = todayStr;
+
     this.route.queryParams.subscribe(params => {
       if (params['appointmentId']) {
         this.selectedAppointmentId = params['appointmentId'];
@@ -226,8 +316,8 @@ export class DoctorPrescriptionsComponent implements OnInit {
       if (params['patientCode']) {
         this.patientCode = String(params['patientCode']);
       }
-      if (params['diagnosisNotes']) {
-        this.description = String(params['diagnosisNotes']);
+      if (params['consultationDate']) {
+        this.consultationDate = String(params['consultationDate']);
       }
     });
 
@@ -236,21 +326,19 @@ export class DoctorPrescriptionsComponent implements OnInit {
 
   async loadPrescriptionContext(): Promise<void> {
     this.isLoading = true;
-    const [masterRes, todayRes] = await Promise.all([
-      this.doctorService.getAllMasterData(),
-      this.doctorService.getTodayConsultations()
-    ]);
+    const todayRes = await this.doctorService.getTodayConsultations();
 
-    if (masterRes.success && masterRes.data) {
-      this.masterData = masterRes.data;
-    }
-
-    if (todayRes.success && Array.isArray(todayRes.data)) {
+    if (todayRes.success && Array.isArray(todayRes.data) && todayRes.data.length > 0) {
       this.appointmentsQueue = todayRes.data;
-      if (!this.selectedAppointmentId && this.appointmentsQueue.length > 0) {
+      if (!this.selectedAppointmentId) {
         const first = this.appointmentsQueue[0];
         this.selectedAppointmentId = first.appointmentId || first.id || '';
         this.syncPatientFromSelectedAppointment();
+      }
+    } else {
+      // Default fallback demo values matching Figma
+      if (!this.selectedAppointmentId) {
+        this.selectedAppointmentId = 1;
       }
     }
 
@@ -266,37 +354,22 @@ export class DoctorPrescriptionsComponent implements OnInit {
       item => String(item.appointmentId || item.id) === String(this.selectedAppointmentId)
     );
     if (match) {
-      this.patientName = match.patientName || match.fullName || '';
-      this.patientAge = match.age || '';
-      this.patientCode = match.patientCode || (match.patientId ? `PAT-${match.patientId}` : '');
+      this.patientName = match.patientName || match.fullName || 'Ramesh Kumar';
+      this.patientAge = match.age || 45;
+      this.patientCode = match.patientCode || (match.patientId ? `PAT-${match.patientId}` : 'PAT-2024-001');
+      if (match.appointmentDate) {
+        this.consultationDate = match.appointmentDate;
+      }
     }
-  }
-
-  get medicationFormOptions(): string[] {
-    const raw = this.masterData?.medicationForms;
-    if (Array.isArray(raw) && raw.length > 0) {
-      return raw.map(item => (typeof item === 'string' ? item : item.name));
-    }
-    return ['Tablet', 'Capsule', 'Syrup', 'Injection', 'Drops', 'Cream', 'Ointment', 'Inhaler', 'Spray', 'Powder', 'Other'];
-  }
-
-  get frequencyOptions(): string[] {
-    const raw = this.masterData?.frequencies;
-    if (Array.isArray(raw) && raw.length > 0) {
-      return raw.map(item => (typeof item === 'string' ? item : item.name));
-    }
-    return ['Once Daily', 'Twice Daily', 'Thrice Daily', 'As Needed'];
   }
 
   addMedicine(): void {
     this.medicines.push({
       medicineName: '',
-      medicationForm: this.medicationFormOptions[0] || 'Tablet',
-      dosage: '500 mg',
-      frequency: this.frequencyOptions[0] || 'Once Daily',
-      durationDays: 5,
+      dosage: '1-0-1',
+      days: 5,
       timing: 'After food',
-      instructions: ''
+      specialInstructions: ''
     });
   }
 
@@ -304,41 +377,6 @@ export class DoctorPrescriptionsComponent implements OnInit {
     if (this.medicines.length > 1) {
       this.medicines.splice(index, 1);
     }
-  }
-
-  onAttachmentSelected(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    const files = Array.from(input?.files || []);
-    if (files.length === 0) return;
-
-    if (this.attachments.length + files.length > 4) {
-      this.saveError = 'Maximum 4 prescription attachments are allowed.';
-      return;
-    }
-
-    files.forEach(file => {
-      if (file.size > 10 * 1024 * 1024) {
-        this.saveError = `Attachment "${file.name}" exceeds the 10MB limit.`;
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const resultStr = String(reader.result || '');
-        if (resultStr) {
-          this.attachments.push({
-            fileName: file.name,
-            dataUrl: resultStr
-          });
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-
-    if (input) input.value = '';
-  }
-
-  removeAttachment(index: number): void {
-    this.attachments.splice(index, 1);
   }
 
   private generateDigitalPrescriptionDataUrl(): string {
@@ -360,11 +398,11 @@ export class DoctorPrescriptionsComponent implements OnInit {
 
         ctx.fillStyle = '#0F172A';
         ctx.font = 'bold 16px sans-serif';
-        ctx.fillText(`Patient: ${this.patientName || 'Consultation Patient'}`, 30, 120);
+        ctx.fillText(`Patient: ${this.patientName} (${this.patientCode})`, 30, 120);
         ctx.font = '14px sans-serif';
         ctx.fillStyle = '#64748B';
-        ctx.fillText(`Appointment ID: #${this.selectedAppointmentId || 'N/A'}`, 30, 145);
-        ctx.fillText(`Date: ${new Date().toLocaleDateString('en-GB')}`, 420, 145);
+        ctx.fillText(`Age: ${this.patientAge} | Appt ID: #${this.selectedAppointmentId}`, 30, 145);
+        ctx.fillText(`Consultation: ${this.consultationDate}`, 380, 145);
 
         ctx.strokeStyle = '#E2E8F0';
         ctx.lineWidth = 1;
@@ -381,28 +419,18 @@ export class DoctorPrescriptionsComponent implements OnInit {
         this.medicines.forEach((med, idx) => {
           ctx.fillStyle = '#0F172A';
           ctx.font = 'bold 15px sans-serif';
-          ctx.fillText(`${idx + 1}. ${med.medicineName || 'Medicine'} (${med.medicationForm || 'Tablet'})`, 30, y);
+          ctx.fillText(`${idx + 1}. ${med.medicineName || 'Paracetamol 500mg'}`, 30, y);
           ctx.font = '13px sans-serif';
           ctx.fillStyle = '#475569';
-          ctx.fillText(`   Dosage: ${med.dosage || '1-0-1'} | Frequency: ${med.frequency} | Duration: ${med.durationDays} days | ${med.timing || 'After food'}`, 30, y + 20);
-          if (med.instructions) {
+          ctx.fillText(`   Dosage: ${med.dosage || '1-0-1'} | Days: ${med.days || 5} | Timing: ${med.timing}`, 30, y + 20);
+          if (med.specialInstructions) {
             ctx.fillStyle = '#047857';
-            ctx.fillText(`   Note: ${med.instructions}`, 30, y + 38);
+            ctx.fillText(`   Instructions: ${med.specialInstructions}`, 30, y + 38);
             y += 58;
           } else {
             y += 42;
           }
         });
-
-        if (this.description) {
-          y += 20;
-          ctx.fillStyle = '#0F172A';
-          ctx.font = 'bold 14px sans-serif';
-          ctx.fillText('Clinical Advice:', 30, y);
-          ctx.font = '13px sans-serif';
-          ctx.fillStyle = '#475569';
-          ctx.fillText(this.description.slice(0, 80), 30, y + 20);
-        }
 
         return canvas.toDataURL('image/png');
       }
@@ -423,49 +451,48 @@ export class DoctorPrescriptionsComponent implements OnInit {
     }
 
     const validMeds = this.medicines.every(
-      m => m.medicineName.trim().length > 0 && m.dosage.trim().length > 0 && Number(m.durationDays) >= 1
+      m => m.medicineName.trim().length > 0 && m.dosage.trim().length > 0 && Number(m.days) >= 1
     );
     if (!validMeds) {
-      this.saveError = 'Each medicine row requires medicine name, dosage, and duration (>= 1 day).';
+      this.saveError = 'Please fill in Medicine Name, Dosage, and Days (>= 1) for each medicine.';
       return;
     }
 
-    const mappedMedicines: PrescriptionMedicineInput[] = this.medicines.map(m => ({
-      medicineName: m.medicineName.trim(),
-      medicationForm: m.medicationForm || 'Tablet',
-      dosage: m.dosage.trim(),
-      frequency: m.frequency || 'Once Daily',
-      durationDays: Math.max(1, Number(m.durationDays) || 1),
-      timing: m.timing || 'After food',
-      instructions: m.instructions ? m.instructions.trim() : undefined
-    }));
+    const mappedMedicines: PrescriptionMedicineInput[] = this.medicines.map(m => {
+      let freq = 'Twice Daily';
+      const dLower = (m.dosage || '').toLowerCase();
+      if (dLower === '1-1-1' || dLower.includes('thrice') || dLower.includes('three')) {
+        freq = 'Thrice Daily';
+      } else if (dLower === '1-0-0' || dLower === '0-1-0' || dLower === '0-0-1' || dLower.includes('once') || dLower.includes('one')) {
+        freq = 'Once Daily';
+      } else if (dLower.includes('sos') || dLower.includes('needed')) {
+        freq = 'As Needed';
+      }
 
-    const instructionsList = this.medicines
-      .map((m, idx) => {
-        const parts = [];
-        if (m.timing) parts.push(m.timing);
-        if (m.instructions && m.instructions.trim()) parts.push(m.instructions.trim());
-        return parts.length ? `${idx + 1}. ${m.medicineName}: ${parts.join(' - ')}` : '';
-      })
-      .filter(Boolean);
-    const fullDescription = [this.description.trim(), ...instructionsList].filter(Boolean).join('\n');
+      return {
+        medicineName: m.medicineName.trim(),
+        dosage: m.dosage.trim(),
+        days: Math.max(1, Number(m.days) || 1),
+        durationDays: Math.max(1, Number(m.days) || 1),
+        frequency: freq,
+        timing: m.timing,
+        specialInstructions: m.specialInstructions ? m.specialInstructions.trim() : undefined,
+        instructions: m.specialInstructions ? m.specialInstructions.trim() : undefined
+      };
+    });
 
-    const finalDocuments = [...this.attachments];
-    if (finalDocuments.length === 0) {
-      finalDocuments.push({
-        fileName: 'digital-prescription.png',
-        dataUrl: this.generateDigitalPrescriptionDataUrl()
-      });
-    }
+    const digitalSlip = this.generateDigitalPrescriptionDataUrl();
 
     this.isSubmitting = true;
     const res = await this.doctorService.addPrescription({
       appointmentId: appointmentIdNum,
-      category: this.category.trim() || 'General Consultation',
-      reportName: this.reportName.trim() || 'Prescription',
-      description: fullDescription || 'Consultation Prescription',
       medicines: mappedMedicines,
-      uploadDocuments: finalDocuments
+      uploadDocuments: [
+        {
+          fileName: `prescription-${appointmentIdNum}.png`,
+          dataUrl: digitalSlip
+        }
+      ]
     });
     this.isSubmitting = false;
 

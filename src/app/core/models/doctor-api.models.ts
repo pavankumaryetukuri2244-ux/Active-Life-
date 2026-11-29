@@ -141,12 +141,14 @@ export interface DoctorDashboardResponse {
 
 export interface PrescriptionMedicineInput {
   medicineName: string;
-  medicationForm: string;
   dosage: string;
-  frequency: string;
-  durationDays: number;
+  days?: number;
+  durationDays?: number;
   timing?: string;
+  specialInstructions?: string;
   instructions?: string;
+  medicationForm?: string;
+  frequency?: string;
 }
 
 export interface PrescriptionFileItem {
@@ -156,12 +158,12 @@ export interface PrescriptionFileItem {
 
 export interface PrescriptionSubmissionPayload {
   appointmentId: number;
+  medicines: PrescriptionMedicineInput[];
+  uploadDocuments?: Array<PrescriptionFileItem | string>;
   category?: string;
   reportName?: string;
   hospitalName?: string;
   description?: string;
-  medicines: PrescriptionMedicineInput[];
-  uploadDocuments: Array<PrescriptionFileItem | string>;
 }
 
 export interface PatientDirectoryItem {
