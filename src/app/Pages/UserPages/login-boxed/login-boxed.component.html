@@ -34,6 +34,11 @@
         <!-- Error / Success alerts -->
         <div *ngIf="errorMessage" class="alert-box-error animate-fade-in" role="alert">
           <div>{{ errorMessage }}</div>
+          <div *ngIf="isDoctorPasswordError" class="mt-2 text-end">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-primary" (click)="openDoctorResetPassword(Form.value.loginid)">
+              Reset Doctor Password via OTP &rarr;
+            </button>
+          </div>
           <div *ngIf="pendingDoctorApprovalAction === 'complete_profile_in_modal' || pendingDoctorApprovalAction === 'create_profile'" class="mt-2 text-end">
             <button type="button" class="btn btn-sm btn-light fw-bold text-primary" (click)="openDoctorProfileStep(Form.value.loginid)">
               Complete Doctor Profile Now &rarr;
@@ -115,7 +120,7 @@
                 Remember me
               </label>
             </div>
-            <a [routerLink]="'/pages/forgot-password-boxed'" class="forgot-link-custom">
+            <a href="javascript:void(0)" (click)="onForgotPasswordClick($event)" class="forgot-link-custom">
               Forgot password?
             </a>
           </div>

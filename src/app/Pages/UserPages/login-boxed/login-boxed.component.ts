@@ -984,6 +984,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   showPassword = false;
   errorMessage = '';
   successMessage = '';
+  isDoctorPasswordError = false;
 
   // Doctor Registration Flow State: Phone -> OTP -> Password -> Profile -> Submitted
   isDoctorRegisterModalOpen = false;
@@ -1172,6 +1173,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.submitted = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.isDoctorPasswordError = false;
 
     if (this.Form.invalid) {
       return;
@@ -1469,9 +1471,42 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           'Invalid phone number or password. Please verify your credentials.',
           'DOCTOR login'
         );
+        const errMsg = (this.errorMessage || '').toLowerCase();
+        if (
+          errMsg.includes('incorrect password') ||
+          errMsg.includes('invalid_password') ||
+          errMsg.includes('attempts remaining') ||
+          error?.error?.errorCode === 3016
+        ) {
+          this.isDoctorPasswordError = true;
+        }
         this.cdr.detectChanges();
       }
     });
+  }
+
+  openDoctorResetPassword(rawInput?: string): void {
+    if (rawInput) {
+      const parsed = this.parseDoctorPhone(rawInput);
+      if (parsed) {
+        this.doctorPhone = parsed.mobileNumber;
+      }
+    }
+    this.openDoctorRegisterModal();
+  }
+
+  onForgotPasswordClick(event: Event): void {
+    const rawLoginId = String(this.Form.value.loginid || '').trim();
+    if (rawLoginId && !rawLoginId.includes('@')) {
+      if (event) event.preventDefault();
+      const parsedPhone = this.parseDoctorPhone(rawLoginId);
+      if (parsedPhone) {
+        this.doctorPhone = parsedPhone.mobileNumber;
+      }
+      this.openDoctorRegisterModal();
+      return;
+    }
+    this.router.navigate(['/pages/forgot-password-boxed']);
   }
 
   // Doctor Registration Modal Handlers (4-Step Flow)
