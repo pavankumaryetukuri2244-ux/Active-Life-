@@ -1903,6 +1903,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docRegStep = 'phone';
     this.docRegError = '';
     this.docRegSuccessMsg = '';
+    // Clear any stale password from background form so browser doesn't offer old credentials
+    this.Form.patchValue({ password: '' });
     this.resetDoctorFlow();
     if (phoneToPreserve) {
       this.doctorPhone = phoneToPreserve;
@@ -2489,19 +2491,24 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
         this.docRegLoading = false;
         const isReset = this.doctorModalMode === 'forgot_password';
-        // Flow: Set Password -> Direct to Login Screen
+        // Flow: Set Password -> Direct to Login Screen with newly created credentials
         this.closeDoctorRegisterModal();
         this.Form.patchValue({
           loginid: rawPhone,
-          password: ''
+          password: cleanPwd
         });
         if (isReset) {
-          this.successMessage = 'Doctor password reset successfully! Please sign in with your new password.';
+          this.successMessage = 'Doctor password reset successfully! Signing in with your new password...';
         } else {
-          this.successMessage = 'Password set successfully! Please sign in with your phone number and password.';
+          this.successMessage = 'Password set successfully! Signing in with your new password...';
         }
         this.errorMessage = '';
         this.cdr.detectChanges();
+
+        // Automatically sign in with newly set password to authenticate and update browser saved password
+        setTimeout(() => {
+          this.login();
+        }, 500);
       },
       error: (err: any) => {
         this.docRegLoading = false;
