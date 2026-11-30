@@ -227,7 +227,13 @@
             </div>
 
             <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
-              {{ docRegError }}
+              <div>{{ docRegError }}</div>
+              <div *ngIf="doctorModalMode === 'forgot_password' && docRegError.includes('not registered')" class="mt-2 pt-1 border-top border-danger border-opacity-25">
+                <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
+                  style="font-size: 12.5px;" (click)="switchToDoctorRegister()">
+                  Need an account? Click here to Register as a Doctor &rarr;
+                </button>
+              </div>
             </div>
             <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
               {{ docRegSuccessMsg }}

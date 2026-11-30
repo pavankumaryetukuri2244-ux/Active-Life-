@@ -1930,15 +1930,37 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           (res.responseCode === 200 || res.responseCode === undefined || res.responseCode === null);
 
         if (!isSuccess) {
-          if (res?.errorCode === 3014 || res?.errorType === 'PASSWORD_ALREADY_SET') {
-            this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
-          } else if (res?.errorCode === 4002 || res?.errorType === 'USER_NOT_FOUND') {
-            this.docRegError = 'Doctor account not found for this mobile number. Please register as a new doctor first.';
+          const resCode = res?.errorCode;
+          const resType = res?.errorType || '';
+          const resMsg = (res?.data?.message || res?.message || '').toLowerCase();
+          const isUserNotFound =
+            res?.responseCode === 404 ||
+            resCode === 4002 ||
+            resType === 'USER_NOT_FOUND' ||
+            resMsg.includes('account not found') ||
+            resMsg.includes('user not found') ||
+            resMsg.includes('not registered') ||
+            resMsg.includes('register first');
+
+          const isPasswordAlreadySet =
+            resCode === 3014 ||
+            resType === 'PASSWORD_ALREADY_SET' ||
+            res?.responseCode === 422 ||
+            resMsg.includes('already set') ||
+            resMsg.includes('already registered');
+
+          if (this.doctorModalMode === 'forgot_password') {
+            if (isUserNotFound) {
+              this.docRegError = 'This mobile number is not registered. Only registered doctors can reset their password.';
+            } else {
+              this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number.';
+            }
           } else {
-            this.docRegError =
-              res?.data?.message ||
-              res?.message ||
-              'Unable to send OTP. Please verify your mobile number and role access.';
+            if (isPasswordAlreadySet) {
+              this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+            } else {
+              this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number and role access.';
+            }
           }
           this.cdr.detectChanges();
           return;
@@ -1974,16 +1996,57 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Send OTP API error:', err);
-        if (err?.error?.errorCode === 3014 || err?.error?.errorType === 'PASSWORD_ALREADY_SET') {
-          this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
-        } else if (err?.error?.errorCode === 4002 || err?.error?.errorType === 'USER_NOT_FOUND') {
-          this.docRegError = 'Doctor account not found for this mobile number. Please register as a new doctor first.';
+
+        let errBody = err?.error;
+        if (typeof errBody === 'string') {
+          try {
+            errBody = JSON.parse(errBody);
+          } catch (e) {
+            // keep as string
+          }
+        }
+
+        const errorCode = errBody?.errorCode || err?.errorCode;
+        const errorType = errBody?.errorType || err?.errorType || '';
+        const status = err?.status || errBody?.responseCode || 0;
+        const errorMsg = (typeof errBody === 'string' ? errBody : (errBody?.message || err?.message || '')).toLowerCase();
+
+        const isUserNotFound =
+          status === 404 ||
+          errorCode === 4002 ||
+          errorType === 'USER_NOT_FOUND' ||
+          errorMsg.includes('account not found') ||
+          errorMsg.includes('user not found') ||
+          errorMsg.includes('not registered') ||
+          errorMsg.includes('register first');
+
+        const isPasswordAlreadySet =
+          errorCode === 3014 ||
+          errorType === 'PASSWORD_ALREADY_SET' ||
+          status === 422 ||
+          errorMsg.includes('already set') ||
+          errorMsg.includes('already registered');
+
+        if (this.doctorModalMode === 'forgot_password') {
+          if (isUserNotFound) {
+            this.docRegError = 'This mobile number is not registered. Only registered doctors can reset their password.';
+          } else {
+            this.docRegError = this.getDoctorAuthErrorMessage(
+              err,
+              'Failed to send OTP. Please check your mobile number and try again.',
+              'Doctor password reset'
+            );
+          }
         } else {
-          this.docRegError = this.getDoctorAuthErrorMessage(
-            err,
-            'Failed to send OTP. Please try again.',
-            this.doctorModalMode === 'forgot_password' ? 'Doctor password reset' : 'DOCTOR registration'
-          );
+          if (isPasswordAlreadySet) {
+            this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+          } else {
+            this.docRegError = this.getDoctorAuthErrorMessage(
+              err,
+              'Failed to send OTP. Please try again.',
+              'DOCTOR registration'
+            );
+          }
         }
         this.cdr.detectChanges();
       }
