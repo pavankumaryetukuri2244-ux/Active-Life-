@@ -1749,6 +1749,21 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
     }
     this.selectedItem = item;
     this.isReviewModalOpen = true;
+
+    // Call backend API: POST /admin/api/doctor-approvals/start-review
+    const numId = item.numericId || this.extractNumber(item.id);
+    const targetId = Number(numId || item.id);
+    if (targetId) {
+      this.webApiService.StartDoctorReview(targetId).subscribe({
+        next: (res: any) => {
+          console.log('[DoctorApprovals] StartDoctorReview API success for doctor:', targetId, res);
+        },
+        error: (err: any) => {
+          console.warn('[DoctorApprovals] StartDoctorReview API notice for doctor:', targetId, err?.message || err);
+        }
+      });
+    }
+
     this.cdr.markForCheck();
     this.cdr.detectChanges();
   }

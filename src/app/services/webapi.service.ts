@@ -695,6 +695,16 @@ export class WebapiService {
     return this.Http.post<any>(url, payload, { headers });
   }
 
+  public StartDoctorReview(doctorId: number | string) {
+    const headers = this.getAuthHeaders();
+    const payload = {
+      id: Number(doctorId)
+    };
+    const url = `${this.WebApi}/admin/api/doctor-approvals/start-review`;
+    console.log('[WebapiService] POST StartDoctorReview:', url, payload);
+    return this.Http.post<any>(url, payload, { headers });
+  }
+
   public GetDocumentBlob(url: string) {
     const headers = this.getAuthHeaders(false);
     return this.Http.get(url, { headers, responseType: 'blob' });
