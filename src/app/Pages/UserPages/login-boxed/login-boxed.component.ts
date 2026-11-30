@@ -792,10 +792,18 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Expanded card for Step 4 (Profile Details & Uploads) - Generous width & height */
     .doctor-modal-card.doctor-modal-card-profile {
-      width: 780px !important;
-      max-width: 95vw !important;
+      width: 960px !important;
+      max-width: 96vw !important;
       height: 90vh !important;
-      max-height: 840px !important;
+      max-height: 880px !important;
+    }
+
+    @media (max-width: 992px) {
+      .doctor-modal-card.doctor-modal-card-profile {
+        width: 96vw !important;
+        height: 94vh !important;
+        max-height: 94vh !important;
+      }
     }
 
     /* Modal Step Wrapper */
@@ -832,21 +840,21 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       position: absolute !important;
       top: 14px !important;
       right: 18px !important;
-      width: 32px !important;
-      height: 32px !important;
+      width: 34px !important;
+      height: 34px !important;
       border-radius: 8px !important;
       border: none !important;
-      background: rgba(255, 255, 255, 0.22) !important;
+      background: rgba(255, 255, 255, 0.25) !important;
       color: #FFFFFF !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       cursor: pointer !important;
       transition: all 0.15s ease !important;
-      z-index: 30 !important;
+      z-index: 50 !important;
     }
     .doctor-modal-close-btn:hover {
-      background: rgba(255, 255, 255, 0.38) !important;
+      background: rgba(255, 255, 255, 0.42) !important;
       color: #FFFFFF !important;
     }
 
@@ -1282,13 +1290,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   docProfileFullName = '';
   docProfileGender = 'Male';
   docProfileEmail = '';
-  docProfileSpecialization = 'General Physician';
-  docProfileQualification = 'MBBS';
+  docProfileSpecialization = '';
+  docProfileQualification = '';
   docProfileDepartment = '';
   docProfileExperienceDate = '';
-  docProfileExperienceYears = 8;
+  docProfileExperienceYears: number | null = null;
   docProfileRegNumber = '';
-  docProfileRegCouncil = 'State Medical Council';
+  docProfileRegCouncil = '';
   docProfileAffiliatedHospitals = '';
   docProfileHospitalName = '';
   docProfileAddress = '';
@@ -1439,9 +1447,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   initDefaultExperienceDate(): void {
-    if (!this.docProfileExperienceDate) {
+    if (!this.docProfileExperienceDate && this.docProfileExperienceYears && Number(this.docProfileExperienceYears) > 0) {
       const d = new Date();
-      const yrs = Math.max(1, Number(this.docProfileExperienceYears) || 3);
+      const yrs = Math.max(1, Number(this.docProfileExperienceYears));
       d.setFullYear(d.getFullYear() - yrs);
       d.setDate(Math.min(d.getDate(), 28));
       this.docProfileExperienceDate = d.toISOString().split('T')[0];
@@ -1976,13 +1984,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docProfileFullName = '';
     this.docProfileGender = 'Male';
     this.docProfileEmail = '';
-    this.docProfileSpecialization = 'General Physician';
-    this.docProfileQualification = 'MBBS';
+    this.docProfileSpecialization = '';
+    this.docProfileQualification = '';
     this.docProfileDepartment = '';
     this.docProfileExperienceDate = '';
-    this.docProfileExperienceYears = 8;
+    this.docProfileExperienceYears = null;
     this.docProfileRegNumber = '';
-    this.docProfileRegCouncil = 'State Medical Council';
+    this.docProfileRegCouncil = '';
     this.docProfileAffiliatedHospitals = '';
     this.docSelectedHospitals = [];
     this.isHospitalsDropdownOpen = false;
@@ -2633,13 +2641,18 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       this.docProfileFormError = 'Please enter a valid Email ID.';
       return;
     }
-    if (!this.docProfileSpecialization) {
+    if (!this.docProfileSpecialization || !this.docProfileSpecialization.trim()) {
       this.docProfileFormError = 'Please select your Specialization.';
       return;
     }
 
+    if (!this.docProfileQualification || !this.docProfileQualification.trim()) {
+      this.docProfileFormError = 'Please select your Qualification.';
+      return;
+    }
+
     // Validate & Sanitize Qualification (Must match com.healthcare.doctor.entity.Doctor$Qualification enum)
-    let sanitizedQual = (this.docProfileQualification || 'MBBS').trim();
+    let sanitizedQual = (this.docProfileQualification || '').trim();
     if (sanitizedQual.includes(',')) {
       const tokens = sanitizedQual.split(',').map(s => s.trim().toUpperCase());
       const priorityOrder = ['DM', 'MCH', 'DNB', 'MS', 'MD', 'MBBS', 'BAMS', 'BHMS'];
@@ -2652,6 +2665,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const enumMatch = this.qualificationsList.find(q => q.toLowerCase() === sanitizedQual.toLowerCase());
     sanitizedQual = enumMatch || 'MBBS';
     this.docProfileQualification = sanitizedQual;
+
+    if (this.docProfileExperienceYears === null || this.docProfileExperienceYears === undefined || this.docProfileExperienceYears === '' as any || isNaN(Number(this.docProfileExperienceYears))) {
+      this.docProfileFormError = 'Please enter your Years of Experience.';
+      return;
+    }
 
     if (!this.docProfileRegNumber || !this.docProfileRegNumber.trim()) {
       this.docProfileFormError = 'Please enter your Medical Council Registration Number.';
@@ -2828,6 +2846,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         localStorage.removeItem(`doctor_approved_91${cleanMobile}`);
         localStorage.removeItem(`doctor_approved_+91${cleanMobile}`);
         localStorage.removeItem(`doctor_rejected_${cleanMobile}`);
+        localStorage.removeItem(`doctor_rejected_91${cleanMobile}`);
+        localStorage.removeItem(`doctor_rejected_+91${cleanMobile}`);
+        localStorage.removeItem(`doctor_rejection_reason_${cleanMobile}`);
+        try {
+          const overridesRaw = localStorage.getItem('doctor_approval_overrides');
+          if (overridesRaw) {
+            const overrides = JSON.parse(overridesRaw);
+            delete overrides[cleanMobile];
+            delete overrides['91' + cleanMobile];
+            delete overrides['+91' + cleanMobile];
+            localStorage.setItem('doctor_approval_overrides', JSON.stringify(overrides));
+          }
+        } catch {}
       } catch (e) {
         console.warn('LocalStorage save error (doctor_profile):', e);
       }
@@ -2939,26 +2970,38 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
               (res.errors && JSON.stringify(res.errors).toLowerCase().includes('already exists'));
 
             if (isAlreadyExists) {
-              this.docProfileFormError = 'A doctor profile already exists for this account. If you have already registered with this mobile number, your profile is currently under review by the Administrator or registered.';
-              this.docRegLoading = false;
-              this.cdr.detectChanges();
-              return;
-            }
-
-            if (res.errors && typeof res.errors === 'object') {
-              const errList: string[] = [];
-              Object.entries(res.errors).forEach(([field, msg]: [string, any]) => {
-                if (msg) {
-                  const displayMsg = typeof msg === 'string' ? msg : (msg?.message || JSON.stringify(msg));
-                  errList.push(`${field}: ${displayMsg}`);
+              // Doctor profile already exists in backend. Attempt updateProfile to resubmit details!
+              console.log('Doctor profile already exists. Resubmitting profile with updated details...');
+              try {
+                const updateRes = await this.doctorService.updateProfile(formData);
+                if (updateRes?.data) {
+                  const remoteDocId = updateRes.data.id || updateRes.data.doctorId || updateRes.data.doctor?.id;
+                  if (remoteDocId) {
+                    pendingDoc.id = String(remoteDocId);
+                    pendingDoc.numericId = Number(remoteDocId);
+                  }
                 }
-              });
-              if (errList.length > 0) {
-                backendValidationErrors = errList.join(' | ');
+              } catch (updErr) {
+                console.warn('updateProfile attempt notice:', updErr);
               }
-            }
-            if (!backendValidationErrors && res.message && res.message !== 'Doctor profile registration failed.') {
-              backendValidationErrors = res.message;
+              // Clear any validation error so resubmitted profile successfully transitions to submitted state
+              backendValidationErrors = null;
+            } else {
+              if (res.errors && typeof res.errors === 'object') {
+                const errList: string[] = [];
+                Object.entries(res.errors).forEach(([field, msg]: [string, any]) => {
+                  if (msg) {
+                    const displayMsg = typeof msg === 'string' ? msg : (msg?.message || JSON.stringify(msg));
+                    errList.push(`${field}: ${displayMsg}`);
+                  }
+                });
+                if (errList.length > 0) {
+                  backendValidationErrors = errList.join(' | ');
+                }
+              }
+              if (!backendValidationErrors && res.message && res.message !== 'Doctor profile registration failed.') {
+                backendValidationErrors = res.message;
+              }
             }
           }
         } catch (apiErr: any) {
@@ -2993,6 +3036,21 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     if (phone) {
       this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
     }
+    const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
+    // If doctor profile exists in localStorage, load previously filled contact info for convenience (excluding defaults)
+    try {
+      const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
+      if (savedRaw) {
+        const p = JSON.parse(savedRaw);
+        if (p.fullName || p.name) this.docProfileFullName = (p.fullName || p.name || '').replace(/^Dr\.?\s*/i, '');
+        if (p.email) this.docProfileEmail = p.email;
+        if (p.hospitalName) this.docProfileHospitalName = p.hospitalName;
+        if (p.address) this.docProfileAddress = p.address;
+        if (p.pinCode) this.docProfilePinCode = p.pinCode;
+        if (p.licenseNumber || p.registrationNumber) this.docProfileRegNumber = p.licenseNumber || p.registrationNumber;
+      }
+    } catch {}
+
     this.initDefaultExperienceDate();
     this.isDoctorRegisterModalOpen = true;
     this.docRegStep = 'profile';

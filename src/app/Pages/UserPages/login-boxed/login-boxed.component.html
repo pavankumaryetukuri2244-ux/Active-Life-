@@ -600,6 +600,14 @@
         <div class="doc-step-header profile-header-expanded">
           <div class="d-flex align-items-center justify-content-between mb-1" style="padding-right: 50px;">
             <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-sm text-white p-0 d-inline-flex align-items-center gap-1 border-0"
+                style="background: rgba(255,255,255,0.22); padding: 5px 12px !important; border-radius: 8px; font-size: 12.5px; font-weight: 600;"
+                (click)="closeDoctorRegisterModal()" title="Back to Sign In">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                Back to Login
+              </button>
               <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Doctor Profile</h3>
               <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
                 Step 4 of 4
@@ -932,9 +940,14 @@
           </div>
 
           <!-- SUBMIT PROFILE Button -->
-          <div class="mt-4 mb-2">
-            <button type="button" class="btn btn-primary w-100 py-3 fw-bold text-uppercase"
-              style="background: #0088BA; border: none; border-radius: 12px; font-size: 15px; letter-spacing: 0.5px;"
+          <div class="mt-4 mb-2 d-flex align-items-center gap-3">
+            <button type="button" class="btn btn-outline-secondary fw-semibold"
+              style="border-radius: 10px; font-size: 14px; height: 48px; padding: 0 20px; white-space: nowrap;"
+              (click)="closeDoctorRegisterModal()">
+              &#8592; Back to Login
+            </button>
+            <button type="button" class="btn btn-primary flex-grow-1 fw-bold text-uppercase"
+              style="background: #0088BA; border: none; border-radius: 10px; font-size: 14px; letter-spacing: 0.5px; height: 48px;"
               (click)="submitDoctorProfileFromLogin()" [disabled]="docRegLoading">
               <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
               <span>SUBMIT PROFILE</span>
@@ -960,65 +973,74 @@
         <div class="doc-step-body" style="padding: 24px 28px;">
           <div class="doc-step-inner text-center">
 
-            <!-- PENDING STATE -->
+            <!-- PENDING STATE — Image 2 layout -->
             <div *ngIf="docApprovalStatusInModal === 'PENDING'" class="animate-fade-in">
-              <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                style="width: 60px; height: 60px; border-radius: 50%; background: #FEF3C7; color: #D97706; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.2);">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Orange clock badge -->
+              <div class="d-inline-flex align-items-center justify-content-center mb-4"
+                style="width: 72px; height: 72px; border-radius: 50%; background: #EA580C; color: #FFFFFF; box-shadow: 0 6px 20px rgba(234, 88, 12, 0.35);">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
               </div>
 
-              <h4 class="fw-bold mb-1" style="font-size: 19px; color: #0F172A;">Profile Submitted Successfully!</h4>
-              <p class="text-secondary mb-3" style="font-size: 13.5px; line-height: 1.45;">
-                Your registration is currently under review by the Administrator. Access to the Doctor Portal is locked until an administrator approves your profile.
+              <h4 class="fw-bold mb-2" style="font-size: 22px; color: #0F172A;">Profile Submitted!</h4>
+              <p class="text-secondary mb-4" style="font-size: 13.5px; line-height: 1.55; max-width: 320px; margin-left: auto; margin-right: auto;">
+                Your profile has been sent to the admin for verification. You will be notified once your account is approved.
               </p>
 
-              <!-- Profile summary card -->
-              <div class="p-3 rounded-3 text-start mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12.5px;">
-                <div class="d-flex justify-content-between mb-1.5">
-                  <span class="text-muted">Doctor Name:</span>
-                  <span class="fw-semibold text-dark">{{ docProfileFullName ? (docProfileFullName.startsWith('Dr.') ? docProfileFullName : 'Dr. ' + docProfileFullName) : 'Doctor' }}</span>
+              <!-- 3 step pills -->
+              <div class="d-flex flex-column gap-2 mb-4" style="text-align: left;">
+                <!-- Step 1: Profile submitted (green) -->
+                <div class="d-flex align-items-center gap-3 px-4 py-3"
+                  style="background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px;">
+                  <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                    style="width: 28px; height: 28px; border-radius: 50%; background: #22C55E;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </div>
+                  <span class="fw-semibold" style="font-size: 14px; color: #15803D;">Profile submitted</span>
                 </div>
-                <div class="d-flex justify-content-between mb-1.5">
-                  <span class="text-muted">Mobile Number:</span>
-                  <span class="fw-semibold text-dark">+91 {{ doctorPhone }}</span>
+
+                <!-- Step 2: Admin review (neutral) -->
+                <div class="d-flex align-items-center gap-3 px-4 py-3"
+                  style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;">
+                  <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                    style="width: 28px; height: 28px; border-radius: 50%; background: #E2E8F0;">
+                    <div style="width: 10px; height: 10px; border-radius: 50%; background: #94A3B8;"></div>
+                  </div>
+                  <span class="fw-semibold" style="font-size: 14px; color: #64748B;">Admin review</span>
                 </div>
-                <div class="d-flex justify-content-between mb-1.5" *ngIf="docProfileSpecialization">
-                  <span class="text-muted">Specialization:</span>
-                  <span class="fw-semibold text-dark">{{ docProfileSpecialization }}</span>
-                </div>
-                <div class="d-flex justify-content-between" *ngIf="docProfileRegNumber">
-                  <span class="text-muted">Reg Number:</span>
-                  <span class="fw-semibold text-dark">{{ docProfileRegNumber }}</span>
+
+                <!-- Step 3: Account activated (neutral) -->
+                <div class="d-flex align-items-center gap-3 px-4 py-3"
+                  style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;">
+                  <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                    style="width: 28px; height: 28px; border-radius: 50%; background: #E2E8F0;">
+                    <div style="width: 10px; height: 10px; border-radius: 50%; background: #94A3B8;"></div>
+                  </div>
+                  <span class="fw-semibold" style="font-size: 14px; color: #64748B;">Account activated</span>
                 </div>
               </div>
 
-              <!-- Status Alert Feedback -->
-              <div *ngIf="docApprovalStatusMsg" class="alert p-2.5 mb-3"
-                style="background: #FEF9C3; border: 1px solid #FDE047; color: #854D0E; font-size: 12.5px; border-radius: 8px;">
-                {{ docApprovalStatusMsg }}
-              </div>
+              <!-- Back to Login button -->
+              <button type="button" class="btn btn-primary w-100 fw-bold mb-3"
+                style="background: #0284C7; border: none; border-radius: 12px; font-size: 15px; height: 48px;"
+                (click)="closeDoctorRegisterModal()">
+                Back to Login
+              </button>
 
-              <!-- Action buttons -->
-              <div class="d-flex flex-column gap-2 mt-2">
-                <!-- REFRESH STATUS BUTTON -->
-                <button type="button" class="btn btn-primary w-100 py-2.5 fw-bold d-inline-flex align-items-center justify-content-center gap-2"
-                  style="background: #0284C7; border: none; border-radius: 10px; font-size: 14px;"
+              <!-- Refresh Status link -->
+              <div class="text-center">
+                <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+                  style="font-size: 13.5px; color: #0284C7;"
                   (click)="checkDoctorApprovalStatusInModal()" [disabled]="isRefreshingModalApproval">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    [class.spin-animation]="isRefreshingModalApproval">
+                  <svg *ngIf="isRefreshingModalApproval" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    class="spin-animation">
                     <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
                   </svg>
-                  <span>{{ isRefreshingModalApproval ? 'Checking Approval Status...' : 'Refresh Status' }}</span>
-                </button>
-
-                <!-- Return to Sign In -->
-                <button type="button" class="btn btn-outline-secondary w-100 py-2 fw-semibold"
-                  style="border-radius: 10px; font-size: 13.5px;"
-                  (click)="closeDoctorRegisterModal()">
-                  Back to Sign In
+                  {{ isRefreshingModalApproval ? 'Checking...' : 'Refresh Status' }}
                 </button>
               </div>
             </div>
