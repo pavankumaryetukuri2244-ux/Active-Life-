@@ -1732,17 +1732,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           return;
         }
 
-        const cleanMobile = mobileNumber.replace(/\D/g, '');
+        const tenDigitMobile = mobileNumber.replace(/\D/g, '').slice(-10);
+        const cleanMobile = tenDigitMobile;
+
         const localApproval =
-          localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
-          localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
-          localStorage.getItem(`doctor_approved_+91${cleanMobile}`) ||
+          localStorage.getItem(`doctor_approved_${tenDigitMobile}`) ||
+          localStorage.getItem(`doctor_approved_91${tenDigitMobile}`) ||
+          localStorage.getItem(`doctor_approved_+91${tenDigitMobile}`) ||
           localStorage.getItem(`doctor_approved_${data?.doctorId || data?.id}`);
 
         const localRejection =
-          localStorage.getItem(`doctor_rejected_${cleanMobile}`) ||
-          localStorage.getItem(`doctor_rejected_91${cleanMobile}`) ||
-          localStorage.getItem(`doctor_rejected_+91${cleanMobile}`) ||
+          localStorage.getItem(`doctor_rejected_${tenDigitMobile}`) ||
+          localStorage.getItem(`doctor_rejected_91${tenDigitMobile}`) ||
+          localStorage.getItem(`doctor_rejected_+91${tenDigitMobile}`) ||
           localStorage.getItem(`doctor_rejected_${data?.doctorId || data?.id}`);
 
         let pendingEntry: any = null;
@@ -1751,8 +1753,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           if (rawPending) {
             const list = JSON.parse(rawPending);
             pendingEntry = list.find((d: any) => {
-              const p = (d.phone || d.mobileNumber || '').replace(/\D/g, '');
-              return p === cleanMobile || p === ('91' + cleanMobile);
+              const p = (d.phone || d.mobileNumber || '').replace(/\D/g, '').slice(-10);
+              return p === tenDigitMobile;
             });
           }
         } catch { }
@@ -1760,24 +1762,26 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         let regStatus = (data?.registrationStatus || '').toUpperCase();
         let isProfileVerified = Boolean(data?.isProfileVerified);
 
-        if (localApproval === 'APPROVED' || pendingEntry?.status === 'Approved' || pendingEntry?.registrationStatus === 'APPROVED') {
+        if (localApproval === 'APPROVED' || pendingEntry?.status === 'Approved' || pendingEntry?.registrationStatus === 'APPROVED' || pendingEntry?.approvalStatus === 'APPROVED') {
           regStatus = 'APPROVED';
           isProfileVerified = true;
-        } else if (localRejection === 'REJECTED' || pendingEntry?.status === 'Rejected' || pendingEntry?.registrationStatus === 'REJECTED') {
+        } else if (localRejection === 'REJECTED' || pendingEntry?.status === 'Rejected' || pendingEntry?.registrationStatus === 'REJECTED' || pendingEntry?.approvalStatus === 'REJECTED') {
           regStatus = 'REJECTED';
           isProfileVerified = false;
-        } else if (pendingEntry && (pendingEntry.status === 'Pending' || pendingEntry.registrationStatus === 'PENDING')) {
+        } else if (pendingEntry && (pendingEntry.status === 'Pending' || pendingEntry.registrationStatus === 'PENDING' || pendingEntry.approvalStatus === 'PENDING')) {
           regStatus = 'PENDING';
           isProfileVerified = false;
         }
 
-        const localDoctorProfile = localStorage.getItem(`doctor_profile_${cleanMobile}`);
+        const localDoctorProfile =
+          localStorage.getItem(`doctor_profile_${tenDigitMobile}`) ||
+          localStorage.getItem(`doctor_profile_91${tenDigitMobile}`);
         const hasSubmittedProfile = Boolean(data?.isProfileComplete) || Boolean(pendingEntry) || Boolean(localDoctorProfile);
 
         // Store active token in temp storage so doctor profile API can use it
         localStorage.setItem('tempDoctorToken', accessToken);
         localStorage.setItem('doctor_token', accessToken);
-        localStorage.setItem('doctorMobile', mobileNumber);
+        localStorage.setItem('doctorMobile', tenDigitMobile);
         localStorage.setItem('doctorCountryCode', payload.countryCode);
 
         // ── Compute final approval/rejection state ──────────────────────────
@@ -1786,47 +1790,55 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           isProfileVerified ||
           localApproval === 'APPROVED' ||
           pendingEntry?.status === 'Approved' ||
-          pendingEntry?.registrationStatus === 'APPROVED';
+          pendingEntry?.registrationStatus === 'APPROVED' ||
+          pendingEntry?.approvalStatus === 'APPROVED';
 
         const isRejected =
           regStatus === 'REJECTED' ||
           localRejection === 'REJECTED' ||
           pendingEntry?.status === 'Rejected' ||
-          pendingEntry?.registrationStatus === 'REJECTED';
+          pendingEntry?.registrationStatus === 'REJECTED' ||
+          pendingEntry?.approvalStatus === 'REJECTED';
 
         // ── SCENARIO 1: APPROVED → open Doctor Dashboard immediately ─────────
         if (isApproved) {
           // (falls through to dashboard navigation below)
         }
-        // ── SCENARIO 2: REJECTED → open profile modal pre-filled for resubmit ─
+        // ── SCENARIO 2: REJECTED → open profile modal pre-filled for direct resubmission ─
         else if (isRejected) {
           localStorage.removeItem('isLoggedIn');
           localStorage.removeItem('accessToken');
           if (this.CF) { this.CF.showAuth = true; }
           const rejectionReason =
-            localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) ||
+            localStorage.getItem(`doctor_rejection_reason_${tenDigitMobile}`) ||
+            localStorage.getItem(`doctor_rejection_reason_91${tenDigitMobile}`) ||
             pendingEntry?.notes ||
+            pendingEntry?.rejectionReason ||
             'Your profile was not approved by the Administrator.';
-          this.openDoctorProfileStepPreFilled(mobileNumber, rejectionReason);
+          this.openDoctorProfileStepPreFilled(tenDigitMobile, rejectionReason);
           this.cdr.detectChanges();
           return;
         }
         // ── SCENARIO 3: NO PROFILE YET → open blank profile (first-time setup) ─
         else if (!hasSubmittedProfile) {
-          this.openDoctorProfileStep(mobileNumber);
+          this.openDoctorProfileStep(tenDigitMobile);
           this.errorMessage = '';
           this.successMessage = 'Login verified! Please complete your Doctor Profile to submit for administrator approval.';
           this.pendingDoctorApprovalAction = 'complete_profile_in_modal';
           this.cdr.detectChanges();
           return;
         }
-        // ── SCENARIO 4: PENDING (profile submitted, awaiting admin review) ────
+        // ── SCENARIO 4: PENDING → show Pending Status screen (Image 2 layout) ─
         else {
           localStorage.removeItem('isLoggedIn');
           localStorage.removeItem('accessToken');
           if (this.CF) { this.CF.showAuth = true; }
-          this.errorMessage =
-            'Waiting for Admin Approval. Your doctor profile has been submitted and is currently under review by the Administrator. You can only log in once an administrator accepts and approves your profile. Access is locked until approved.';
+          this.doctorPhone = tenDigitMobile;
+          this.docApprovalStatusInModal = 'PENDING';
+          this.docApprovalStatusMsg = 'Your profile has been sent to the admin for verification. You will be notified once your account is approved.';
+          this.isDoctorRegisterModalOpen = true;
+          this.docRegStep = 'submitted';
+          this.errorMessage = '';
           this.pendingDoctorApprovalAction = 'check_status';
           this.cdr.detectChanges();
           return;
@@ -2833,6 +2845,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         location: (this.docProfileHospitalName.trim() ? this.docProfileHospitalName.trim() + ', ' : '') + (this.docProfileAddress.trim() || 'India'),
         pinCode: this.docProfilePinCode.trim(),
         consultationModes: [...this.docProfileConsultationModes],
+        selectedHospitals: [...this.docSelectedHospitals],
         appliedDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         submissionDate: new Date().toISOString(),
         status: 'Pending',
@@ -2860,6 +2873,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       // 2. Safe save individual doctor profile
       try {
         localStorage.setItem(`doctor_profile_${cleanMobile}`, JSON.stringify(pendingDoc));
+        localStorage.setItem(`doctor_profile_91${cleanMobile}`, JSON.stringify(pendingDoc));
         localStorage.removeItem(`doctor_approved_${cleanMobile}`);
         localStorage.removeItem(`doctor_approved_91${cleanMobile}`);
         localStorage.removeItem(`doctor_approved_+91${cleanMobile}`);
@@ -2867,6 +2881,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         localStorage.removeItem(`doctor_rejected_91${cleanMobile}`);
         localStorage.removeItem(`doctor_rejected_+91${cleanMobile}`);
         localStorage.removeItem(`doctor_rejection_reason_${cleanMobile}`);
+        localStorage.removeItem(`doctor_rejection_reason_91${cleanMobile}`);
+        localStorage.removeItem(`doctor_rejection_reason_+91${cleanMobile}`);
         try {
           const overridesRaw = localStorage.getItem('doctor_approval_overrides');
           if (overridesRaw) {
@@ -3050,31 +3066,151 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Helper to load ALL saved profile fields for a doctor by phone number
+   * Checks both individual profile storage and pending_doctor_registrations list
+   */
+  loadDoctorProfileData(cleanMobile: string): boolean {
+    if (!cleanMobile) return false;
+    let p: any = null;
+
+    try {
+      const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`) ||
+                        localStorage.getItem(`doctor_profile_91${cleanMobile}`);
+      if (savedRaw) {
+        p = JSON.parse(savedRaw);
+      }
+    } catch {}
+
+    if (!p) {
+      try {
+        const pendingRaw = localStorage.getItem('pending_doctor_registrations');
+        if (pendingRaw) {
+          const list = JSON.parse(pendingRaw);
+          p = list.find((d: any) => {
+            const ph = (d.phone || d.mobileNumber || '').replace(/\D/g, '').slice(-10);
+            return ph === cleanMobile;
+          });
+        }
+      } catch {}
+    }
+
+    if (!p) return false;
+
+    // Personal Details
+    if (p.fullName || p.name) {
+      this.docProfileFullName = (p.fullName || p.name || '').replace(/^Dr\.?\s*/i, '');
+    }
+    if (p.gender) {
+      const g = p.gender.toString().trim();
+      this.docProfileGender = g.charAt(0).toUpperCase() + g.slice(1).toLowerCase();
+    }
+    if (p.email) {
+      this.docProfileEmail = p.email;
+    }
+
+    // Professional Details
+    if (p.qualification || p.degree) {
+      const q = (p.qualification || p.degree || '').trim();
+      const match = this.qualificationsList.find(item => item.toLowerCase() === q.toLowerCase());
+      this.docProfileQualification = match || q;
+    }
+    if (p.specialization || p.specializationName) {
+      const s = (p.specialization || p.specializationName || '').trim();
+      const match = this.specializationsList.find(item => item.toLowerCase() === s.toLowerCase());
+      this.docProfileSpecialization = match || s;
+    }
+    if (p.department) {
+      const dep = p.department.trim();
+      const match = this.departmentsList.find(item => item.toLowerCase() === dep.toLowerCase());
+      this.docProfileDepartment = match || dep;
+    }
+    const exp = p.experienceYears != null ? p.experienceYears : (p.yearsOfExperience != null ? p.yearsOfExperience : null);
+    if (exp != null && !isNaN(Number(exp))) {
+      this.docProfileExperienceYears = Number(exp);
+    }
+    if (p.experienceDate || p.professionalExperienceDate) {
+      this.docProfileExperienceDate = p.experienceDate || p.professionalExperienceDate;
+    }
+    if (p.licenseNumber || p.registrationNumber || p.medicalCouncilNumber || p.regNumber) {
+      this.docProfileRegNumber = p.licenseNumber || p.registrationNumber || p.medicalCouncilNumber || p.regNumber || '';
+    }
+    if (p.registrationCouncil || p.stateMedicalCouncil || p.medicalCouncil) {
+      const c = (p.registrationCouncil || p.stateMedicalCouncil || p.medicalCouncil || '').trim();
+      const match = this.councilsList.find(item => item.toLowerCase() === c.toLowerCase());
+      this.docProfileRegCouncil = match || c;
+    }
+
+    // Hospital / Clinic
+    if (p.hospitalName || p.clinicName || p.hospital) {
+      this.docProfileHospitalName = p.hospitalName || p.clinicName || p.hospital || '';
+    }
+    if (p.address) {
+      this.docProfileAddress = p.address;
+    }
+    if (p.pinCode || p.pincode) {
+      this.docProfilePinCode = p.pinCode || p.pincode || '';
+    }
+
+    // Affiliated Hospitals
+    if (Array.isArray(p.selectedHospitals) && p.selectedHospitals.length > 0) {
+      this.docSelectedHospitals = [...p.selectedHospitals];
+      this.docProfileAffiliatedHospitals = this.docSelectedHospitals.join(', ');
+    } else if (p.affiliatedHospitals && typeof p.affiliatedHospitals === 'string') {
+      this.docProfileAffiliatedHospitals = p.affiliatedHospitals;
+      this.docSelectedHospitals = p.affiliatedHospitals.split(',').map((h: string) => h.trim()).filter((h: string) => !!h);
+    }
+
+    // Consultation Modes
+    if (Array.isArray(p.consultationModes) && p.consultationModes.length > 0) {
+      this.docProfileConsultationModes = [...p.consultationModes];
+    } else if (typeof p.consultationModes === 'string') {
+      this.docProfileConsultationModes = p.consultationModes.split(',').map((m: string) => m.trim()).filter((m: string) => !!m);
+    }
+
+    // Avatar / Photo
+    if (p.avatarUrl || p.avatar || p.photo) {
+      this.docProfileAvatarUrl = p.avatarUrl || p.avatar || p.photo;
+    }
+
+    // Documents
+    if (Array.isArray(p.documents) && p.documents.length > 0) {
+      this.docUploadedFiles = [...p.documents];
+    } else if (Array.isArray(p.uploadedFiles) && p.uploadedFiles.length > 0) {
+      this.docUploadedFiles = [...p.uploadedFiles];
+    }
+
+    return true;
+  }
+
   openDoctorProfileStep(phone?: string): void {
     if (phone) {
       this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
     }
     const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
-    // Load basic info only (name/email/hospital/address) — not dropdowns (keep those unselected)
-    try {
-      const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
-      if (savedRaw) {
-        const p = JSON.parse(savedRaw);
-        if (p.fullName || p.name) this.docProfileFullName = (p.fullName || p.name || '').replace(/^Dr\.?\s*/i, '');
-        if (p.email) this.docProfileEmail = p.email;
-        if (p.hospitalName || p.clinicName) this.docProfileHospitalName = p.hospitalName || p.clinicName || '';
-        if (p.address) this.docProfileAddress = p.address;
-        if (p.pinCode) this.docProfilePinCode = p.pinCode;
-        if (p.licenseNumber || p.registrationNumber) this.docProfileRegNumber = p.licenseNumber || p.registrationNumber || '';
-      }
-    } catch {}
+
+    // If an existing profile is found (resubmit or update), load ALL fields so doctor does not re-enter anything
+    this.loadDoctorProfileData(cleanMobile);
+
+    const isRejected =
+      localStorage.getItem(`doctor_rejected_${cleanMobile}`) === 'REJECTED' ||
+      localStorage.getItem(`doctor_rejected_91${cleanMobile}`) === 'REJECTED';
+
+    if (isRejected) {
+      const reason =
+        localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) ||
+        localStorage.getItem(`doctor_rejection_reason_91${cleanMobile}`) ||
+        'Your profile was not approved by the Administrator.';
+      this.docProfileFormError = `⚠ Profile Rejected: ${reason} Please review your details and resubmit.`;
+    } else {
+      this.docProfileFormError = '';
+    }
 
     this.initDefaultExperienceDate();
     this.isDoctorRegisterModalOpen = true;
     this.docRegStep = 'profile';
     this.docRegError = '';
     this.docRegSuccessMsg = '';
-    this.docProfileFormError = '';
     this.cdr.detectChanges();
   }
 
@@ -3089,45 +3225,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
 
     // Load ALL previously saved profile fields so doctor doesn't re-enter anything
-    try {
-      const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
-      if (savedRaw) {
-        const p = JSON.parse(savedRaw);
-        // Personal
-        if (p.fullName || p.name) this.docProfileFullName = (p.fullName || p.name || '').replace(/^Dr\.?\s*/i, '');
-        if (p.gender) this.docProfileGender = p.gender;
-        if (p.email) this.docProfileEmail = p.email;
-        // Professional
-        if (p.qualification) this.docProfileQualification = p.qualification;
-        if (p.specialization) this.docProfileSpecialization = p.specialization;
-        if (p.department) this.docProfileDepartment = p.department;
-        if (p.experienceYears != null) this.docProfileExperienceYears = Number(p.experienceYears) || null;
-        if (p.experienceDate) this.docProfileExperienceDate = p.experienceDate;
-        if (p.licenseNumber || p.registrationNumber) this.docProfileRegNumber = p.licenseNumber || p.registrationNumber || '';
-        if (p.registrationCouncil) this.docProfileRegCouncil = p.registrationCouncil;
-        // Hospital / Clinic
-        if (p.hospitalName || p.clinicName) this.docProfileHospitalName = p.hospitalName || p.clinicName || '';
-        if (p.address) this.docProfileAddress = p.address;
-        if (p.pinCode) this.docProfilePinCode = p.pinCode;
-        if (p.affiliatedHospitals) this.docProfileAffiliatedHospitals = p.affiliatedHospitals;
-        // Consultation modes
-        if (p.consultationModes && Array.isArray(p.consultationModes) && p.consultationModes.length > 0) {
-          this.docProfileConsultationModes = [...p.consultationModes];
-        }
-      }
-    } catch {}
+    this.loadDoctorProfileData(cleanMobile);
 
-    // Show rejection notice inside the profile form
-    const reason = rejectionReason || 'Your profile was not approved. Please review and resubmit.';
-    this.docProfileFormError = '';
+    const reason =
+      rejectionReason ||
+      localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) ||
+      localStorage.getItem(`doctor_rejection_reason_91${cleanMobile}`) ||
+      'Your profile was not approved by the Administrator.';
+    this.docProfileFormError = `⚠ Profile Rejected: ${reason} Please review your details and resubmit.`;
     this.docRegSuccessMsg = '';
     this.docRegError = '';
 
     this.initDefaultExperienceDate();
     this.isDoctorRegisterModalOpen = true;
     this.docRegStep = 'profile';
-    // Set the rejection notice as an inline alert (use docRegSuccessMsg style with red override via docProfileFormError)
-    this.docProfileFormError = `⚠ Profile Rejected: ${reason} Please review your details and resubmit.`;
     this.cdr.detectChanges();
   }
 
