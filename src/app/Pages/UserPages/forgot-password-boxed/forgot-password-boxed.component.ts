@@ -8,7 +8,7 @@ import { WebapiService } from '../../../services/webapi.service';
   styles: [`
     /* Background: diagonal gradient */
     .login-bg {
-      background: linear-gradient(135deg, #155DFC 0%, #9810FA 50%, #E60076 100%) !important;
+      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 26%, #7C3AED 52%, #9333EA 76%, #A855F7 100%) !important;
       position: fixed;
       top: 0;
       left: 0;

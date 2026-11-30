@@ -20,25 +20,24 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Background: diagonal gradient */
     .login-bg {
-      background: linear-gradient(135deg, #155DFC 0%, #9810FA 50%, #E60076 100%) !important;
-      opacity: 1 !important;
-      transform: rotate(0deg) !important;
-      /* position:fixed fills entire browser window — scrollbar aligns with browser right edge */
+      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 26%, #7C3AED 52%, #9333EA 76%, #A855F7 100%) !important;
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      overflow-y: scroll !important;
+      width: 100vw;
+      height: 100vh;
+      overflow-y: auto !important;
       overflow-x: hidden;
       display: block;
       box-sizing: border-box;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      /* Custom scrollbar matching uploaded image */
-      scrollbar-color: rgba(255, 255, 255, 0.45) rgba(0, 0, 0, 0.12);
-      scrollbar-width: auto;
+      /* Sleek subtle scrollbar */
+      scrollbar-color: rgba(255, 255, 255, 0.35) rgba(0, 0, 0, 0.08);
+      scrollbar-width: thin;
     }
 
     /* Webkit scrollbar — small sleek scrollbar at browser right edge */
@@ -61,31 +60,29 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     /* Ambient Glass / Glow Circle */
     .ambient-glow-circle {
       position: fixed;
-      width: 384px !important;
-      height: 384px !important;
-      border-radius: 33554400px !important;
-      background: #FFFFFF0D !important;
-      background-color: rgba(255, 255, 255, 0.05) !important;
+      width: 480px !important;
+      height: 480px !important;
+      border-radius: 50% !important;
+      background: rgba(255, 255, 255, 0.06) !important;
       backdrop-filter: blur(128px) !important;
       -webkit-backdrop-filter: blur(128px) !important;
-      transform: translate(-50%, -50%) rotate(0deg) !important;
-      opacity: 1 !important;
+      transform: translate(-50%, -50%) !important;
       top: 50% !important;
       left: 50% !important;
       pointer-events: none !important;
       z-index: 0 !important;
     }
 
-    /* Inner scroll wrapper — minimal top gap, displays entire card, small scroll to see demo paragraph */
+    /* Inner scroll wrapper — vertically centered, fits standard viewport without artificial scroll gap */
     .login-scroll-inner {
-      min-height: calc(100vh + 50px) !important;
+      min-height: 100vh !important;
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-start;
-      padding-top: 18px !important;
-      padding-bottom: 28px !important;
+      justify-content: center;
+      padding-top: 32px !important;
+      padding-bottom: 32px !important;
       padding-left: 16px;
       padding-right: 16px;
       box-sizing: border-box;
@@ -704,18 +701,24 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Doctor Registration Modal */
     .doctor-modal-backdrop {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(4px);
-      z-index: 1050;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      position: fixed !important;
+      inset: 0 !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      background: rgba(15, 23, 42, 0.72) !important;
+      backdrop-filter: blur(6px) !important;
+      -webkit-backdrop-filter: blur(6px) !important;
+      z-index: 1050 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 16px !important;
+      box-sizing: border-box !important;
+      margin: 0 !important;
     }
 
     /* Doctor Registration Modal Card */
