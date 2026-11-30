@@ -446,15 +446,32 @@ export class DoctorAppointmentsComponent implements OnInit {
     }
 
     if (slotRes.success && slotRes.data) {
-      this.slotDurationId = slotRes.data.slotDuration?.id ?? 2;
-      this.consultationFee = slotRes.data.consultationFee ?? 700;
+      const rawSlot = slotRes.data as any;
+      const parsedDurId = rawSlot.slotDuration?.id ?? rawSlot.slotDurationId ?? rawSlot.slotDurationMinutesId;
+      const parsedFee = rawSlot.consultationFee ?? rawSlot.fee ?? rawSlot.consultationFees;
+
+      if (parsedDurId && Number(parsedDurId) > 0) {
+        this.slotDurationId = Number(parsedDurId);
+      } else {
+        const saved = localStorage.getItem('doctor_slot_config');
+        const parsed = saved ? JSON.parse(saved) : null;
+        this.slotDurationId = parsed?.slotDurationId ? Number(parsed.slotDurationId) : 2;
+      }
+
+      if (parsedFee != null && Number(parsedFee) > 0) {
+        this.consultationFee = Number(parsedFee);
+      } else {
+        const saved = localStorage.getItem('doctor_slot_config');
+        const parsed = saved ? JSON.parse(saved) : null;
+        this.consultationFee = parsed?.consultationFee != null && Number(parsed.consultationFee) > 0 ? Number(parsed.consultationFee) : 700;
+      }
     } else {
       const saved = localStorage.getItem('doctor_slot_config');
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          this.slotDurationId = parsed.slotDurationId ?? 2;
-          this.consultationFee = parsed.consultationFee ?? 700;
+          this.slotDurationId = parsed.slotDurationId ? Number(parsed.slotDurationId) : 2;
+          this.consultationFee = parsed.consultationFee != null ? Number(parsed.consultationFee) : 700;
         } catch (_) {
           this.slotDurationId = 2;
           this.consultationFee = 700;

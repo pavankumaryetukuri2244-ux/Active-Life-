@@ -196,22 +196,22 @@
           <div class="col-sm-6">
             <label class="da-field-label">Slot Duration</label>
             <select class="da-input" [(ngModel)]="slotDurationId">
-              <option value="">Select Slot Duration</option>
+              <option [ngValue]="''">Select Slot Duration</option>
               @for (dur of masterData?.slotDurations || []; track dur.id) {
-                <option [value]="dur.id">{{ dur.durationMinutes ? (dur.durationMinutes + ' minutes') : dur.displayName }}</option>
+                <option [ngValue]="dur.id">{{ dur.durationMinutes ? (dur.durationMinutes + ' minutes') : dur.displayName }}</option>
               }
               @if (!masterData?.slotDurations?.length) {
-                <option value="1">15 minutes</option>
-                <option value="2">30 minutes</option>
-                <option value="3">45 minutes</option>
-                <option value="4">60 minutes</option>
+                <option [ngValue]="1">15 minutes</option>
+                <option [ngValue]="2">30 minutes</option>
+                <option [ngValue]="3">45 minutes</option>
+                <option [ngValue]="4">60 minutes</option>
               }
             </select>
           </div>
 
           <div class="col-sm-6">
             <label class="da-field-label">Consultation Fee (₹)</label>
-            <input type="number" min="0" class="da-input" [(ngModel)]="consultationFee" placeholder="700" />
+            <input type="number" min="0" class="da-input" [(ngModel)]="consultationFee" placeholder="Enter fee (e.g. 700)" />
           </div>
         </div>
 
@@ -231,7 +231,7 @@
           </div>
           <div class="col-4">
             <div class="py-3 px-2 text-center" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px;">
-              <div style="font-size: 22px; font-weight: 700; color: #16A34A; line-height: 1.2;">₹{{ consultationFee ?? 0 }}</div>
+              <div style="font-size: 22px; font-weight: 700; color: #16A34A; line-height: 1.2;">₹{{ consultationFee || 0 }}</div>
               <div style="font-size: 12px; font-weight: 500; color: #64748B; margin-top: 4px;">Consultation Fees</div>
             </div>
           </div>
