@@ -1200,9 +1200,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   showDocConfirmPassword = false;
   suggestedPasswordNotice = false;
 
-  // Strong Password Helpers and Strength Meter
+  // Password Helpers and Strength Meter (Min 6 chars, letters, numbers, special char)
   get docPasswordHasMinLength(): boolean {
-    return (this.docNewPassword || '').length >= 8;
+    return (this.docNewPassword || '').length >= 6;
+  }
+
+  get docPasswordHasLetter(): boolean {
+    return /[a-zA-Z]/.test(this.docNewPassword || '');
   }
 
   get docPasswordHasUpper(): boolean {
@@ -1242,17 +1246,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     let score = 0;
     if (this.docPasswordHasMinLength) score++;
-    if (this.docPasswordHasUpper) score++;
-    if (this.docPasswordHasLower) score++;
+    if (this.docPasswordHasLetter) score++;
     if (this.docPasswordHasNumber) score++;
     if (this.docPasswordHasSpecial) score++;
 
-    if (score <= 2) {
+    if (score <= 1) {
       return { score, label: 'Weak', color: '#EF4444', percent: 25 };
-    } else if (score === 3 || score === 4) {
-      return { score, label: 'Medium', color: '#F59E0B', percent: score === 3 ? 60 : 80 };
+    } else if (score === 2 || score === 3) {
+      return { score, label: 'Medium', color: '#F59E0B', percent: score === 2 ? 50 : 75 };
     } else {
-      return { score: 5, label: 'Strong', color: '#10B981', percent: 100 };
+      return { score: 4, label: 'Strong', color: '#10B981', percent: 100 };
     }
   }
 
@@ -2451,22 +2454,17 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }
 
     if (/^\d+$/.test(cleanPwd)) {
-      this.docRegError = 'Password cannot consist only of numbers. A strong password must include letters, numbers, and special characters.';
+      this.docRegError = 'Password cannot consist only of numbers. Please include letters, numbers, and special characters.';
       return;
     }
 
-    if (cleanPwd.length < 8) {
-      this.docRegError = 'Password must be at least 8 characters long.';
+    if (cleanPwd.length < 6) {
+      this.docRegError = 'Password must be at least 6 characters long.';
       return;
     }
 
-    if (!/[A-Z]/.test(cleanPwd)) {
-      this.docRegError = 'Password must contain at least one uppercase letter (A-Z).';
-      return;
-    }
-
-    if (!/[a-z]/.test(cleanPwd)) {
-      this.docRegError = 'Password must contain at least one lowercase letter (a-z).';
+    if (!/[a-zA-Z]/.test(cleanPwd)) {
+      this.docRegError = 'Password must contain at least one letter.';
       return;
     }
 
