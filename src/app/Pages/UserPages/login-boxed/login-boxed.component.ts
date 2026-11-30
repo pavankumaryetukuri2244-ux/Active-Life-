@@ -1780,19 +1780,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         localStorage.setItem('doctorMobile', mobileNumber);
         localStorage.setItem('doctorCountryCode', payload.countryCode);
 
-        // 1. If Doctor has NOT submitted their profile yet:
-        // Set Doctor Profile strictly inside the login box / modal (DO NOT redirect into the web app!)
-        if (!hasSubmittedProfile && regStatus !== 'APPROVED') {
-          this.openDoctorProfileStep(mobileNumber);
-          this.errorMessage = '';
-          this.successMessage = 'Login verified! Please complete your Doctor Profile to submit for administrator approval.';
-          this.pendingDoctorApprovalAction = 'complete_profile_in_modal';
-          this.cdr.detectChanges();
-          return;
-        }
-
-        // 2. Strict Admin Approval Gate:
-        // When doctor logs in, if admin has NOT approved yet, the doctor CANNOT log in!
+        // ── Compute final approval/rejection state ──────────────────────────
         const isApproved =
           regStatus === 'APPROVED' ||
           isProfileVerified ||
@@ -1800,13 +1788,43 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           pendingEntry?.status === 'Approved' ||
           pendingEntry?.registrationStatus === 'APPROVED';
 
-        if (!isApproved) {
-          // Access is locked until Admin approves in the Admin Portal
+        const isRejected =
+          regStatus === 'REJECTED' ||
+          localRejection === 'REJECTED' ||
+          pendingEntry?.status === 'Rejected' ||
+          pendingEntry?.registrationStatus === 'REJECTED';
+
+        // ── SCENARIO 1: APPROVED → open Doctor Dashboard immediately ─────────
+        if (isApproved) {
+          // (falls through to dashboard navigation below)
+        }
+        // ── SCENARIO 2: REJECTED → open profile modal pre-filled for resubmit ─
+        else if (isRejected) {
           localStorage.removeItem('isLoggedIn');
           localStorage.removeItem('accessToken');
-          if (this.CF) {
-            this.CF.showAuth = true;
-          }
+          if (this.CF) { this.CF.showAuth = true; }
+          const rejectionReason =
+            localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) ||
+            pendingEntry?.notes ||
+            'Your profile was not approved by the Administrator.';
+          this.openDoctorProfileStepPreFilled(mobileNumber, rejectionReason);
+          this.cdr.detectChanges();
+          return;
+        }
+        // ── SCENARIO 3: NO PROFILE YET → open blank profile (first-time setup) ─
+        else if (!hasSubmittedProfile) {
+          this.openDoctorProfileStep(mobileNumber);
+          this.errorMessage = '';
+          this.successMessage = 'Login verified! Please complete your Doctor Profile to submit for administrator approval.';
+          this.pendingDoctorApprovalAction = 'complete_profile_in_modal';
+          this.cdr.detectChanges();
+          return;
+        }
+        // ── SCENARIO 4: PENDING (profile submitted, awaiting admin review) ────
+        else {
+          localStorage.removeItem('isLoggedIn');
+          localStorage.removeItem('accessToken');
+          if (this.CF) { this.CF.showAuth = true; }
           this.errorMessage =
             'Waiting for Admin Approval. Your doctor profile has been submitted and is currently under review by the Administrator. You can only log in once an administrator accepts and approves your profile. Access is locked until approved.';
           this.pendingDoctorApprovalAction = 'check_status';
@@ -1814,7 +1832,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // 3. Admin HAS approved! Proceed with login and open Doctor Dashboard
+        // ── Reached here only when APPROVED: Proceed with login → Doctor Dashboard ─
         this.pendingDoctorApprovalAction = null;
         const refreshToken = (data?.refreshToken || response?.refreshToken || '').trim();
         const expiresIn = data?.expiresIn != null ? String(data.expiresIn) : '43200';
@@ -3037,17 +3055,17 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
     }
     const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
-    // If doctor profile exists in localStorage, load previously filled contact info for convenience (excluding defaults)
+    // Load basic info only (name/email/hospital/address) — not dropdowns (keep those unselected)
     try {
       const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
       if (savedRaw) {
         const p = JSON.parse(savedRaw);
         if (p.fullName || p.name) this.docProfileFullName = (p.fullName || p.name || '').replace(/^Dr\.?\s*/i, '');
         if (p.email) this.docProfileEmail = p.email;
-        if (p.hospitalName) this.docProfileHospitalName = p.hospitalName;
+        if (p.hospitalName || p.clinicName) this.docProfileHospitalName = p.hospitalName || p.clinicName || '';
         if (p.address) this.docProfileAddress = p.address;
         if (p.pinCode) this.docProfilePinCode = p.pinCode;
-        if (p.licenseNumber || p.registrationNumber) this.docProfileRegNumber = p.licenseNumber || p.registrationNumber;
+        if (p.licenseNumber || p.registrationNumber) this.docProfileRegNumber = p.licenseNumber || p.registrationNumber || '';
       }
     } catch {}
 
@@ -3057,6 +3075,59 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docRegError = '';
     this.docRegSuccessMsg = '';
     this.docProfileFormError = '';
+    this.cdr.detectChanges();
+  }
+
+  /**
+   * Opens the profile modal with ALL fields pre-filled from the saved profile.
+   * Used for REJECTED doctors who need to review and resubmit without re-entering everything.
+   */
+  openDoctorProfileStepPreFilled(phone?: string, rejectionReason?: string): void {
+    if (phone) {
+      this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
+    }
+    const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
+
+    // Load ALL previously saved profile fields so doctor doesn't re-enter anything
+    try {
+      const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
+      if (savedRaw) {
+        const p = JSON.parse(savedRaw);
+        // Personal
+        if (p.fullName || p.name) this.docProfileFullName = (p.fullName || p.name || '').replace(/^Dr\.?\s*/i, '');
+        if (p.gender) this.docProfileGender = p.gender;
+        if (p.email) this.docProfileEmail = p.email;
+        // Professional
+        if (p.qualification) this.docProfileQualification = p.qualification;
+        if (p.specialization) this.docProfileSpecialization = p.specialization;
+        if (p.department) this.docProfileDepartment = p.department;
+        if (p.experienceYears != null) this.docProfileExperienceYears = Number(p.experienceYears) || null;
+        if (p.experienceDate) this.docProfileExperienceDate = p.experienceDate;
+        if (p.licenseNumber || p.registrationNumber) this.docProfileRegNumber = p.licenseNumber || p.registrationNumber || '';
+        if (p.registrationCouncil) this.docProfileRegCouncil = p.registrationCouncil;
+        // Hospital / Clinic
+        if (p.hospitalName || p.clinicName) this.docProfileHospitalName = p.hospitalName || p.clinicName || '';
+        if (p.address) this.docProfileAddress = p.address;
+        if (p.pinCode) this.docProfilePinCode = p.pinCode;
+        if (p.affiliatedHospitals) this.docProfileAffiliatedHospitals = p.affiliatedHospitals;
+        // Consultation modes
+        if (p.consultationModes && Array.isArray(p.consultationModes) && p.consultationModes.length > 0) {
+          this.docProfileConsultationModes = [...p.consultationModes];
+        }
+      }
+    } catch {}
+
+    // Show rejection notice inside the profile form
+    const reason = rejectionReason || 'Your profile was not approved. Please review and resubmit.';
+    this.docProfileFormError = '';
+    this.docRegSuccessMsg = '';
+    this.docRegError = '';
+
+    this.initDefaultExperienceDate();
+    this.isDoctorRegisterModalOpen = true;
+    this.docRegStep = 'profile';
+    // Set the rejection notice as an inline alert (use docRegSuccessMsg style with red override via docProfileFormError)
+    this.docProfileFormError = `⚠ Profile Rejected: ${reason} Please review your details and resubmit.`;
     this.cdr.detectChanges();
   }
 
