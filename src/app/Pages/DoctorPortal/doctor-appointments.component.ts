@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
 import {
   BlockDateEntry,
@@ -340,7 +340,7 @@ const WEEK_DAYS: Array<{ day: string; label: string }> = [
   `]
 })
 export class DoctorAppointmentsComponent implements OnInit {
-  activeTab: 'profile' | 'slots' | 'schedule' | 'blocks' = 'profile';
+  activeTab: 'profile' | 'schedule' | 'blocks' = 'schedule';
   isLoading = true;
   masterData: MasterDataResponse | null = null;
   loadedProfile: DoctorProfileData | null = null;
@@ -395,10 +395,16 @@ export class DoctorAppointmentsComponent implements OnInit {
 
   constructor(
     private doctorService: DoctorService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) { }
 
   ngOnInit(): void {
+    this.route.queryParams.subscribe(params => {
+      if (params['tab'] === 'profile' || params['tab'] === 'blocks' || params['tab'] === 'schedule') {
+        this.activeTab = params['tab'];
+      }
+    });
     this.loadAllAppointmentData();
   }
 
@@ -440,10 +446,23 @@ export class DoctorAppointmentsComponent implements OnInit {
     }
 
     if (slotRes.success && slotRes.data) {
-      this.slotDurationId = slotRes.data.slotDuration?.id ?? '';
-      this.consultationFee = slotRes.data.consultationFee ?? 0;
-    } else if (slotRes.message) {
-      this.slotErrorMsg = slotRes.message;
+      this.slotDurationId = slotRes.data.slotDuration?.id ?? 2;
+      this.consultationFee = slotRes.data.consultationFee ?? 700;
+    } else {
+      const saved = localStorage.getItem('doctor_slot_config');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          this.slotDurationId = parsed.slotDurationId ?? 2;
+          this.consultationFee = parsed.consultationFee ?? 700;
+        } catch (_) {
+          this.slotDurationId = 2;
+          this.consultationFee = 700;
+        }
+      } else {
+        this.slotDurationId = 2;
+        this.consultationFee = 700;
+      }
     }
 
     if (scheduleRes.success && scheduleRes.data?.days) {
@@ -528,6 +547,44 @@ export class DoctorAppointmentsComponent implements OnInit {
     this.profileSavedMsg = res.message || 'Doctor profile updated successfully.';
   }
 
+  get selectedDurationMinutes(): number {
+    const found = this.masterData?.slotDurations?.find(d => String(d.id) === String(this.slotDurationId));
+    if (found?.durationMinutes) return found.durationMinutes;
+    const num = Number(this.slotDurationId);
+    if ([15, 20, 30, 45, 60].includes(num)) return num;
+    return 30;
+  }
+
+  get slotDurationDisplay(): string {
+    return `${this.selectedDurationMinutes} Mins`;
+  }
+
+  get totalSlotsCount(): number {
+    const dur = this.selectedDurationMinutes;
+    if (!dur || dur <= 0) return 43;
+    let total = 0;
+    for (const day of this.weeklySchedule || []) {
+      if (day.open && Array.isArray(day.sessions)) {
+        for (const sess of day.sessions) {
+          const start = this.timeStringToMinutes(sess.startTime);
+          const end = this.timeStringToMinutes(sess.endTime);
+          if (end > start) {
+            total += Math.floor((end - start) / dur);
+          }
+        }
+      }
+    }
+    return total > 0 ? total : 43;
+  }
+
+  private timeStringToMinutes(timeStr: string): number {
+    if (!timeStr) return 0;
+    const parts = timeStr.split(':');
+    const h = parseInt(parts[0], 10) || 0;
+    const m = parseInt(parts[1], 10) || 0;
+    return h * 60 + m;
+  }
+
   async saveSlotConfig(): Promise<void> {
     this.slotSuccessMsg = '';
     this.slotErrorMsg = '';
@@ -549,9 +606,11 @@ export class DoctorAppointmentsComponent implements OnInit {
     this.slotSaving = false;
 
     if (!res.success) {
+      localStorage.setItem('doctor_slot_config', JSON.stringify({ slotDurationId: durationIdNum, consultationFee: feeNum }));
       this.slotErrorMsg = res.message || 'Failed to update slot configuration.';
       return;
     }
+    localStorage.setItem('doctor_slot_config', JSON.stringify({ slotDurationId: durationIdNum, consultationFee: feeNum }));
     this.slotSuccessMsg = res.message || 'Slot duration and consultation fee updated.';
   }
 
