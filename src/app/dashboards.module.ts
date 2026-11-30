@@ -20,7 +20,6 @@ import { ReportsAnalyticsComponent } from './Pages/ReportsAnalytics/reports-anal
 import { DoctorPortalComponent } from './Pages/DoctorPortal/doctor-portal.component';
 import { DoctorAppointmentsComponent } from './Pages/DoctorPortal/doctor-appointments.component';
 import { DoctorConsultComponent } from './Pages/DoctorPortal/doctor-consult.component';
-import { DoctorPrescriptionsComponent } from './Pages/DoctorPortal/doctor-prescriptions.component';
 import { DoctorPatientsComponent } from './Pages/DoctorPortal/doctor-patients.component';
 import { DoctorProfileComponent } from './Pages/DoctorPortal/doctor-profile.component';
 import { DoctorProfileStatusComponent } from './Pages/DoctorPortal/doctor-profile-status.component';
@@ -48,7 +47,6 @@ import { DoctorProfileStatusComponent } from './Pages/DoctorPortal/doctor-profil
     DoctorPortalComponent,
     DoctorAppointmentsComponent,
     DoctorConsultComponent,
-    DoctorPrescriptionsComponent,
     DoctorPatientsComponent,
     DoctorProfileComponent,
     DoctorProfileStatusComponent
@@ -71,7 +69,6 @@ import { DoctorProfileStatusComponent } from './Pages/DoctorPortal/doctor-profil
     DoctorPortalComponent,
     DoctorAppointmentsComponent,
     DoctorConsultComponent,
-    DoctorPrescriptionsComponent,
     DoctorPatientsComponent,
     DoctorProfileComponent,
     DoctorProfileStatusComponent

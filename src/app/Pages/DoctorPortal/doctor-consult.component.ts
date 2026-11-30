@@ -307,16 +307,4 @@ export class DoctorConsultComponent implements OnInit {
       this.statusToast = '';
     }, 3000);
   }
-
-  openAddPrescription(item: ConsultationViewItem): void {
-    this.router.navigate(['/doctor/prescriptions'], {
-      queryParams: {
-        appointmentId: item.appointmentId || item.id || '',
-        patientName: item.patientName || item.fullName || '',
-        patientAge: item.age || '',
-        patientCode: item.patientCode || (item.patientId ? `PAT-${item.patientId}` : ''),
-        diagnosisNotes: item.notesDraft || ''
-      }
-    });
-  }
 }

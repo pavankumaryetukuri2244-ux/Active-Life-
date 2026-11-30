@@ -19,7 +19,6 @@ export { ReportsAnalyticsComponent } from './Pages/ReportsAnalytics/reports-anal
 export { DoctorPortalComponent } from './Pages/DoctorPortal/doctor-portal.component';
 export { DoctorAppointmentsComponent } from './Pages/DoctorPortal/doctor-appointments.component';
 export { DoctorConsultComponent } from './Pages/DoctorPortal/doctor-consult.component';
-export { DoctorPrescriptionsComponent } from './Pages/DoctorPortal/doctor-prescriptions.component';
 export { DoctorPatientsComponent } from './Pages/DoctorPortal/doctor-patients.component';
 export { DoctorProfileComponent } from './Pages/DoctorPortal/doctor-profile.component';
 export { DoctorProfileStatusComponent } from './Pages/DoctorPortal/doctor-profile-status.component';

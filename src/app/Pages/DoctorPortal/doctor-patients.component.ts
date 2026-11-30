@@ -214,14 +214,4 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
   selectPatient(patient: PatientDirectoryItem): void {
     this.selectedPatient = patient;
   }
-
-  writePrescriptionFor(patient: PatientDirectoryItem): void {
-    this.router.navigate(['/doctor/prescriptions'], {
-      queryParams: {
-        patientName: this.getPatientName(patient),
-        patientAge: patient.age || '',
-        patientCode: patient.patientCode || (patient.patientId ? `PAT-${patient.patientId}` : '')
-      }
-    });
-  }
 }
