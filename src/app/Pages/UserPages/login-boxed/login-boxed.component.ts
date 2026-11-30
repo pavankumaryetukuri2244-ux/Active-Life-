@@ -1950,7 +1950,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             resType === 'PASSWORD_ALREADY_SET' ||
             res?.responseCode === 422 ||
             resMsg.includes('already set') ||
-            resMsg.includes('already registered');
+            resMsg.includes('already registered') ||
+            resMsg.includes('already exist');
 
           if (this.doctorModalMode === 'forgot_password') {
             if (isUserNotFound) {
@@ -1960,7 +1961,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             }
           } else {
             if (isPasswordAlreadySet) {
-              this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+              this.docRegError = 'This account is already existing, please set the password to login.';
             } else {
               this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number and role access.';
             }
@@ -1979,8 +1980,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.docGeneratedOtp = serverOtp ? String(serverOtp).trim() : '';
 
         if (this.doctorModalMode === 'register' && this.docExistUser && this.docNextStep === 'LOGIN' && !this.docGeneratedOtp) {
-          this.docRegError =
-            'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+          this.docRegError = 'This account is already existing, please set the password to login.';
           this.cdr.detectChanges();
           return;
         }
@@ -2028,7 +2028,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           errorType === 'PASSWORD_ALREADY_SET' ||
           status === 422 ||
           errorMsg.includes('already set') ||
-          errorMsg.includes('already registered');
+          errorMsg.includes('already registered') ||
+          errorMsg.includes('already exist') ||
+          errorMsg.includes('exist user') ||
+          errorMsg.includes('user already exists');
 
         if (this.doctorModalMode === 'forgot_password') {
           if (isUserNotFound) {
@@ -2042,7 +2045,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           }
         } else {
           if (isPasswordAlreadySet) {
-            this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+            this.docRegError = 'This account is already existing, please set the password to login.';
           } else {
             this.docRegError = this.getDoctorAuthErrorMessage(
               err,
