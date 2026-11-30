@@ -161,7 +161,14 @@
                   <span>
                     Session {{ $index + 1 }}: {{ sess.startTime }} - {{ sess.endTime }}
                     @if (sess.consultationMode) { ({{ sess.consultationMode }}) }
+                    @if (sess.hospitalName) { <span style="color: #475569; font-weight: 600;"> • {{ sess.hospitalName }}</span> }
                   </span>
+
+                  <button type="button" class="btn btn-link btn-sm p-0 ms-3 text-decoration-none fw-semibold"
+                    style="font-size: 12.5px; color: #0092CD;" (click)="startEditingSession(row, $index)">
+                    Edit
+                  </button>
+
                   @if (row.sessions.length > 1) {
                     <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2 text-decoration-none"
                       style="font-size: 12px;" (click)="removeSession(row, $index)">
@@ -173,10 +180,10 @@
 
               @if (row.addingSession) {
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-2 pt-2">
-                  <input type="time" class="form-control form-control-sm" style="width: 130px;" [(ngModel)]="row.draftStart" />
+                  <input type="time" class="form-control form-control-sm" style="width: 120px;" [(ngModel)]="row.draftStart" />
                   <span style="font-size: 13px; color: #64748B;">to</span>
-                  <input type="time" class="form-control form-control-sm" style="width: 130px;" [(ngModel)]="row.draftEnd" />
-                  <select class="form-select form-select-sm" style="width: 130px;" [(ngModel)]="row.draftMode">
+                  <input type="time" class="form-control form-control-sm" style="width: 120px;" [(ngModel)]="row.draftEnd" />
+                  <select class="form-select form-select-sm" style="width: 125px;" [(ngModel)]="row.draftMode">
                     @for (mode of masterData?.consultationModes || []; track mode.id) {
                       <option [value]="mode.modeCode">{{ mode.displayName }}</option>
                     }
@@ -185,8 +192,16 @@
                       <option value="OFFLINE">In-person</option>
                     }
                   </select>
-                  <button type="button" class="btn btn-sm btn-primary" (click)="confirmAddSession(row)">Save Session</button>
-                  <button type="button" class="btn btn-sm btn-light" (click)="row.addingSession = false">Cancel</button>
+                  <select class="form-select form-select-sm" style="min-width: 170px; max-width: 220px;" [(ngModel)]="row.draftHospitalName">
+                    <option value="">Select Hospital / Clinic</option>
+                    @for (hosp of availableHospitalList; track hosp) {
+                      <option [value]="hosp">{{ hosp }}</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-sm btn-primary" (click)="confirmAddSession(row)">
+                    {{ row.editingSessionIndex != null && row.editingSessionIndex >= 0 ? 'Update Session' : 'Save Session' }}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light" (click)="cancelSessionEdit(row)">Cancel</button>
                 </div>
               }
             }

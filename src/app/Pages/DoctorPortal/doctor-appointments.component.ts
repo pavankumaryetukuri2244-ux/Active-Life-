@@ -16,6 +16,7 @@ export interface WeeklySessionForm {
   endTime: string;
   consultationMode: string;
   hospitalId?: number | null;
+  hospitalName?: string;
 }
 
 export interface WeekdayScheduleRow {
@@ -24,9 +25,11 @@ export interface WeekdayScheduleRow {
   open: boolean;
   sessions: WeeklySessionForm[];
   addingSession?: boolean;
+  editingSessionIndex?: number;
   draftStart?: string;
   draftEnd?: string;
   draftMode?: string;
+  draftHospitalName?: string;
   saving?: boolean;
   errorMsg?: string;
 }
@@ -373,6 +376,16 @@ export class DoctorAppointmentsComponent implements OnInit {
   }));
   scheduleErrorMsg = '';
   scheduleSavedMsg = '';
+  availableHospitalList: string[] = [
+    'Apollo Hospitals',
+    'Care Hospitals',
+    'Yashoda Hospitals',
+    'KIMS Hospitals',
+    'Continental Hospitals',
+    'Sunshine Hospitals',
+    'Rainbow Children Hospital',
+    'Medicover Hospitals'
+  ];
 
   // Tab 4: Block Dates
   blockMode: 'SINGLE' | 'RANGE' = 'SINGLE';
@@ -453,6 +466,7 @@ export class DoctorAppointmentsComponent implements OnInit {
         this.specializationId = matched ? matched.id : '';
       }
       this.hospitalClinic = profileRes.data.hospitalName || '';
+      this.updateAvailableHospitalList();
     } else if (profileRes.message) {
       this.profileErrorMsg = profileRes.message;
     }
@@ -519,6 +533,55 @@ export class DoctorAppointmentsComponent implements OnInit {
     return `${hh}:${mm}`;
   }
 
+  public updateAvailableHospitalList(): void {
+    const listSet = new Set<string>(this.availableHospitalList);
+
+    if (this.hospitalClinic && this.hospitalClinic.trim()) {
+      listSet.add(this.hospitalClinic.trim());
+    }
+    if (this.loadedProfile?.hospitalName && this.loadedProfile.hospitalName.trim()) {
+      listSet.add(this.loadedProfile.hospitalName.trim());
+    }
+
+    const profileAny = this.loadedProfile as any;
+    if (Array.isArray(profileAny?.hospitals)) {
+      profileAny.hospitals.forEach((h: any) => {
+        const name = typeof h === 'string' ? h : (h?.hospitalName || h?.name || '');
+        if (name && name.trim()) listSet.add(name.trim());
+      });
+    }
+    if (profileAny?.affiliatedHospitals) {
+      const aff = profileAny.affiliatedHospitals;
+      if (Array.isArray(aff)) {
+        aff.forEach((h: string) => { if (h && h.trim()) listSet.add(h.trim()); });
+      } else if (typeof aff === 'string') {
+        aff.split(',').forEach((h: string) => { if (h && h.trim()) listSet.add(h.trim()); });
+      }
+    }
+
+    const masterAny = this.masterData as any;
+    if (Array.isArray(masterAny?.hospitals)) {
+      masterAny.hospitals.forEach((h: any) => {
+        const name = typeof h === 'string' ? h : (h?.hospitalName || h?.name || '');
+        if (name && name.trim()) listSet.add(name.trim());
+      });
+    }
+
+    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+    const localProfileRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
+    if (localProfileRaw) {
+      try {
+        const parsed = JSON.parse(localProfileRaw);
+        if (parsed.hospitalName && parsed.hospitalName.trim()) listSet.add(parsed.hospitalName.trim());
+        if (Array.isArray(parsed.selectedHospitals)) {
+          parsed.selectedHospitals.forEach((h: string) => { if (h && h.trim()) listSet.add(h.trim()); });
+        }
+      } catch (_) {}
+    }
+
+    this.availableHospitalList = Array.from(listSet);
+  }
+
   private applyWeeklyScheduleResponse(apiDays: Array<{ day: string; open: boolean; sessions: ScheduleSession[] }>): void {
     this.weeklySchedule = WEEK_DAYS.map(w => {
       const found = apiDays.find(d => (d.day || '').toUpperCase() === w.day);
@@ -527,7 +590,8 @@ export class DoctorAppointmentsComponent implements OnInit {
           startTime: this.formatScheduleTime(s.startTime),
           endTime: this.formatScheduleTime(s.endTime),
           consultationMode: s.consultationMode || 'VIDEO',
-          hospitalId: s.hospitalId ?? null
+          hospitalId: s.hospitalId ?? null,
+          hospitalName: (s as any).hospitalName || (s as any).clinicName || this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals'
         }))
         : [];
       return {
@@ -604,6 +668,7 @@ export class DoctorAppointmentsComponent implements OnInit {
       }
     }
     this.isEditingProfile = false;
+    this.updateAvailableHospitalList();
     this.profileSavedMsg = res.message || 'Doctor profile updated successfully.';
   }
 
@@ -678,7 +743,13 @@ export class DoctorAppointmentsComponent implements OnInit {
     const previousOpen = row.open;
     row.open = !row.open;
     if (row.open && row.sessions.length === 0) {
-      row.sessions.push({ startTime: '09:00', endTime: '13:00', consultationMode: 'VIDEO' });
+      row.sessions.push({
+        startTime: '09:00',
+        endTime: '13:00',
+        consultationMode: 'VIDEO',
+        hospitalName: this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals',
+        hospitalId: 1
+      });
     }
     const ok = await this.persistDaySchedule(row);
     if (!ok) {
@@ -689,9 +760,44 @@ export class DoctorAppointmentsComponent implements OnInit {
   startAddingSession(row: WeekdayScheduleRow): void {
     row.errorMsg = '';
     row.addingSession = true;
-    row.draftStart = '09:00';
-    row.draftEnd = '13:00';
+    row.editingSessionIndex = -1;
+
+    // Intelligent default timings: if a session already exists, default start 1 hr after last session ends
+    if (row.sessions.length === 0) {
+      row.draftStart = '09:00';
+      row.draftEnd = '13:00';
+    } else {
+      const last = row.sessions[row.sessions.length - 1];
+      const endParts = (last.endTime || '13:00').split(':').map(Number);
+      const endH = endParts[0] || 13;
+      const nextStartH = Math.min(20, endH + 1);
+      const nextEndH = Math.min(22, nextStartH + 4);
+      row.draftStart = `${String(nextStartH).padStart(2, '0')}:00`;
+      row.draftEnd = `${String(nextEndH).padStart(2, '0')}:00`;
+    }
+
     row.draftMode = 'VIDEO';
+    row.draftHospitalName = this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals';
+  }
+
+  startEditingSession(row: WeekdayScheduleRow, index: number): void {
+    row.errorMsg = '';
+    row.addingSession = true;
+    row.editingSessionIndex = index;
+
+    const target = row.sessions[index];
+    if (target) {
+      row.draftStart = target.startTime || '09:00';
+      row.draftEnd = target.endTime || '13:00';
+      row.draftMode = target.consultationMode || 'VIDEO';
+      row.draftHospitalName = target.hospitalName || this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals';
+    }
+  }
+
+  cancelSessionEdit(row: WeekdayScheduleRow): void {
+    row.addingSession = false;
+    row.editingSessionIndex = -1;
+    row.errorMsg = '';
   }
 
   async confirmAddSession(row: WeekdayScheduleRow): Promise<void> {
@@ -705,25 +811,53 @@ export class DoctorAppointmentsComponent implements OnInit {
       return;
     }
 
-    const overlaps = row.sessions.some(
-      existing => row.draftStart! < existing.endTime && row.draftEnd! > existing.startTime
-    );
+    const editIdx = row.editingSessionIndex != null ? row.editingSessionIndex : -1;
+
+    const overlaps = row.sessions.some((existing, idx) => {
+      if (editIdx >= 0 && idx === editIdx) return false;
+      return row.draftStart! < existing.endTime && row.draftEnd! > existing.startTime;
+    });
     if (overlaps) {
       row.errorMsg = 'The session timings overlap with another session on this day.';
       return;
     }
 
-    row.sessions.push({
-      startTime: row.draftStart,
-      endTime: row.draftEnd,
-      consultationMode: row.draftMode || 'VIDEO'
-    });
-    row.open = true;
-    row.addingSession = false;
+    const hospitalName = row.draftHospitalName || this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals';
 
-    const ok = await this.persistDaySchedule(row);
-    if (!ok) {
-      row.sessions.pop();
+    if (editIdx >= 0 && editIdx < row.sessions.length) {
+      // Update existing session
+      const prev = { ...row.sessions[editIdx] };
+      row.sessions[editIdx] = {
+        startTime: row.draftStart,
+        endTime: row.draftEnd,
+        consultationMode: row.draftMode || 'VIDEO',
+        hospitalName,
+        hospitalId: row.sessions[editIdx].hospitalId || 1
+      };
+      row.addingSession = false;
+      row.editingSessionIndex = -1;
+
+      const ok = await this.persistDaySchedule(row);
+      if (!ok) {
+        row.sessions[editIdx] = prev;
+      }
+    } else {
+      // Add new session
+      row.sessions.push({
+        startTime: row.draftStart,
+        endTime: row.draftEnd,
+        consultationMode: row.draftMode || 'VIDEO',
+        hospitalName,
+        hospitalId: 1
+      });
+      row.open = true;
+      row.addingSession = false;
+      row.editingSessionIndex = -1;
+
+      const ok = await this.persistDaySchedule(row);
+      if (!ok) {
+        row.sessions.pop();
+      }
     }
   }
 
@@ -745,7 +879,8 @@ export class DoctorAppointmentsComponent implements OnInit {
       startTime: s.startTime,
       endTime: s.endTime,
       consultationMode: s.consultationMode || 'VIDEO',
-      ...(s.hospitalId ? { hospitalId: s.hospitalId } : {})
+      hospitalId: s.hospitalId || 1,
+      hospitalName: s.hospitalName || this.hospitalClinic || 'Apollo Hospitals'
     }));
 
     const res = await this.doctorService.updateDaySchedule(row.day, row.open, sessionsPayload);
