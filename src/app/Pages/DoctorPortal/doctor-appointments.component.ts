@@ -376,16 +376,7 @@ export class DoctorAppointmentsComponent implements OnInit {
   }));
   scheduleErrorMsg = '';
   scheduleSavedMsg = '';
-  availableHospitalList: string[] = [
-    'Apollo Hospitals',
-    'Care Hospitals',
-    'Yashoda Hospitals',
-    'KIMS Hospitals',
-    'Continental Hospitals',
-    'Sunshine Hospitals',
-    'Rainbow Children Hospital',
-    'Medicover Hospitals'
-  ];
+  availableHospitalList: string[] = [];
 
   // Tab 4: Block Dates
   blockMode: 'SINGLE' | 'RANGE' = 'SINGLE';
@@ -533,8 +524,14 @@ export class DoctorAppointmentsComponent implements OnInit {
     return `${hh}:${mm}`;
   }
 
+  public isHospitalOnProfile(name: string): boolean {
+    if (!name) return false;
+    const clean = name.trim().toLowerCase();
+    return this.availableHospitalList.some(h => h.trim().toLowerCase() === clean);
+  }
+
   public updateAvailableHospitalList(): void {
-    const listSet = new Set<string>(this.availableHospitalList);
+    const listSet = new Set<string>();
 
     if (this.hospitalClinic && this.hospitalClinic.trim()) {
       listSet.add(this.hospitalClinic.trim());
@@ -558,13 +555,8 @@ export class DoctorAppointmentsComponent implements OnInit {
         aff.split(',').forEach((h: string) => { if (h && h.trim()) listSet.add(h.trim()); });
       }
     }
-
-    const masterAny = this.masterData as any;
-    if (Array.isArray(masterAny?.hospitals)) {
-      masterAny.hospitals.forEach((h: any) => {
-        const name = typeof h === 'string' ? h : (h?.hospitalName || h?.name || '');
-        if (name && name.trim()) listSet.add(name.trim());
-      });
+    if (Array.isArray(profileAny?.selectedHospitals)) {
+      profileAny.selectedHospitals.forEach((h: string) => { if (h && h.trim()) listSet.add(h.trim()); });
     }
 
     const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
@@ -591,7 +583,7 @@ export class DoctorAppointmentsComponent implements OnInit {
           endTime: this.formatScheduleTime(s.endTime),
           consultationMode: s.consultationMode || 'VIDEO',
           hospitalId: s.hospitalId ?? null,
-          hospitalName: (s as any).hospitalName || (s as any).clinicName || this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals'
+          hospitalName: (s as any).hospitalName || (s as any).clinicName || this.hospitalClinic || ''
         }))
         : [];
       return {
@@ -743,12 +735,12 @@ export class DoctorAppointmentsComponent implements OnInit {
     const previousOpen = row.open;
     row.open = !row.open;
     if (row.open && row.sessions.length === 0) {
+      const defaultHosp = this.hospitalClinic || (this.availableHospitalList.length ? this.availableHospitalList[0] : '');
       row.sessions.push({
         startTime: '09:00',
         endTime: '13:00',
         consultationMode: 'VIDEO',
-        hospitalName: this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals',
-        hospitalId: 1
+        hospitalName: defaultHosp
       });
     }
     const ok = await this.persistDaySchedule(row);
@@ -777,7 +769,7 @@ export class DoctorAppointmentsComponent implements OnInit {
     }
 
     row.draftMode = 'VIDEO';
-    row.draftHospitalName = this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals';
+    row.draftHospitalName = this.hospitalClinic || (this.availableHospitalList.length ? this.availableHospitalList[0] : '');
   }
 
   startEditingSession(row: WeekdayScheduleRow, index: number): void {
@@ -790,7 +782,7 @@ export class DoctorAppointmentsComponent implements OnInit {
       row.draftStart = target.startTime || '09:00';
       row.draftEnd = target.endTime || '13:00';
       row.draftMode = target.consultationMode || 'VIDEO';
-      row.draftHospitalName = target.hospitalName || this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals';
+      row.draftHospitalName = target.hospitalName || this.hospitalClinic || (this.availableHospitalList.length ? this.availableHospitalList[0] : '');
     }
   }
 
@@ -822,7 +814,7 @@ export class DoctorAppointmentsComponent implements OnInit {
       return;
     }
 
-    const hospitalName = row.draftHospitalName || this.hospitalClinic || this.availableHospitalList[0] || 'Apollo Hospitals';
+    const hospitalName = row.draftHospitalName || this.hospitalClinic || (this.availableHospitalList.length ? this.availableHospitalList[0] : '');
 
     if (editIdx >= 0 && editIdx < row.sessions.length) {
       // Update existing session
@@ -832,7 +824,7 @@ export class DoctorAppointmentsComponent implements OnInit {
         endTime: row.draftEnd,
         consultationMode: row.draftMode || 'VIDEO',
         hospitalName,
-        hospitalId: row.sessions[editIdx].hospitalId || 1
+        hospitalId: row.sessions[editIdx].hospitalId
       };
       row.addingSession = false;
       row.editingSessionIndex = -1;
@@ -847,8 +839,7 @@ export class DoctorAppointmentsComponent implements OnInit {
         startTime: row.draftStart,
         endTime: row.draftEnd,
         consultationMode: row.draftMode || 'VIDEO',
-        hospitalName,
-        hospitalId: 1
+        hospitalName
       });
       row.open = true;
       row.addingSession = false;
@@ -875,13 +866,31 @@ export class DoctorAppointmentsComponent implements OnInit {
     row.errorMsg = '';
     row.saving = true;
 
-    const sessionsPayload = row.sessions.map(s => ({
-      startTime: s.startTime,
-      endTime: s.endTime,
-      consultationMode: s.consultationMode || 'VIDEO',
-      hospitalId: s.hospitalId || 1,
-      hospitalName: s.hospitalName || this.hospitalClinic || 'Apollo Hospitals'
-    }));
+    const profileHosp = (this.hospitalClinic && this.hospitalClinic.trim())
+      || (this.loadedProfile?.hospitalName && this.loadedProfile.hospitalName.trim())
+      || '';
+
+    const sessionsPayload = row.sessions.map(s => {
+      const payload: any = {
+        startTime: s.startTime,
+        endTime: s.endTime,
+        consultationMode: s.consultationMode || 'VIDEO'
+      };
+
+      const chosenHosp = (s.hospitalName && this.isHospitalOnProfile(s.hospitalName))
+        ? s.hospitalName.trim()
+        : profileHosp;
+
+      if (chosenHosp) {
+        payload.hospitalName = chosenHosp;
+      }
+
+      if (s.hospitalId && Number(s.hospitalId) > 0) {
+        payload.hospitalId = Number(s.hospitalId);
+      }
+
+      return payload;
+    });
 
     const res = await this.doctorService.updateDaySchedule(row.day, row.open, sessionsPayload);
     row.saving = false;
