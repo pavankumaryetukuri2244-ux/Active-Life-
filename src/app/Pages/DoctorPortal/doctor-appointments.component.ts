@@ -745,20 +745,28 @@ export class DoctorAppointmentsComponent implements OnInit {
   }
 
   async toggleDayOpen(row: WeekdayScheduleRow): Promise<void> {
-    const previousOpen = row.open;
-    row.open = !row.open;
-    if (row.open && row.sessions.length === 0) {
-      const defaultHosp = this.hospitalClinic || (this.availableHospitalList.length ? this.availableHospitalList[0] : '');
-      row.sessions.push({
-        startTime: '09:00',
-        endTime: '13:00',
-        consultationMode: 'VIDEO',
-        hospitalName: defaultHosp
-      });
-    }
-    const ok = await this.persistDaySchedule(row);
-    if (!ok) {
-      row.open = previousOpen;
+    if (!row.open) {
+      // Switching from Closed -> Open
+      if (row.sessions.length === 0) {
+        // Do NOT silently auto-inject a default session into backend
+        // Open the Add Session form so the doctor can configure their session explicitly
+        this.startAddingSession(row);
+        return;
+      }
+      row.open = true;
+      const ok = await this.persistDaySchedule(row);
+      if (!ok) {
+        row.open = false;
+      }
+    } else {
+      // Switching from Open -> Closed
+      row.open = false;
+      row.addingSession = false;
+      row.editingSessionIndex = -1;
+      const ok = await this.persistDaySchedule(row);
+      if (!ok) {
+        row.open = true;
+      }
     }
   }
 
@@ -766,6 +774,7 @@ export class DoctorAppointmentsComponent implements OnInit {
     row.errorMsg = '';
     row.addingSession = true;
     row.editingSessionIndex = -1;
+    row.open = true;
 
     // Intelligent default timings: if a session already exists, default start 1 hr after last session ends
     if (row.sessions.length === 0) {
@@ -803,6 +812,9 @@ export class DoctorAppointmentsComponent implements OnInit {
     row.addingSession = false;
     row.editingSessionIndex = -1;
     row.errorMsg = '';
+    if (row.sessions.length === 0) {
+      row.open = false;
+    }
   }
 
   async confirmAddSession(row: WeekdayScheduleRow): Promise<void> {
@@ -867,9 +879,16 @@ export class DoctorAppointmentsComponent implements OnInit {
 
   async removeSession(row: WeekdayScheduleRow, index: number): Promise<void> {
     const removed = row.sessions.splice(index, 1);
+    const wasOpen = row.open;
+    if (row.sessions.length === 0) {
+      row.open = false;
+      row.addingSession = false;
+      row.editingSessionIndex = -1;
+    }
     const ok = await this.persistDaySchedule(row);
     if (!ok && removed.length > 0) {
       row.sessions.splice(index, 0, removed[0]);
+      row.open = wasOpen;
     }
   }
 

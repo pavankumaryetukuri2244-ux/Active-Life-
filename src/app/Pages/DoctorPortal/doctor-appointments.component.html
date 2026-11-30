@@ -160,6 +160,12 @@
             }
 
             @if (row.open) {
+              @if (row.sessions.length === 0 && !row.addingSession) {
+                <div class="text-muted mt-2" style="font-size: 13px; font-style: italic;">
+                  No sessions configured. Click "+ Add Session" to create one.
+                </div>
+              }
+
               @for (sess of row.sessions; track $index) {
                 <div class="da-session-line">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -178,12 +184,10 @@
                     Edit
                   </button>
 
-                  @if (row.sessions.length > 1) {
-                    <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2 text-decoration-none"
-                      style="font-size: 12px;" (click)="removeSession(row, $index)">
-                      Remove
-                    </button>
-                  }
+                  <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2 text-decoration-none"
+                    style="font-size: 12px;" (click)="removeSession(row, $index)">
+                    Remove
+                  </button>
                 </div>
               }
 
