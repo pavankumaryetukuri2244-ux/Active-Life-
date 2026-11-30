@@ -744,6 +744,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       min-height: unset !important;
       max-height: 90vh !important;
       display: block !important;
+      overflow-y: auto !important;
     }
 
     .doctor-modal-card.doctor-modal-card-compact .doc-step-wrapper {
@@ -765,6 +766,28 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       height: auto !important;
       min-height: unset !important;
       display: block !important;
+    }
+
+    /* Password Strength and Rules Box in Doctor Registration / Reset Step 3 */
+    .password-rules-box {
+      background: #F8FAFC !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 8px !important;
+      padding: 10px 12px !important;
+    }
+
+    .doc-strength-bar-bg {
+      height: 5px !important;
+      background: #E2E8F0 !important;
+      border-radius: 4px !important;
+      overflow: hidden !important;
+      margin-top: 4px !important;
+    }
+
+    .doc-strength-bar-fill {
+      height: 100% !important;
+      border-radius: 4px !important;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease !important;
     }
 
     /* Expanded card for Step 4 (Profile Details & Uploads) - Generous width & height */
@@ -1167,6 +1190,93 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   docConfirmPassword = '';
   showDocNewPassword = false;
   showDocConfirmPassword = false;
+  suggestedPasswordNotice = false;
+
+  // Strong Password Helpers and Strength Meter
+  get docPasswordHasMinLength(): boolean {
+    return (this.docNewPassword || '').length >= 8;
+  }
+
+  get docPasswordHasUpper(): boolean {
+    return /[A-Z]/.test(this.docNewPassword || '');
+  }
+
+  get docPasswordHasLower(): boolean {
+    return /[a-z]/.test(this.docNewPassword || '');
+  }
+
+  get docPasswordHasNumber(): boolean {
+    return /[0-9]/.test(this.docNewPassword || '');
+  }
+
+  get docPasswordHasSpecial(): boolean {
+    return /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(this.docNewPassword || '');
+  }
+
+  get docPasswordIsOnlyNumbers(): boolean {
+    const p = (this.docNewPassword || '').trim();
+    return p.length > 0 && /^\d+$/.test(p);
+  }
+
+  get docPasswordsMatch(): boolean {
+    if (!this.docConfirmPassword) return false;
+    return this.docNewPassword === this.docConfirmPassword;
+  }
+
+  get docPasswordStrength(): { score: number; label: string; color: string; percent: number } {
+    const p = (this.docNewPassword || '').trim();
+    if (!p) {
+      return { score: 0, label: '', color: '#CBD5E1', percent: 0 };
+    }
+    if (this.docPasswordIsOnlyNumbers) {
+      return { score: 1, label: 'Too Weak (Numbers only not allowed)', color: '#EF4444', percent: 20 };
+    }
+
+    let score = 0;
+    if (this.docPasswordHasMinLength) score++;
+    if (this.docPasswordHasUpper) score++;
+    if (this.docPasswordHasLower) score++;
+    if (this.docPasswordHasNumber) score++;
+    if (this.docPasswordHasSpecial) score++;
+
+    if (score <= 2) {
+      return { score, label: 'Weak', color: '#EF4444', percent: 25 };
+    } else if (score === 3 || score === 4) {
+      return { score, label: 'Medium', color: '#F59E0B', percent: score === 3 ? 60 : 80 };
+    } else {
+      return { score: 5, label: 'Strong', color: '#10B981', percent: 100 };
+    }
+  }
+
+  onPasswordInput(): void {
+    if (this.docRegError) {
+      this.docRegError = '';
+    }
+  }
+
+  suggestStrongPassword(): void {
+    const prefixes = ['Doctor', 'Health', 'Active', 'Care', 'Medic', 'Life', 'Pulse', 'Prime'];
+    const symbols = ['@', '#', '$', '!', '&', '*'];
+    const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+    const randomSymbol = symbols[Math.floor(Math.random() * symbols.length)];
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    const endSymbol = symbols[Math.floor(Math.random() * symbols.length)];
+
+    const strongPassword = `${randomPrefix}${randomSymbol}${randomNum}${endSymbol}`;
+    this.docNewPassword = strongPassword;
+    this.docConfirmPassword = strongPassword;
+    this.showDocNewPassword = true;
+    this.showDocConfirmPassword = true;
+    this.suggestedPasswordNotice = true;
+    this.docRegError = '';
+
+    setTimeout(() => {
+      this.suggestedPasswordNotice = false;
+      this.cdr.detectChanges();
+    }, 4500);
+
+    this.cdr.detectChanges();
+  }
 
   // Step 4: Doctor Profile in Login Form Fields
   docProfileFullName = '';
@@ -1860,6 +1970,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docConfirmPassword = '';
     this.showDocNewPassword = false;
     this.showDocConfirmPassword = false;
+    this.suggestedPasswordNotice = false;
     this.docProfileFullName = '';
     this.docProfileGender = 'Male';
     this.docProfileEmail = '';
@@ -2294,8 +2405,38 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const cleanPwd = (this.docNewPassword || '').trim();
     const cleanConfirm = (this.docConfirmPassword || '').trim();
 
-    if (!cleanPwd || cleanPwd.length < 6) {
-      this.docRegError = 'Password must be at least 6 characters long.';
+    if (!cleanPwd) {
+      this.docRegError = 'Please enter your password.';
+      return;
+    }
+
+    if (/^\d+$/.test(cleanPwd)) {
+      this.docRegError = 'Password cannot consist only of numbers. A strong password must include letters, numbers, and special characters.';
+      return;
+    }
+
+    if (cleanPwd.length < 8) {
+      this.docRegError = 'Password must be at least 8 characters long.';
+      return;
+    }
+
+    if (!/[A-Z]/.test(cleanPwd)) {
+      this.docRegError = 'Password must contain at least one uppercase letter (A-Z).';
+      return;
+    }
+
+    if (!/[a-z]/.test(cleanPwd)) {
+      this.docRegError = 'Password must contain at least one lowercase letter (a-z).';
+      return;
+    }
+
+    if (!/[0-9]/.test(cleanPwd)) {
+      this.docRegError = 'Password must contain at least one numeric digit (0-9).';
+      return;
+    }
+
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(cleanPwd)) {
+      this.docRegError = 'Password must contain at least one special character (e.g. @, #, $, %, !).';
       return;
     }
 
