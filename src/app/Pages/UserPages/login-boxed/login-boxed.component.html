@@ -137,13 +137,20 @@
             </button>
           </div>
 
-          <!-- Register as Doctor Option -->
+          <!-- Doctor Access Option: Register or Forgot Password -->
           <div class="register-doctor-row text-center mt-3 pt-3" style="border-top: 1px solid rgba(0, 0, 0, 0.08);">
-            <span style="font-size: 13.5px; color: #64748B;">Are you a medical doctor? </span>
-            <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-              (click)="openDoctorRegisterModal()" style="font-size: 13.5px; color: #4F46E5; cursor: pointer;">
-              Register as a Doctor
-            </button>
+            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13.5px;">
+              <span style="color: #64748B;">Doctor Portal:</span>
+              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
+                (click)="openDoctorRegisterModal()" style="font-size: 13.5px; color: #4F46E5; cursor: pointer;">
+                Register as a Doctor
+              </button>
+              <span style="color: #CBD5E1;">•</span>
+              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
+                (click)="openDoctorForgotPasswordModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
+                Forgot Password?
+              </button>
+            </div>
           </div>
 
           <!-- SSL Footer -->
@@ -181,21 +188,44 @@
       </button>
 
       <!-- ══════════════════════════════════════════════
-           STEP 1: ENTER PHONE NUMBER ONLY
+           STEP 1: ENTER PHONE NUMBER (REGISTRATION & FORGOT PASSWORD)
            ══════════════════════════════════════════════ -->
       <div *ngIf="docRegStep === 'phone'" class="doc-step-wrapper animate-fade-in">
         <div class="doc-step-header">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Doctor Registration</h3>
+            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
+              {{ doctorModalMode === 'forgot_password' ? 'Reset Doctor Password' : 'Doctor Registration' }}
+            </h3>
             <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-              Step 1 of 4
+              {{ doctorModalMode === 'forgot_password' ? 'Password Reset' : 'Step 1 of 4' }}
             </span>
           </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">Enter your 10-digit mobile phone number to get started</p>
+          <p class="text-white-50 m-0" style="font-size: 13px;">
+            {{ doctorModalMode === 'forgot_password' ? 'Enter your registered 10-digit mobile phone number to reset password via OTP' : 'Enter your 10-digit mobile phone number to get started' }}
+          </p>
         </div>
 
         <div class="doc-step-body">
           <div class="doc-step-inner">
+            <!-- Mode Toggle Tabs: Register vs Forgot Password -->
+            <div class="d-flex align-items-center justify-content-center mb-3 p-1 rounded-3"
+              style="background: #F1F5F9; border: 1px solid #E2E8F0;">
+              <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
+                [style.background]="doctorModalMode === 'register' ? '#FFFFFF' : 'transparent'"
+                [style.color]="doctorModalMode === 'register' ? '#0F172A' : '#64748B'"
+                [style.box-shadow]="doctorModalMode === 'register' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
+                (click)="switchToDoctorRegister()">
+                Doctor Registration
+              </button>
+              <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
+                [style.background]="doctorModalMode === 'forgot_password' ? '#FFFFFF' : 'transparent'"
+                [style.color]="doctorModalMode === 'forgot_password' ? '#0F172A' : '#64748B'"
+                [style.box-shadow]="doctorModalMode === 'forgot_password' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
+                (click)="switchToDoctorForgotPassword()">
+                Forgot Password
+              </button>
+            </div>
+
             <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
               {{ docRegError }}
             </div>
@@ -204,7 +234,9 @@
             </div>
 
             <div class="field-group mb-3">
-              <label class="form-label-custom" for="docPhoneInput">Mobile Phone Number</label>
+              <label class="form-label-custom" for="docPhoneInput">
+                {{ doctorModalMode === 'forgot_password' ? 'Registered Mobile Number' : 'Mobile Phone Number' }}
+              </label>
               <div class="d-flex align-items-center" style="gap: 8px;">
                 <div class="d-flex align-items-center justify-content-center fw-semibold text-secondary"
                   style="height: 44px; width: 56px; background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 14px; flex-shrink: 0; user-select: none;">
@@ -216,23 +248,45 @@
                   required>
               </div>
               <div class="mt-2" style="font-size: 12px; color: #64748B;">
-                A 6-digit OTP code will be sent to this phone number for verification.
+                {{ doctorModalMode === 'forgot_password'
+                    ? 'A 6-digit OTP code will be sent to your registered phone number to reset your password.'
+                    : 'A 6-digit OTP code will be sent to this phone number for verification.' }}
               </div>
             </div>
 
             <div class="btn-login-custom-wrap mt-3">
               <button type="button" class="btn doc-modal-submit-btn" (click)="sendDoctorPhoneOtp()" [disabled]="docRegLoading">
                 <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Sending OTP...' : 'Send OTP' }}</span>
+                <span>{{ docRegLoading ? 'Sending OTP...' : (doctorModalMode === 'forgot_password' ? 'Send Reset OTP' : 'Send OTP') }}</span>
               </button>
             </div>
 
             <div class="text-center mt-3 pt-3" style="border-top: 1px solid #E2E8F0;">
-              <span style="font-size: 13.5px; color: #64748B;">Already registered? </span>
-              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-                (click)="closeDoctorRegisterModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
-                Back to Sign In
-              </button>
+              <div class="d-flex align-items-center justify-content-center gap-2 mb-2" style="font-size: 13.5px;">
+                <span style="color: #64748B;">
+                  {{ doctorModalMode === 'forgot_password' ? 'Remember your password?' : 'Already registered?' }}
+                </span>
+                <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
+                  (click)="closeDoctorRegisterModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
+                  Back to Sign In
+                </button>
+              </div>
+              <div class="d-flex align-items-center justify-content-center gap-1.5" style="font-size: 13px;">
+                <ng-container *ngIf="doctorModalMode === 'register'">
+                  <span style="color: #64748B;">Forgot doctor password?</span>
+                  <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
+                    (click)="switchToDoctorForgotPassword()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
+                    Reset via OTP
+                  </button>
+                </ng-container>
+                <ng-container *ngIf="doctorModalMode === 'forgot_password'">
+                  <span style="color: #64748B;">Need a new account?</span>
+                  <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
+                    (click)="switchToDoctorRegister()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
+                    Register as Doctor
+                  </button>
+                </ng-container>
+              </div>
             </div>
           </div>
         </div>
@@ -244,9 +298,11 @@
       <div *ngIf="docRegStep === 'otp'" class="doc-step-wrapper animate-fade-in">
         <div class="doc-step-header">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Verify Phone Number</h3>
+            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
+              {{ doctorModalMode === 'forgot_password' ? 'Verify Reset Code' : 'Verify Phone Number' }}
+            </h3>
             <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-              Step 2 of 4
+              {{ doctorModalMode === 'forgot_password' ? 'Step 2 of 3' : 'Step 2 of 4' }}
             </span>
           </div>
           <p class="text-white-50 m-0" style="font-size: 13px;">
@@ -297,7 +353,7 @@
               <button type="button" class="btn doc-modal-submit-btn" (click)="verifyDoctorOtp()"
                 [disabled]="docRegLoading || !isDocOtpComplete()">
                 <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Verifying...' : 'Verify OTP' }}</span>
+                <span>{{ docRegLoading ? 'Verifying...' : (doctorModalMode === 'forgot_password' ? 'Verify OTP & Continue' : 'Verify OTP') }}</span>
               </button>
             </div>
 
@@ -324,12 +380,18 @@
       <div *ngIf="docRegStep === 'password'" class="doc-step-wrapper animate-fade-in">
         <div class="doc-step-header">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Set Password</h3>
+            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
+              {{ doctorModalMode === 'forgot_password' ? 'Reset Password' : 'Set Password' }}
+            </h3>
             <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-              Step 3 of 4
+              {{ doctorModalMode === 'forgot_password' ? 'Step 3 of 3' : 'Step 3 of 4' }}
             </span>
           </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">Create a secure password for +91 {{ doctorPhone }}</p>
+          <p class="text-white-50 m-0" style="font-size: 13px;">
+            {{ doctorModalMode === 'forgot_password'
+                ? 'Create a new secure password for +91 ' + doctorPhone
+                : 'Create a secure password for +91 ' + doctorPhone }}
+          </p>
         </div>
 
         <div class="doc-step-body">
@@ -391,16 +453,22 @@
             </div>
 
             <div class="p-2.5 rounded-3 mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12px; color: #64748B;">
-              <span class="fw-semibold text-dark">Next step:</span> You will be directed to the login screen to sign in and set your Doctor Profile.
+              <span class="fw-semibold text-dark">Next step:</span>
+              {{ doctorModalMode === 'forgot_password'
+                  ? 'Your password will be updated and you will be directed to Sign In with your new credentials.'
+                  : 'You will be directed to the login screen to sign in and set your Doctor Profile.' }}
             </div>
 
             <div class="btn-login-custom-wrap mt-2">
               <button type="button" class="btn doc-modal-submit-btn" (click)="completeDoctorRegistration()"
                 [disabled]="docRegLoading">
                 <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Saving...' : 'Set Password & Go to Login' }}</span>
+                <span>{{ docRegLoading ? 'Saving...' : (doctorModalMode === 'forgot_password' ? 'Reset Password & Sign In' : 'Set Password & Go to Login') }}</span>
               </button>
             </div>
+          </div>
+        </div>
+      </div>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, ChangeDetectorRef, NgZone, HostListener } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CommonService } from '../../../services/common.service';
 import { WebapiService } from '../../../services/webapi.service';
@@ -1129,8 +1129,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   successMessage = '';
   isDoctorPasswordError = false;
 
-  // Doctor Registration Flow State: Phone -> OTP -> Password -> Profile -> Submitted
+  // Doctor Registration & Forgot Password Flow State: Phone -> OTP -> Password -> Profile -> Submitted
   isDoctorRegisterModalOpen = false;
+  doctorModalMode: 'register' | 'forgot_password' = 'register';
   docRegStep: 'phone' | 'otp' | 'password' | 'profile' | 'submitted' | 'create_profile' | 'success' = 'phone';
   pendingDoctorApprovalAction: 'create_profile' | 'check_status' | 'edit_profile' | 'complete_profile_in_modal' | null = null;
   docRegLoading = false;
@@ -1349,6 +1350,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private webApiService: WebapiService,
     public CF: CommonService,
@@ -1363,6 +1365,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       loginid: ['', [Validators.required, Validators.pattern(loginOrPhonePattern)]],
       password: ['', [Validators.required]]
     });
+
+    // Handle query params for doctor actions
+    try {
+      const qAction = this.route.snapshot.queryParams['action'];
+      const qPhone = this.route.snapshot.queryParams['phone'];
+      if (qAction === 'doctor-forgot-password' || qAction === 'forgot-password') {
+        setTimeout(() => this.openDoctorForgotPasswordModal(qPhone), 50);
+      } else if (qAction === 'doctor-register') {
+        setTimeout(() => this.openDoctorRegisterModal(qPhone), 50);
+      }
+    } catch (e) {
+      // ignore
+    }
 
     // Auto-redirect to dashboard if session already active
     try {
@@ -1749,23 +1764,28 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         phone = parsed.mobileNumber;
       }
     }
-    this.openDoctorRegisterModal(phone);
+    this.openDoctorForgotPasswordModal(phone);
   }
 
   onForgotPasswordClick(event: Event): void {
+    if (event) event.preventDefault();
     const rawLoginId = String(this.Form.value.loginid || '').trim();
-    if (rawLoginId && !rawLoginId.includes('@')) {
-      if (event) event.preventDefault();
-      const parsedPhone = this.parseDoctorPhone(rawLoginId);
-      this.openDoctorRegisterModal(parsedPhone?.mobileNumber);
+    if (rawLoginId && rawLoginId.includes('@')) {
+      this.router.navigate(['/pages/forgot-password-boxed']);
       return;
     }
-    this.router.navigate(['/pages/forgot-password-boxed']);
+    const parsedPhone = this.parseDoctorPhone(rawLoginId);
+    this.openDoctorForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
   }
 
-  // Doctor Registration Modal Handlers (4-Step Flow)
-  openDoctorRegisterModal(initialPhone?: string): void {
+  openDoctorForgotPasswordModal(initialPhone?: string): void {
+    this.openDoctorRegisterModal(initialPhone, 'forgot_password');
+  }
+
+  // Doctor Registration & Password Reset Modal Handlers
+  openDoctorRegisterModal(initialPhone?: string, mode: 'register' | 'forgot_password' = 'register'): void {
     const phoneToPreserve = initialPhone || this.doctorPhone;
+    this.doctorModalMode = mode;
     this.isDoctorRegisterModalOpen = true;
     this.docRegStep = 'phone';
     this.docRegError = '';
@@ -1774,6 +1794,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     if (phoneToPreserve) {
       this.doctorPhone = phoneToPreserve;
     }
+    this.cdr.detectChanges();
+  }
+
+  switchToDoctorForgotPassword(): void {
+    this.doctorModalMode = 'forgot_password';
+    this.docRegError = '';
+    this.docRegSuccessMsg = '';
+    this.cdr.detectChanges();
+  }
+
+  switchToDoctorRegister(): void {
+    this.doctorModalMode = 'register';
+    this.docRegError = '';
+    this.docRegSuccessMsg = '';
     this.cdr.detectChanges();
   }
 
@@ -1869,17 +1903,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Calls the role-based userservice Send OTP API for Doctor registration/resend.
+   * Calls the role-based userservice Send OTP API for Doctor registration/resend/forgot-password.
    */
   private requestDoctorOtp(mobileNumber: string, resendOtp: boolean): void {
     this.docRegLoading = true;
     this.docRegError = '';
     this.docRegSuccessMsg = '';
 
+    const purpose = this.doctorModalMode === 'forgot_password' ? 'RESET_PASSWORD' : 'REGISTER_PASSWORD';
+
     const requestBody = {
       countryCode: this.doctorCountryCode || '91',
       mobileNumber,
-      purpose: 'REGISTER_PASSWORD',
+      purpose,
       role: this.doctorRole || 'DOCTOR',
       resendOtp
     };
@@ -1894,10 +1930,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           (res.responseCode === 200 || res.responseCode === undefined || res.responseCode === null);
 
         if (!isSuccess) {
-          this.docRegError =
-            res?.data?.message ||
-            res?.message ||
-            'Unable to send OTP. Please verify your mobile number and role access.';
+          if (res?.errorCode === 3014 || res?.errorType === 'PASSWORD_ALREADY_SET') {
+            this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+          } else if (res?.errorCode === 4002 || res?.errorType === 'USER_NOT_FOUND') {
+            this.docRegError = 'Doctor account not found for this mobile number. Please register as a new doctor first.';
+          } else {
+            this.docRegError =
+              res?.data?.message ||
+              res?.message ||
+              'Unable to send OTP. Please verify your mobile number and role access.';
+          }
           this.cdr.detectChanges();
           return;
         }
@@ -1907,15 +1949,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const expires = Number(data.expiresInSeconds);
         this.docOtpExpiresInSeconds = (!isNaN(expires) && expires > 0) ? expires : 180;
         this.docExistUser = Boolean(data.existUser);
-        this.docNextStep = (data.nextStep || 'REGISTER').toString().toUpperCase();
+        this.docNextStep = (data.nextStep || (this.doctorModalMode === 'forgot_password' ? 'RESET_PASSWORD' : 'REGISTER')).toString().toUpperCase();
         const serverOtp = data.otpCode ?? data.otp ?? '';
         this.docGeneratedOtp = serverOtp ? String(serverOtp).trim() : '';
 
-        if (this.docExistUser && this.docNextStep === 'LOGIN' && !this.docGeneratedOtp) {
+        if (this.doctorModalMode === 'register' && this.docExistUser && this.docNextStep === 'LOGIN' && !this.docGeneratedOtp) {
           this.docRegError =
-            data.message ||
-            res.message ||
-            'This mobile number is already registered for this role. Please sign in.';
+            'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
           this.cdr.detectChanges();
           return;
         }
@@ -1923,14 +1963,28 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.docRegStep = 'otp';
         this.startResendTimer(this.docOtpExpiresInSeconds);
         this.clearDocOtpInputs();
-        const msgText = data.message || res.message || 'OTP sent successfully.';
-        this.docRegSuccessMsg = `${msgText} (+${this.doctorCountryCode} ${this.docMaskedMobile})`;
+        if (this.doctorModalMode === 'forgot_password') {
+          this.docRegSuccessMsg = `Password reset verification OTP sent successfully (+${this.doctorCountryCode} ${this.docMaskedMobile})`;
+        } else {
+          const msgText = data.message || res.message || 'OTP sent successfully.';
+          this.docRegSuccessMsg = `${msgText} (+${this.doctorCountryCode} ${this.docMaskedMobile})`;
+        }
         this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Send OTP API error:', err);
-        this.docRegError = this.getDoctorAuthErrorMessage(err, 'Failed to send OTP. Please try again.', 'DOCTOR registration');
+        if (err?.error?.errorCode === 3014 || err?.error?.errorType === 'PASSWORD_ALREADY_SET') {
+          this.docRegError = 'This mobile number is already registered. If you forgot your password, please switch to Forgot Password above to reset via OTP.';
+        } else if (err?.error?.errorCode === 4002 || err?.error?.errorType === 'USER_NOT_FOUND') {
+          this.docRegError = 'Doctor account not found for this mobile number. Please register as a new doctor first.';
+        } else {
+          this.docRegError = this.getDoctorAuthErrorMessage(
+            err,
+            'Failed to send OTP. Please try again.',
+            this.doctorModalMode === 'forgot_password' ? 'Doctor password reset' : 'DOCTOR registration'
+          );
+        }
         this.cdr.detectChanges();
       }
     });
@@ -2104,11 +2158,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docRegError = '';
     this.docRegSuccessMsg = '';
 
+    const purpose = this.doctorModalMode === 'forgot_password' ? 'RESET_PASSWORD' : 'REGISTER_PASSWORD';
+
     const payload = {
       countryCode: this.doctorCountryCode || '91',
       mobileNumber: rawPhone,
       otpCode: entered,
-      purpose: 'REGISTER_PASSWORD',
+      purpose,
       role: this.doctorRole || 'DOCTOR'
     };
 
@@ -2137,17 +2193,25 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.docIsMpinSet = Boolean(data.isMpinSet);
         this.docIsMobileVerified = data.isMobileVerified !== undefined ? Boolean(data.isMobileVerified) : true;
         this.docOtpVerified = data.otpVerified !== undefined ? Boolean(data.otpVerified) : true;
-        this.docNextStep = (data.nextStep || 'REGISTER_PASSWORD').toString().toUpperCase();
+        this.docNextStep = (data.nextStep || (this.doctorModalMode === 'forgot_password' ? 'RESET_PASSWORD' : 'REGISTER_PASSWORD')).toString().toUpperCase();
 
         this.clearDoctorTimers();
         this.docRegStep = 'password';
-        this.docRegSuccessMsg = data?.message || res?.message || 'OTP verified successfully.';
+        if (this.doctorModalMode === 'forgot_password') {
+          this.docRegSuccessMsg = 'Verification successful. Please enter your new password below.';
+        } else {
+          this.docRegSuccessMsg = data?.message || res?.message || 'OTP verified successfully.';
+        }
         this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Verify OTP API error:', err);
-        this.docRegError = this.getDoctorAuthErrorMessage(err, 'Invalid OTP code. Please verify and try again.', 'DOCTOR verification');
+        this.docRegError = this.getDoctorAuthErrorMessage(
+          err,
+          'Invalid OTP code. Please verify and try again.',
+          this.doctorModalMode === 'forgot_password' ? 'doctor password reset verification' : 'DOCTOR verification'
+        );
         this.cdr.detectChanges();
       }
     });
@@ -2214,20 +2278,29 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         }
 
         this.docRegLoading = false;
+        const isReset = this.doctorModalMode === 'forgot_password';
         // Flow: Set Password -> Direct to Login Screen
         this.closeDoctorRegisterModal();
         this.Form.patchValue({
           loginid: rawPhone,
           password: ''
         });
-        this.successMessage = 'Password set successfully! Please sign in with your phone number and password.';
+        if (isReset) {
+          this.successMessage = 'Doctor password reset successfully! Please sign in with your new password.';
+        } else {
+          this.successMessage = 'Password set successfully! Please sign in with your phone number and password.';
+        }
         this.errorMessage = '';
         this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Register Password API error:', err);
-        this.docRegError = this.getDoctorAuthErrorMessage(err, 'Failed to register password. Please try again.', 'DOCTOR registration');
+        this.docRegError = this.getDoctorAuthErrorMessage(
+          err,
+          'Failed to save password. Please try again.',
+          this.doctorModalMode === 'forgot_password' ? 'doctor password reset' : 'DOCTOR registration'
+        );
         this.cdr.detectChanges();
       }
     });
