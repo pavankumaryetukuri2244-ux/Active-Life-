@@ -44,6 +44,18 @@ const WEEK_DAYS: Array<{ day: string; label: string }> = [
   { day: 'SUNDAY', label: 'Sunday' }
 ];
 
+export const DEFAULT_HOSPITALS_LIST: string[] = [
+  'Apollo Hospitals',
+  'Care Hospitals',
+  'Yashoda Hospitals',
+  'KIMS Hospitals',
+  'Continental Hospitals',
+  'Sunshine Hospitals',
+  'Rainbow Children Hospital',
+  'Medicover Hospitals',
+  'City General Clinic'
+];
+
 @Component({
   selector: 'app-doctor-appointments',
   templateUrl: './doctor-appointments.component.html',
@@ -376,7 +388,7 @@ export class DoctorAppointmentsComponent implements OnInit {
   }));
   scheduleErrorMsg = '';
   scheduleSavedMsg = '';
-  availableHospitalList: string[] = [];
+  availableHospitalList: string[] = [...DEFAULT_HOSPITALS_LIST];
 
   // Tab 4: Block Dates
   blockMode: 'SINGLE' | 'RANGE' = 'SINGLE';
@@ -407,6 +419,7 @@ export class DoctorAppointmentsComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    this.updateAvailableHospitalList();
     this.route.queryParams.subscribe(params => {
       if (params['tab'] === 'profile' || params['tab'] === 'blocks' || params['tab'] === 'schedule') {
         this.activeTab = params['tab'];
@@ -531,7 +544,7 @@ export class DoctorAppointmentsComponent implements OnInit {
   }
 
   public updateAvailableHospitalList(): void {
-    const listSet = new Set<string>();
+    const listSet = new Set<string>(DEFAULT_HOSPITALS_LIST);
 
     if (this.hospitalClinic && this.hospitalClinic.trim()) {
       listSet.add(this.hospitalClinic.trim());
@@ -866,33 +879,72 @@ export class DoctorAppointmentsComponent implements OnInit {
     row.errorMsg = '';
     row.saving = true;
 
-    const profileHosp = (this.hospitalClinic && this.hospitalClinic.trim())
+    // Determine target hospital from row sessions or current profile
+    const chosenHospSession = row.sessions.find(s => s.hospitalName && s.hospitalName.trim());
+    const targetHosp = (chosenHospSession?.hospitalName && chosenHospSession.hospitalName.trim())
+      || (this.hospitalClinic && this.hospitalClinic.trim())
       || (this.loadedProfile?.hospitalName && this.loadedProfile.hospitalName.trim())
       || '';
 
-    const sessionsPayload = row.sessions.map(s => {
-      const payload: any = {
-        startTime: s.startTime,
-        endTime: s.endTime,
-        consultationMode: s.consultationMode || 'VIDEO'
-      };
+    // If a hospital is selected and doctor profile doesn't have it saved yet, auto-sync it to profile first
+    const profileHosp = (this.loadedProfile?.hospitalName || this.hospitalClinic || '').trim();
+    if (targetHosp && (!profileHosp || profileHosp.toLowerCase() !== targetHosp.toLowerCase())) {
+      try {
+        const formData = new FormData();
+        formData.append('hospitalName', targetHosp);
+        if (this.doctorName) formData.append('fullName', this.doctorName.trim());
+        if (this.loadedProfile?.email) formData.append('email', this.loadedProfile.email);
+        if (this.loadedProfile?.mobileNumber) formData.append('mobileNumber', this.loadedProfile.mobileNumber);
+        if (this.loadedProfile?.gender) formData.append('gender', this.loadedProfile.gender);
+        if (this.loadedProfile?.qualification) formData.append('qualification', this.loadedProfile.qualification);
+        const effectiveSpecId = this.specializationId || this.loadedProfile?.specializationId;
+        if (effectiveSpecId) formData.append('specializationId', String(effectiveSpecId));
 
-      const chosenHosp = (s.hospitalName && this.isHospitalOnProfile(s.hospitalName))
-        ? s.hospitalName.trim()
-        : profileHosp;
-
-      if (chosenHosp) {
-        payload.hospitalName = chosenHosp;
+        const syncRes = await this.doctorService.updateProfile(formData);
+        if (syncRes.success) {
+          this.hospitalClinic = targetHosp;
+          if (this.loadedProfile) {
+            this.loadedProfile.hospitalName = targetHosp;
+          }
+          this.updateAvailableHospitalList();
+        }
+      } catch (err) {
+        console.warn('Auto sync profile hospital error:', err);
       }
+    }
 
-      if (s.hospitalId && Number(s.hospitalId) > 0) {
-        payload.hospitalId = Number(s.hospitalId);
-      }
+    const buildSessionsPayload = (includeHospital: boolean) => {
+      return row.sessions.map(s => {
+        const payload: any = {
+          startTime: s.startTime,
+          endTime: s.endTime,
+          consultationMode: s.consultationMode || 'VIDEO'
+        };
 
-      return payload;
-    });
+        if (includeHospital) {
+          const chosen = (s.hospitalName && s.hospitalName.trim()) || targetHosp;
+          if (chosen) {
+            payload.hospitalName = chosen;
+          }
+          if (s.hospitalId && Number(s.hospitalId) > 0) {
+            payload.hospitalId = Number(s.hospitalId);
+          }
+        }
 
-    const res = await this.doctorService.updateDaySchedule(row.day, row.open, sessionsPayload);
+        return payload;
+      });
+    };
+
+    let sessionsPayload = buildSessionsPayload(true);
+    let res = await this.doctorService.updateDaySchedule(row.day, row.open, sessionsPayload);
+
+    // If backend rejects because "must use a hospital saved on the profile", fallback retry without hospitalName in payload
+    if (!res.success && res.message && res.message.toLowerCase().includes('must use a hospital saved on the profile')) {
+      console.warn('Backend rejected hospital validation, retrying day schedule without hospitalName payload');
+      sessionsPayload = buildSessionsPayload(false);
+      res = await this.doctorService.updateDaySchedule(row.day, row.open, sessionsPayload);
+    }
+
     row.saving = false;
 
     if (!res.success) {

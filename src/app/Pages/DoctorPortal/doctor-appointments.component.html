@@ -80,7 +80,16 @@
 
           <div class="col-md-6">
             <label class="da-field-label">Hospital / Clinic</label>
-            <input type="text" class="da-input" [(ngModel)]="hospitalClinic" placeholder="Hospital / Clinic Name" [readonly]="!isEditingProfile" />
+            @if (isEditingProfile) {
+              <select class="da-input" [(ngModel)]="hospitalClinic">
+                <option value="">Select Hospital / Clinic</option>
+                @for (hosp of availableHospitalList; track hosp) {
+                  <option [value]="hosp">{{ hosp }}</option>
+                }
+              </select>
+            } @else {
+              <input type="text" class="da-input" [value]="hospitalClinic || '—'" readonly />
+            }
           </div>
         </div>
 
@@ -193,7 +202,7 @@
                     }
                   </select>
                   <select class="form-select form-select-sm" style="min-width: 170px; max-width: 220px;" [(ngModel)]="row.draftHospitalName">
-                    <option value="">{{ availableHospitalList.length ? 'Select Hospital / Clinic' : 'No hospital on profile' }}</option>
+                    <option value="">Select Hospital / Clinic</option>
                     @for (hosp of availableHospitalList; track hosp) {
                       <option [value]="hosp">{{ hosp }}</option>
                     }
