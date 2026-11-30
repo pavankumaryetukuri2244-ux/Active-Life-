@@ -349,7 +349,10 @@ export class DoctorAppointmentsComponent implements OnInit {
   doctorId = '';
   doctorName = '';
   specialization = '';
+  specializationId: number | string = '';
   hospitalClinic = '';
+  isEditingProfile = false;
+  private profileBackup: { doctorName: string; specialization: string; specializationId: number | string; hospitalClinic: string } | null = null;
   profileSaving = false;
   profileSavedMsg = '';
   profileErrorMsg = '';
@@ -440,6 +443,15 @@ export class DoctorAppointmentsComponent implements OnInit {
       const rawSpec = profileRes.data.specialization as any;
       const specObjName = (rawSpec && typeof rawSpec === 'object') ? (rawSpec.categoryName || rawSpec.name || '') : '';
       this.specialization = profileRes.data.specializationName || specObjName || (typeof rawSpec === 'string' ? rawSpec : '') || '';
+      const rawSpecId = profileRes.data.specializationId ?? (rawSpec && typeof rawSpec === 'object' ? rawSpec.id : null);
+      if (rawSpecId != null) {
+        this.specializationId = Number(rawSpecId);
+      } else if (this.specialization && this.masterData?.specializations?.length) {
+        const matched = this.masterData.specializations.find(
+          s => s.categoryName.toLowerCase() === this.specialization.toLowerCase()
+        );
+        this.specializationId = matched ? matched.id : '';
+      }
       this.hospitalClinic = profileRes.data.hospitalName || '';
     } else if (profileRes.message) {
       this.profileErrorMsg = profileRes.message;
@@ -527,6 +539,29 @@ export class DoctorAppointmentsComponent implements OnInit {
     });
   }
 
+  startEditingProfile(): void {
+    this.profileSavedMsg = '';
+    this.profileErrorMsg = '';
+    this.profileBackup = {
+      doctorName: this.doctorName,
+      specialization: this.specialization,
+      specializationId: this.specializationId,
+      hospitalClinic: this.hospitalClinic
+    };
+    this.isEditingProfile = true;
+  }
+
+  cancelEditingProfile(): void {
+    if (this.profileBackup) {
+      this.doctorName = this.profileBackup.doctorName;
+      this.specialization = this.profileBackup.specialization;
+      this.specializationId = this.profileBackup.specializationId;
+      this.hospitalClinic = this.profileBackup.hospitalClinic;
+    }
+    this.profileErrorMsg = '';
+    this.isEditingProfile = false;
+  }
+
   async saveProfile(): Promise<void> {
     this.profileSavedMsg = '';
     this.profileErrorMsg = '';
@@ -539,8 +574,9 @@ export class DoctorAppointmentsComponent implements OnInit {
     if (this.loadedProfile?.mobileNumber) formData.append('mobileNumber', this.loadedProfile.mobileNumber);
     if (this.loadedProfile?.gender) formData.append('gender', this.loadedProfile.gender);
     if (this.loadedProfile?.qualification) formData.append('qualification', this.loadedProfile.qualification);
-    if (this.loadedProfile?.specializationId != null) {
-      formData.append('specializationId', String(this.loadedProfile.specializationId));
+    const effectiveSpecId = this.specializationId || this.loadedProfile?.specializationId;
+    if (effectiveSpecId != null && effectiveSpecId !== '') {
+      formData.append('specializationId', String(effectiveSpecId));
     }
     if (this.loadedProfile?.registrationNumber) {
       formData.append('registrationNumber', this.loadedProfile.registrationNumber);
@@ -561,6 +597,13 @@ export class DoctorAppointmentsComponent implements OnInit {
       this.profileErrorMsg = res.message || 'Failed to update profile.';
       return;
     }
+    if (effectiveSpecId && this.masterData?.specializations?.length) {
+      const matched = this.masterData.specializations.find(s => String(s.id) === String(effectiveSpecId));
+      if (matched) {
+        this.specialization = matched.categoryName;
+      }
+    }
+    this.isEditingProfile = false;
     this.profileSavedMsg = res.message || 'Doctor profile updated successfully.';
   }
 

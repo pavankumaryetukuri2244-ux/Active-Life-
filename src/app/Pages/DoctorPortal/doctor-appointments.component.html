@@ -44,6 +44,13 @@
       <div class="da-card" style="max-width: 760px;">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <h2 style="font-size: 16.5px; font-weight: 700; color: #0F172A; margin: 0;">Doctor Profile</h2>
+          @if (!isEditingProfile) {
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold d-inline-flex align-items-center gap-1"
+              style="border-radius: 10px; padding: 6px 14px;" (click)="startEditingProfile()">
+              <i class="pe-7s-pen" style="font-size: 15px;"></i>
+              <span>Edit</span>
+            </button>
+          }
         </div>
 
         <div class="row g-3">
@@ -54,25 +61,41 @@
 
           <div class="col-md-6">
             <label class="da-field-label">Doctor Name</label>
-            <input type="text" class="da-input" [(ngModel)]="doctorName" placeholder="Doctor Name" />
+            <input type="text" class="da-input" [(ngModel)]="doctorName" placeholder="Doctor Name" [readonly]="!isEditingProfile" />
           </div>
 
           <div class="col-md-6">
             <label class="da-field-label">Specialization</label>
-            <input type="text" class="da-input" [value]="specialization || '—'" readonly />
+            @if (isEditingProfile && (masterData?.specializations?.length || 0) > 0) {
+              <select class="da-input" [(ngModel)]="specializationId">
+                <option [ngValue]="''">Select Specialization</option>
+                @for (spec of masterData?.specializations || []; track spec.id) {
+                  <option [ngValue]="spec.id">{{ spec.categoryName }}</option>
+                }
+              </select>
+            } @else {
+              <input type="text" class="da-input" [value]="specialization || '—'" readonly />
+            }
           </div>
 
           <div class="col-md-6">
             <label class="da-field-label">Hospital / Clinic</label>
-            <input type="text" class="da-input" [(ngModel)]="hospitalClinic" placeholder="Hospital / Clinic Name" />
+            <input type="text" class="da-input" [(ngModel)]="hospitalClinic" placeholder="Hospital / Clinic Name" [readonly]="!isEditingProfile" />
           </div>
         </div>
 
-        <div class="mt-4">
-          <button type="button" class="da-cyan-btn" (click)="saveProfile()" [disabled]="profileSaving">
-            {{ profileSaving ? 'Saving Profile...' : 'Save Profile' }}
-          </button>
-        </div>
+        @if (isEditingProfile) {
+          <div class="d-flex align-items-center gap-2 mt-4">
+            <button type="button" class="da-cyan-btn" style="flex: 1;" (click)="saveProfile()" [disabled]="profileSaving">
+              {{ profileSaving ? 'Saving Profile...' : 'Save Profile' }}
+            </button>
+            <button type="button" class="btn btn-light fw-semibold"
+              style="border-radius: 14px; padding: 13px 22px; border: 1px solid #E2E8F0;"
+              (click)="cancelEditingProfile()" [disabled]="profileSaving">
+              Cancel
+            </button>
+          </div>
+        }
       </div>
     }
 
