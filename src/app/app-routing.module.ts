@@ -70,7 +70,7 @@ const routes: Routes = [
       { path: 'doctor/consult', component: DoctorConsultComponent, data: { extraParameter: 'doctorConsultMenu' } },
       { path: 'doctor/patients', component: DoctorPatientsComponent, data: { extraParameter: 'doctorPatientsMenu' } },
       { path: 'doctor', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
-      { path: 'doctor/profile', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
+      { path: 'doctor/profile', component: DoctorProfileComponent, data: { extraParameter: 'doctorAppointmentsMenu' } },
       { path: 'doctor/profile-status', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
       { path: 'doctor-portal', redirectTo: '/doctor/dashboard', pathMatch: 'full' }
     ]

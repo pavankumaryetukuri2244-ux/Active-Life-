@@ -609,15 +609,7 @@ export class DoctorAppointmentsComponent implements OnInit {
   }
 
   startEditingProfile(): void {
-    this.profileSavedMsg = '';
-    this.profileErrorMsg = '';
-    this.profileBackup = {
-      doctorName: this.doctorName,
-      specialization: this.specialization,
-      specializationId: this.specializationId,
-      hospitalClinic: this.hospitalClinic
-    };
-    this.isEditingProfile = true;
+    this.router.navigate(['/doctor/profile'], { queryParams: { mode: 'edit' } });
   }
 
   cancelEditingProfile(): void {

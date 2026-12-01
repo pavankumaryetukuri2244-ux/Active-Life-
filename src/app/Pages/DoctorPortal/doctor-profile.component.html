@@ -6,10 +6,17 @@
           Doctor Profile
         </h1>
         <p style="font-size: 14px; opacity: 0.92; margin: 0;">
-          Complete all sections to submit for approval
+          {{ isApprovedDoctor ? 'Update your personal, professional, and hospital profile details' : 'Complete all sections to submit for approval' }}
         </p>
       </div>
 
+      @if (isEditMode || isApprovedDoctor) {
+        <button type="button" class="btn btn-sm fw-semibold d-inline-flex align-items-center gap-1"
+          style="background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); color: #FFFFFF; border-radius: 10px; padding: 8px 14px;"
+          (click)="goBackToAppointments()">
+          <span>&larr; Back to Appointments</span>
+        </button>
+      }
     </div>
 
     <!-- Figma Header Doctor Card Preview with Upload -->
@@ -261,17 +268,31 @@
         <div class="row g-3 mb-3">
           <div class="col-md-6">
             <label class="dpr-label">Hospital / Clinic Name *</label>
-            <input type="text" class="dpr-input" formControlName="hospitalName" placeholder="Clinic or hospital name" />
+            <input type="text" class="dpr-input" formControlName="hospitalName" list="doctorHospitalSuggestions" placeholder="Select or enter clinic / hospital name" />
+            <datalist id="doctorHospitalSuggestions">
+              @for (hosp of defaultHospitalsList; track hosp) {
+                <option [value]="hosp"></option>
+              }
+            </datalist>
+            @if (profileForm.get('hospitalName')?.touched && profileForm.get('hospitalName')?.invalid) {
+              <div class="text-danger mt-1" style="font-size: 12px;">Hospital or clinic name is required.</div>
+            }
           </div>
 
           <div class="col-md-6">
             <label class="dpr-label">PIN Code *</label>
             <input type="text" class="dpr-input" formControlName="pinCode" maxlength="6" placeholder="6-digit PIN code" />
+            @if (profileForm.get('pinCode')?.touched && profileForm.get('pinCode')?.invalid) {
+              <div class="text-danger mt-1" style="font-size: 12px;">Valid 6-digit PIN code is required.</div>
+            }
           </div>
 
           <div class="col-12">
             <label class="dpr-label">Clinic Address *</label>
             <input type="text" class="dpr-input" formControlName="address" placeholder="Full clinic address" />
+            @if (profileForm.get('address')?.touched && profileForm.get('address')?.invalid) {
+              <div class="text-danger mt-1" style="font-size: 12px;">Clinic address is required.</div>
+            }
           </div>
         </div>
 
@@ -381,12 +402,19 @@
       </div>
 
       <div class="d-flex justify-content-center gap-3 mb-4">
+        @if (isEditMode || isApprovedDoctor) {
+          <button type="button" class="btn btn-light fw-semibold px-4"
+            style="border-radius: 14px; border: 1px solid #E2E8F0; padding: 14px 24px;"
+            (click)="goBackToAppointments()" [disabled]="isSubmitting">
+            Cancel
+          </button>
+        }
         <button type="submit" class="dpr-submit-btn w-100" style="max-width: 480px; padding: 14px 28px; font-size: 16px;" [disabled]="isSubmitting">
           @if (isSubmitting) {
             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-            <span>Submitting Profile...</span>
+            <span>{{ isApprovedDoctor ? 'Saving Changes...' : 'Submitting Profile...' }}</span>
           } @else {
-            <span>Submit Profile</span>
+            <span>{{ isApprovedDoctor ? 'Save Changes' : (isEditMode ? 'Update Profile' : 'Submit Profile') }}</span>
           }
         </button>
       </div>

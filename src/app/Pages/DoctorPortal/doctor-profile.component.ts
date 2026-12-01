@@ -258,9 +258,22 @@ export class DoctorProfileComponent implements OnInit {
 
   todayDate = new Date().toISOString().split('T')[0];
   isEditMode = false;
+  isApprovedDoctor = false;
   isLoading = true;
   isSubmitting = false;
   isSubmittedModalOpen = false;
+
+  defaultHospitalsList: string[] = [
+    'Apollo Hospitals',
+    'Care Hospitals',
+    'Yashoda Hospitals',
+    'KIMS Hospitals',
+    'Continental Hospitals',
+    'Sunshine Hospitals',
+    'Rainbow Children Hospital',
+    'Medicover Hospitals',
+    'City General Clinic'
+  ];
 
   errorMessage = '';
   successMessage = '';
@@ -402,30 +415,63 @@ export class DoctorProfileComponent implements OnInit {
       }
     }
 
+    const portalState = this.getStoredPortalState();
+    const storedStatus = (portalState?.registrationStatus || '').toUpperCase();
+
     if (profileRes.success && profileRes.data) {
       this.existingProfile = profileRes.data;
       const regStatus = (profileRes.data.registrationStatus || '').toUpperCase();
-      this.isEditMode = forceEdit || (Boolean(regStatus) && regStatus !== 'NOT_REGISTERED');
+      this.isApprovedDoctor =
+        regStatus === 'APPROVED' ||
+        Boolean(profileRes.data.isProfileVerified) ||
+        storedStatus === 'APPROVED' ||
+        Boolean(portalState?.isProfileVerified);
+      this.isEditMode = forceEdit || this.isApprovedDoctor || (Boolean(regStatus) && regStatus !== 'NOT_REGISTERED');
       this.patchFormFromProfile(profileRes.data);
     } else {
-      const portalState = this.getStoredPortalState();
-      const storedStatus = (portalState?.registrationStatus || '').toUpperCase();
-      this.isEditMode = forceEdit || (storedStatus !== '' && storedStatus !== 'NOT_REGISTERED');
+      this.isApprovedDoctor = storedStatus === 'APPROVED' || Boolean(portalState?.isProfileVerified);
+      this.isEditMode = forceEdit || this.isApprovedDoctor || (storedStatus !== '' && storedStatus !== 'NOT_REGISTERED');
     }
 
     this.isLoading = false;
   }
 
+  private formatDateForInput(rawDate?: string | null): string {
+    if (!rawDate) return '';
+    const trimmed = String(rawDate).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) return trimmed.slice(0, 10);
+    if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) {
+      const [dd, mm, yyyy] = trimmed.split('-');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    return trimmed;
+  }
+
   private patchFormFromProfile(profile: DoctorProfileData): void {
+    const rawSpec = profile.specialization as any;
+    const specObjName = (rawSpec && typeof rawSpec === 'object') ? (rawSpec.categoryName || rawSpec.name || '') : '';
+    const specName = profile.specializationName || specObjName || (typeof rawSpec === 'string' ? rawSpec : '') || '';
+    let resolvedSpecId: any = profile.specializationId ?? (rawSpec && typeof rawSpec === 'object' ? rawSpec.id : null);
+    if ((resolvedSpecId == null || resolvedSpecId === '') && specName && this.masterData?.specializations?.length) {
+      const matched = this.masterData.specializations.find(
+        s => s.categoryName.toLowerCase() === specName.trim().toLowerCase()
+      );
+      if (matched) resolvedSpecId = matched.id;
+    }
+
+    const rawDept = (profile as any).department;
+    const resolvedDeptId: any = profile.departmentId ?? (rawDept && typeof rawDept === 'object' ? rawDept.id : '');
+
     this.profileForm.patchValue({
       fullName: profile.fullName || '',
-      mobileNumber: (profile.mobileNumber || localStorage.getItem('doctorMobile') || '').replace(/^\+?91/, ''),
+      mobileNumber: (profile.mobileNumber || localStorage.getItem('doctorMobile') || '').replace(/^\+?91\s*/, ''),
       gender: profile.gender || 'MALE',
       email: profile.email || '',
       qualification: profile.qualification || '',
-      specializationId: profile.specializationId || '',
-      departmentId: profile.departmentId || '',
-      professionalExperienceDate: profile.professionalExperienceDate || '',
+      specializationId: resolvedSpecId || '',
+      departmentId: resolvedDeptId || '',
+      professionalExperienceDate: this.formatDateForInput(profile.professionalExperienceDate),
       registrationNumber: profile.registrationNumber || '',
       registrationCouncil: profile.registrationCouncil || '',
       hospitalName: profile.hospitalName || '',
@@ -433,8 +479,13 @@ export class DoctorProfileComponent implements OnInit {
       pinCode: profile.pinCode || ''
     });
 
-    if (Array.isArray(profile.consultationModes)) {
-      this.selectedModes = [...profile.consultationModes];
+    if (Array.isArray(profile.consultationModes) && profile.consultationModes.length > 0) {
+      this.selectedModes = profile.consultationModes
+        .map((m: any) => typeof m === 'string' ? m : (m?.modeCode || m?.code || ''))
+        .filter((m: string) => Boolean(m));
+    }
+    if (!this.selectedModes.length) {
+      this.selectedModes = ['VIDEO'];
     }
     if (profile.profilePhotoUrl) {
       this.photoPreviewUrl = this.commonService.formatMediaUrl(profile.profilePhotoUrl);
@@ -601,7 +652,7 @@ export class DoctorProfileComponent implements OnInit {
       formData.append('documents', file, file.name);
     });
 
-    const result = this.isEditMode
+    const result = (this.isEditMode || this.isApprovedDoctor)
       ? await this.doctorService.updateProfile(formData)
       : await this.doctorService.registerDoctor(formData);
 
@@ -614,6 +665,37 @@ export class DoctorProfileComponent implements OnInit {
           this.fieldErrors[key] = String(result.errors?.[key] || '');
         });
       }
+      return;
+    }
+
+    if (this.isApprovedDoctor) {
+      const currentState = this.getStoredPortalState() || {};
+      localStorage.setItem('doctorPortalState', JSON.stringify({
+        ...currentState,
+        registrationStatus: 'APPROVED',
+        isProfileComplete: true,
+        isProfileVerified: true
+      }));
+
+      try {
+        const cleanMobile = (localStorage.getItem('doctorMobile') || String(raw.mobileNumber || '')).replace(/\D/g, '');
+        if (cleanMobile) {
+          const prevRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
+          const prevParsed = prevRaw ? JSON.parse(prevRaw) : {};
+          localStorage.setItem(`doctor_profile_${cleanMobile}`, JSON.stringify({
+            ...prevParsed,
+            fullName: String(raw.fullName || '').trim(),
+            hospitalName: String(raw.hospitalName || '').trim(),
+            address: String(raw.address || '').trim(),
+            pinCode: String(raw.pinCode || '').trim()
+          }));
+        }
+      } catch {
+        // ignore storage error
+      }
+
+      this.successMessage = result.message || 'Doctor profile updated successfully.';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -669,6 +751,12 @@ export class DoctorProfileComponent implements OnInit {
 
     this.successMessage = 'Doctor profile submitted for Administrator approval.';
     this.isSubmittedModalOpen = true;
+  }
+
+  goBackToAppointments(): void {
+    this.router.navigate(['/doctor/appointments'], {
+      queryParams: { tab: 'profile' }
+    });
   }
 
   returnToLogin(): void {
