@@ -88,7 +88,7 @@
                 }
               </select>
             } @else {
-              <input type="text" class="da-input" [value]="hospitalClinic || '—'" readonly />
+              <input type="text" class="da-input" [value]="hospitalClinic || (availableHospitalList.length ? availableHospitalList.join(', ') : '—')" readonly />
             }
           </div>
         </div>
@@ -205,12 +205,42 @@
                       <option value="OFFLINE">In-person</option>
                     }
                   </select>
-                  <select class="form-select form-select-sm" style="min-width: 170px; max-width: 220px;" [(ngModel)]="row.draftHospitalName">
-                    <option value="">Select Hospital / Clinic</option>
-                    @for (hosp of availableHospitalList; track hosp) {
-                      <option [value]="hosp">{{ hosp }}</option>
+                  <div class="da-hosp-multiselect" (click)="$event.stopPropagation()">
+                    <div class="da-hosp-trigger" (click)="toggleSessionHospitalDropdown(row, $event)">
+                      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                        [style.color]="row.draftHospitalNames?.length ? '#212529' : '#64748B'">
+                        {{ getSelectedSessionHospitalsLabel(row) }}
+                      </span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"
+                        [style.transform]="row.hospitalDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)'"
+                        style="transition: transform 0.15s ease; flex-shrink: 0;">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </div>
+
+                    @if (row.hospitalDropdownOpen) {
+                      <div class="da-hosp-menu" (click)="$event.stopPropagation()">
+                        @if (availableHospitalList.length === 0) {
+                          <div class="px-3 py-2" style="font-size: 12.5px; color: #64748B;">
+                            No hospital saved on doctor profile.
+                            <a href="javascript:void(0)" (click)="startEditingProfile()" style="color: #0092CD; font-weight: 600; display: block; margin-top: 4px; text-decoration: none;">
+                              Edit Profile to add hospital &rarr;
+                            </a>
+                          </div>
+                        } @else {
+                          @for (hosp of availableHospitalList; track hosp) {
+                            <div class="da-hosp-opt" (click)="toggleSessionHospital(row, hosp, $event)">
+                              <input type="checkbox" class="form-check-input m-0"
+                                [checked]="isSessionHospitalSelected(row, hosp)"
+                                (click)="$event.stopPropagation()"
+                                (change)="toggleSessionHospital(row, hosp)" />
+                              <span>{{ hosp }}</span>
+                            </div>
+                          }
+                        }
+                      </div>
                     }
-                  </select>
+                  </div>
                   <button type="button" class="btn btn-sm btn-primary" (click)="confirmAddSession(row)">
                     {{ row.editingSessionIndex != null && row.editingSessionIndex >= 0 ? 'Update Session' : 'Save Session' }}
                   </button>
