@@ -169,9 +169,16 @@ export interface PrescriptionSubmissionPayload {
 export interface PatientDirectoryItem {
   id?: number;
   patientId?: number;
+  userId?: number;
+  memberId?: number;
   patientCode?: string;
   fullName?: string;
   name?: string;
+  patientName?: string;
+  patientFullName?: string;
+  userName?: string;
+  firstName?: string;
+  lastName?: string;
   age?: number;
   gender?: string;
   bloodGroup?: string;
@@ -184,11 +191,20 @@ export interface PatientDirectoryItem {
   recordCount?: number;
   conditions?: string[] | string;
   chronicConditions?: string[] | string;
-  allergies?: string[];
+  medicalConditions?: string[] | string;
+  allergies?: string[] | string;
   consultations?: any[];
   visits?: any[];
+  records?: any[];
+  medicalRecords?: any[];
+  consultationHistory?: any[];
+  history?: any[];
+  visitHistory?: any[];
+  appointments?: any[];
   prescriptions?: any[];
+  reports?: any[];
   documents?: any[];
+  [key: string]: any;
 }
 
 export const FALLBACK_DOCTOR_AUTH_TOKEN =

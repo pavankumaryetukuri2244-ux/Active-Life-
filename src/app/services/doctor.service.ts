@@ -712,9 +712,19 @@ export class DoctorService {
           { headers: this.getAuthHeaders() }
         )
       );
+      const rawData: any = res?.data;
+      const list: PatientDirectoryItem[] = Array.isArray(rawData)
+        ? rawData
+        : (Array.isArray(rawData?.patients)
+          ? rawData.patients
+          : (Array.isArray(rawData?.content)
+            ? rawData.content
+            : (Array.isArray(rawData?.items)
+              ? rawData.items
+              : (Array.isArray(rawData?.records) ? rawData.records : []))));
       return {
         success: this.isApiSuccess(res),
-        data: Array.isArray(res?.data) ? res.data : [],
+        data: list,
         message: res?.message || '',
         errors: res?.errors || null
       };
