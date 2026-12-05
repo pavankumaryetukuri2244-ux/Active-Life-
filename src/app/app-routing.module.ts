@@ -26,6 +26,8 @@ import {
   DoctorPatientsComponent,
   DoctorProfileComponent,
   DoctorProfileStatusComponent,
+  HospitalPortalComponent,
+  HospitalRegisterComponent,
   ForgotPasswordBoxedComponent,
   LoginBoxedComponent
 } from './components.barrel';
@@ -72,7 +74,12 @@ const routes: Routes = [
       { path: 'doctor', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
       { path: 'doctor/profile', component: DoctorProfileComponent, data: { extraParameter: 'doctorAppointmentsMenu' } },
       { path: 'doctor/profile-status', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
-      { path: 'doctor-portal', redirectTo: '/doctor/dashboard', pathMatch: 'full' }
+      { path: 'doctor-portal', redirectTo: '/doctor/dashboard', pathMatch: 'full' },
+
+      // Hospital Portal (HOSPITAL_ADMIN)
+      { path: 'hospital/dashboard', component: HospitalPortalComponent, data: { extraParameter: 'hospitalDashboardMenu', mode: 'overview' } },
+      { path: 'hospital/profile', component: HospitalPortalComponent, data: { extraParameter: 'hospitalProfileMenu', mode: 'edit' } },
+      { path: 'hospital', redirectTo: '/hospital/dashboard', pathMatch: 'full' }
     ]
   },
   {
@@ -82,6 +89,7 @@ const routes: Routes = [
       // User Pages
       { path: 'pages/login-boxed', component: LoginBoxedComponent, data: { extraParameter: '' } },
       { path: 'pages/forgot-password-boxed', component: ForgotPasswordBoxedComponent, data: { extraParameter: '' } },
+      { path: 'pages/hospital-register', component: HospitalRegisterComponent, data: { extraParameter: '' } },
     ]
   },
   { path: '**', redirectTo: '' }

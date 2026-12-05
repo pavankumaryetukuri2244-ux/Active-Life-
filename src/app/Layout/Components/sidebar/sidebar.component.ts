@@ -436,6 +436,7 @@ export class SidebarComponent implements OnInit {
 
   public isLoggingOut: boolean = false;
   public isDoctorPortal: boolean = false;
+  public isHospitalPortal: boolean = false;
   public adminName: string = 'Admin User';
   public adminEmail: string = 'admin@health.com';
   public adminInitial: string = 'A';
@@ -620,6 +621,39 @@ export class SidebarComponent implements OnInit {
         ? decodedJwt.realm_access.roles.map((r: any) => String(r))
         : [];
       const hasDoctorRole = jwtRoles.includes('DOCTOR');
+      const hasHospitalRole = jwtRoles.includes('HOSPITAL_ADMIN');
+
+      if (userRole === 'HOSPITAL_ADMIN' || (hasHospitalRole && !storedEmail)) {
+        this.isHospitalPortal = true;
+        this.isDoctorPortal = false;
+        const countryCode = localStorage.getItem('hospitalCountryCode') || '91';
+        const mobile = localStorage.getItem('hospitalAdminMobile') || '';
+        const hospAdminName = localStorage.getItem('hospitalAdminName') || localStorage.getItem('hospitalName') || 'Hospital Admin';
+        const displayMobile = mobile ? `+${countryCode} ${mobile}` : (decodedJwt?.preferred_username || 'Hospital Portal');
+
+        this.adminName = hospAdminName;
+        this.adminEmail = displayMobile;
+        this.adminInitial = (hospAdminName.charAt(0) || 'H').toUpperCase();
+        this.menuStructure = [
+          {
+            type: 'link',
+            title: 'Home',
+            route: '/hospital/dashboard',
+            icon: 'pe-7s-home',
+            activeMenu: 'hospitalDashboardMenu'
+          },
+          {
+            type: 'link',
+            title: 'Hospital Profile',
+            route: '/hospital/profile',
+            icon: 'pe-7s-id',
+            activeMenu: 'hospitalProfileMenu'
+          }
+        ];
+        return;
+      }
+
+      this.isHospitalPortal = false;
 
       if (userRole === 'DOCTOR' || (hasDoctorRole && !storedEmail)) {
         this.isDoctorPortal = true;
@@ -750,9 +784,11 @@ export class SidebarComponent implements OnInit {
     const token = localStorage.getItem('accessToken') || '';
 
     if (token) {
-      const logoutCall$ = this.isDoctorPortal
-        ? this.webApiService.LogoutDoctor(token)
-        : this.webApiService.Logout(token);
+      const logoutCall$ = this.isHospitalPortal
+        ? this.webApiService.LogoutHospitalAdmin(token)
+        : (this.isDoctorPortal
+          ? this.webApiService.LogoutDoctor(token)
+          : this.webApiService.Logout(token));
       logoutCall$.subscribe({
         next: (response: any) => {
           console.log('Logout response:', response);
@@ -782,6 +818,13 @@ export class SidebarComponent implements OnInit {
     localStorage.removeItem('doctorMobile');
     localStorage.removeItem('doctorCountryCode');
     localStorage.removeItem('doctorLoginExpiresIn');
+    localStorage.removeItem('hospitalPortalState');
+    localStorage.removeItem('hospitalId');
+    localStorage.removeItem('employeeId');
+    localStorage.removeItem('hospitalName');
+    localStorage.removeItem('hospitalAdminName');
+    localStorage.removeItem('hospitalAdminMobile');
+    localStorage.removeItem('hospitalCountryCode');
     this.router.navigate(['/pages/login-boxed']);
   }
 }

@@ -374,6 +374,189 @@ export class WebapiService {
     );
   }
 
+  // ==========================================
+  // Hospital Admin (UserService) Flow APIs
+  // ==========================================
+
+  /**
+   * Step 1: Register Hospital & Provision HOSPITAL_ADMIN
+   * Targets POST /userservice/v1/auth/register-hospital (Public)
+   */
+  public RegisterHospital(body: {
+    hospitalDetails: {
+      name: string;
+      registrationNumber: string;
+      typeId: number;
+      yearOfEstablishment: number;
+    };
+    address: {
+      line1: string;
+      line2?: string;
+      landmark?: string;
+      city: string;
+      district: string;
+      state: string;
+      country: string;
+      postalCode: string;
+    };
+    contact: {
+      primaryPhone: string;
+      secondaryPhone?: string;
+      email: string;
+      website?: string;
+      emergencyContact?: string;
+    };
+    license: {
+      licenseNumber: string;
+      validFrom: string;
+      licenseExpiry: string;
+      documentPath?: string;
+    };
+    statutory?: {
+      gstin?: string;
+      pan?: string;
+      bankAccountHolder?: string;
+      bankAccountNumber?: string;
+      ifsc?: string;
+    };
+    admin: {
+      employeeCode: string;
+      name: string;
+      phone: string;
+      email: string;
+      designation?: string;
+      password: string;
+      confirmPassword: string;
+    };
+    termsAccepted: boolean;
+  }) {
+    const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
+    const url = `${baseUserService}/v1/auth/register-hospital`;
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.Http.post<any>(url, body, { headers }).pipe(
+      timeout(20000)
+    );
+  }
+
+  /**
+   * Step 2: Hospital Admin Login
+   * Targets POST /userservice/v1/auth/login/verify-password with role: 'HOSPITAL_ADMIN'
+   */
+  public LoginHospitalAdmin(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    password: string;
+    role?: string;
+  }) {
+    const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
+    const url = `${baseUserService}/v1/auth/login/verify-password`;
+    const payload = {
+      countryCode: body.countryCode || '91',
+      mobileNumber: body.mobileNumber,
+      password: body.password,
+      role: body.role || 'HOSPITAL_ADMIN'
+    };
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.Http.post<any>(url, payload, { headers }).pipe(
+      timeout(15000)
+    );
+  }
+
+  /**
+   * Step 3: Edit / Update Hospital Details (Partial update)
+   * Targets POST /userservice/v1/auth/register-hospital/update (Bearer JWT)
+   */
+  public UpdateHospitalDetails(body: any, token?: string) {
+    const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
+    const url = `${baseUserService}/v1/auth/register-hospital/update`;
+    const rawToken = (token || localStorage.getItem('accessToken') || '').replace(/^"(.*)"$/, '$1').trim();
+    const bearer = rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`;
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      'Authorization': bearer
+    });
+    return this.Http.post<any>(url, body, { headers }).pipe(
+      timeout(15000)
+    );
+  }
+
+  /**
+   * Step 4a: Send OTP for Hospital Admin (LOGIN or RESET_PASSWORD)
+   */
+  public SendHospitalOtp(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    purpose?: string;
+    role?: string;
+    resendOtp?: boolean;
+  }) {
+    return this.SendDoctorOtp({
+      countryCode: body.countryCode || '91',
+      mobileNumber: body.mobileNumber,
+      purpose: body.purpose || 'RESET_PASSWORD',
+      role: body.role || 'HOSPITAL_ADMIN',
+      resendOtp: Boolean(body.resendOtp)
+    });
+  }
+
+  /**
+   * Step 4b: Verify OTP for Hospital Admin
+   */
+  public VerifyHospitalOtp(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    otpCode: string;
+    purpose?: string;
+    role?: string;
+  }) {
+    return this.VerifyDoctorOtp({
+      countryCode: body.countryCode || '91',
+      mobileNumber: body.mobileNumber,
+      otpCode: body.otpCode,
+      purpose: body.purpose || 'RESET_PASSWORD',
+      role: body.role || 'HOSPITAL_ADMIN'
+    });
+  }
+
+  /**
+   * Step 4c: Reset Password for Hospital Admin
+   */
+  public ResetHospitalPassword(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    newPassword: string;
+    confirmPassword: string;
+    role?: string;
+  }) {
+    return this.ResetDoctorPassword({
+      countryCode: body.countryCode || '91',
+      mobileNumber: body.mobileNumber,
+      newPassword: body.newPassword,
+      confirmPassword: body.confirmPassword,
+      role: body.role || 'HOSPITAL_ADMIN'
+    });
+  }
+
+  /**
+   * Step 5: Refresh expired accessToken using refreshToken
+   * Targets POST /userservice/v1/auth/refresh-token
+   */
+  public RefreshUserServiceToken(refreshToken: string) {
+    const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
+    const url = `${baseUserService}/v1/auth/refresh-token`;
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.Http.post<any>(url, { refreshToken }, { headers }).pipe(
+      timeout(15000)
+    );
+  }
+
+  /**
+   * Step 6: Logout Hospital Admin session (blacklists Bearer accessToken)
+   */
+  public LogoutHospitalAdmin(token: string) {
+    return this.LogoutDoctor(token);
+  }
+
   public VerifyOtp(email: string, otp: string) {
     const url = `${this.WebApi}/api/v1/admin/auth/verify-otp`;
     return this.Http.post<any>(url, { email, otp }).pipe(

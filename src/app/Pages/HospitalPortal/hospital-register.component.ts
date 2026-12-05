@@ -1,0 +1,470 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { WebapiService } from '../../services/webapi.service';
+
+@Component({
+  selector: 'app-hospital-register',
+  templateUrl: './hospital-register.component.html',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  styles: [`
+    .hr-bg {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 45%, #0F4C81 100%);
+      padding: 32px 16px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .hr-container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .hr-card {
+      background: #FFFFFF;
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+    }
+
+    .hr-hero {
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 55%, #0EA5E9 100%);
+      color: #FFFFFF;
+      padding: 26px 32px;
+    }
+
+    .hr-step-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .hr-step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .hr-step-pill.active {
+      background: #FFFFFF;
+      color: #0369A1;
+      border-color: #FFFFFF;
+    }
+
+    .hr-step-pill.completed {
+      background: rgba(16, 185, 129, 0.24);
+      color: #ECFDF5;
+      border-color: rgba(167, 243, 208, 0.5);
+    }
+
+    .hr-body {
+      padding: 28px 32px;
+    }
+
+    .hr-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0284C7;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin: 0 0 14px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    .hr-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .hr-input {
+      width: 100%;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 14px;
+      color: #0F172A;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    .hr-input:focus {
+      border-color: #0284C7;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    .hr-err {
+      font-size: 11.5px;
+      color: #DC2626;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .hr-btn-primary {
+      background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 24px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25);
+    }
+
+    .hr-btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 576px) {
+      .hr-hero, .hr-body {
+        padding: 20px 18px;
+      }
+    }
+  `]
+})
+export class HospitalRegisterComponent implements OnInit {
+  currentStep = 1;
+  registerForm!: FormGroup;
+  isSubmitting = false;
+  errorMessage = '';
+  serverFieldErrors: Array<{ field: string; message: string }> = [];
+  registrationSuccessData: any = null;
+  showPassword = false;
+  showConfirmPassword = false;
+
+  hospitalTypes = [
+    { id: 1, name: 'Multi-Specialty Hospital' },
+    { id: 2, name: 'Specialty Clinic / Nursing Home' },
+    { id: 3, name: 'Diagnostic & Medical Center' },
+    { id: 4, name: 'Maternity & Children Hospital' },
+    { id: 5, name: 'Super-Specialty Hospital' }
+  ];
+
+  currentYear = new Date().getFullYear();
+
+  constructor(
+    private fb: FormBuilder,
+    private webApiService: WebapiService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.registerForm = this.fb.group({
+      hospitalDetails: this.fb.group({
+        name: ['', [Validators.required, Validators.maxLength(150)]],
+        registrationNumber: ['', [Validators.required, Validators.maxLength(50)]],
+        typeId: [1, [Validators.required, Validators.min(1)]],
+        yearOfEstablishment: [2015, [Validators.required, Validators.min(1800), Validators.max(this.currentYear)]]
+      }),
+      address: this.fb.group({
+        line1: ['', [Validators.required, Validators.maxLength(255)]],
+        line2: ['', [Validators.maxLength(255)]],
+        landmark: ['', [Validators.maxLength(255)]],
+        city: ['', [Validators.required, Validators.maxLength(100)]],
+        district: ['', [Validators.required, Validators.maxLength(100)]],
+        state: ['', [Validators.required, Validators.maxLength(100)]],
+        country: ['India', [Validators.required, Validators.maxLength(100)]],
+        postalCode: ['', [Validators.required, Validators.maxLength(20)]]
+      }),
+      contact: this.fb.group({
+        primaryPhone: ['', [Validators.required, Validators.pattern(/^\+?[0-9]{7,15}$/)]],
+        secondaryPhone: ['', [Validators.pattern(/^(\+?[0-9]{7,15})?$/)]],
+        email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+        website: ['', [Validators.maxLength(200)]],
+        emergencyContact: ['', [Validators.pattern(/^(\+?[0-9]{7,15})?$/)]]
+      }),
+      license: this.fb.group({
+        licenseNumber: ['', [Validators.required, Validators.maxLength(50)]],
+        validFrom: ['', [Validators.required]],
+        licenseExpiry: ['', [Validators.required]],
+        documentPath: ['/docs/license.pdf', [Validators.maxLength(500)]]
+      }),
+      statutory: this.fb.group({
+        gstin: ['', [Validators.maxLength(15)]],
+        pan: ['', [Validators.maxLength(10)]],
+        bankAccountHolder: ['', [Validators.maxLength(100)]],
+        bankAccountNumber: ['', [Validators.maxLength(30)]],
+        ifsc: ['', [Validators.maxLength(11)]]
+      }),
+      admin: this.fb.group({
+        employeeCode: ['', [Validators.required, Validators.maxLength(50)]],
+        name: ['', [Validators.required, Validators.maxLength(120)]],
+        phone: ['', [Validators.required, Validators.pattern(/^[6-9][0-9]{9}$/)]],
+        email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+        designation: ['Medical Director', [Validators.maxLength(100)]],
+        password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
+        confirmPassword: ['', [Validators.required]]
+      }),
+      termsAccepted: [false, [Validators.requiredTrue]]
+    });
+  }
+
+  getTodayDate(): string {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  onLicenseFilePicked(event: any): void {
+    const file = event?.target?.files?.[0];
+    if (file) {
+      this.registerForm.get('license.documentPath')?.setValue(`/docs/${file.name}`);
+    }
+  }
+
+  goToStep(step: number): void {
+    if (step < this.currentStep) {
+      this.errorMessage = '';
+      this.currentStep = step;
+      return;
+    }
+    if (step === 2 && this.validateStep1()) {
+      this.currentStep = 2;
+    } else if (step === 3 && this.validateStep1() && this.validateStep2()) {
+      this.currentStep = 3;
+    }
+  }
+
+  nextStep(): void {
+    this.errorMessage = '';
+    if (this.currentStep === 1 && this.validateStep1()) {
+      this.currentStep = 2;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (this.currentStep === 2 && this.validateStep2()) {
+      this.currentStep = 3;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  prevStep(): void {
+    this.errorMessage = '';
+    if (this.currentStep > 1) {
+      this.currentStep--;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  private validateStep1(): boolean {
+    const hd = this.registerForm.get('hospitalDetails') as FormGroup;
+    const addr = this.registerForm.get('address') as FormGroup;
+    hd.markAllAsTouched();
+    addr.markAllAsTouched();
+    if (hd.invalid || addr.invalid) {
+      this.errorMessage = 'Please complete all required Hospital Details and Address fields.';
+      return false;
+    }
+    return true;
+  }
+
+  private validateStep2(): boolean {
+    const contact = this.registerForm.get('contact') as FormGroup;
+    const license = this.registerForm.get('license') as FormGroup;
+    contact.markAllAsTouched();
+    license.markAllAsTouched();
+
+    if (contact.invalid || license.invalid) {
+      this.errorMessage = 'Please complete all required Contact and License fields accurately.';
+      return false;
+    }
+
+    const validFrom = license.get('validFrom')?.value;
+    const expiry = license.get('licenseExpiry')?.value;
+    const today = this.getTodayDate();
+    if (expiry && expiry <= today) {
+      this.errorMessage = 'License expiry date must be in the future.';
+      return false;
+    }
+    if (validFrom && expiry && expiry < validFrom) {
+      this.errorMessage = 'License expiry date must be on or after the Valid From date.';
+      return false;
+    }
+    return true;
+  }
+
+  get passwordMismatch(): boolean {
+    const pwd = this.registerForm.get('admin.password')?.value || '';
+    const confirm = this.registerForm.get('admin.confirmPassword')?.value || '';
+    return Boolean(confirm) && pwd !== confirm;
+  }
+
+  submitHospitalRegistration(): void {
+    this.errorMessage = '';
+    this.serverFieldErrors = [];
+    this.registerForm.markAllAsTouched();
+
+    if (!this.validateStep1() || !this.validateStep2()) {
+      return;
+    }
+
+    const adminGroup = this.registerForm.get('admin') as FormGroup;
+    const statutoryGroup = this.registerForm.get('statutory') as FormGroup;
+    const termsCtrl = this.registerForm.get('termsAccepted');
+
+    if (adminGroup.invalid || statutoryGroup.invalid) {
+      this.errorMessage = 'Please fix the highlighted fields in Statutory or Admin Account details.';
+      return;
+    }
+
+    const pwd = String(adminGroup.get('password')?.value || '');
+    const confirm = String(adminGroup.get('confirmPassword')?.value || '');
+    if (pwd !== confirm) {
+      this.errorMessage = 'Admin Password and Confirm Password must match.';
+      return;
+    }
+
+    if (!termsCtrl?.value) {
+      this.errorMessage = 'You must accept the terms and conditions to register the hospital.';
+      return;
+    }
+
+    const raw = this.registerForm.getRawValue();
+
+    const contactPayload: any = {
+      primaryPhone: String(raw.contact.primaryPhone || '').trim(),
+      email: String(raw.contact.email || '').trim().toLowerCase()
+    };
+    if (raw.contact.secondaryPhone?.trim()) contactPayload.secondaryPhone = raw.contact.secondaryPhone.trim();
+    if (raw.contact.website?.trim()) contactPayload.website = raw.contact.website.trim();
+    if (raw.contact.emergencyContact?.trim()) contactPayload.emergencyContact = raw.contact.emergencyContact.trim();
+
+    const licensePayload: any = {
+      licenseNumber: String(raw.license.licenseNumber || '').trim(),
+      validFrom: String(raw.license.validFrom || '').trim(),
+      licenseExpiry: String(raw.license.licenseExpiry || '').trim(),
+      documentPath: String(raw.license.documentPath || '/docs/license.pdf').trim()
+    };
+
+    const statutoryPayload: any = {};
+    if (raw.statutory.gstin?.trim()) statutoryPayload.gstin = raw.statutory.gstin.trim().toUpperCase();
+    if (raw.statutory.pan?.trim()) statutoryPayload.pan = raw.statutory.pan.trim().toUpperCase();
+    if (raw.statutory.bankAccountHolder?.trim()) statutoryPayload.bankAccountHolder = raw.statutory.bankAccountHolder.trim();
+    if (raw.statutory.bankAccountNumber?.trim()) statutoryPayload.bankAccountNumber = raw.statutory.bankAccountNumber.trim();
+    if (raw.statutory.ifsc?.trim()) statutoryPayload.ifsc = raw.statutory.ifsc.trim().toUpperCase();
+
+    const payload: any = {
+      hospitalDetails: {
+        name: String(raw.hospitalDetails.name || '').trim(),
+        registrationNumber: String(raw.hospitalDetails.registrationNumber || '').trim(),
+        typeId: Number(raw.hospitalDetails.typeId) || 1,
+        yearOfEstablishment: Number(raw.hospitalDetails.yearOfEstablishment)
+      },
+      address: {
+        line1: String(raw.address.line1 || '').trim(),
+        ...(raw.address.line2?.trim() ? { line2: raw.address.line2.trim() } : {}),
+        ...(raw.address.landmark?.trim() ? { landmark: raw.address.landmark.trim() } : {}),
+        city: String(raw.address.city || '').trim(),
+        district: String(raw.address.district || '').trim(),
+        state: String(raw.address.state || '').trim(),
+        country: String(raw.address.country || 'India').trim(),
+        postalCode: String(raw.address.postalCode || '').trim()
+      },
+      contact: contactPayload,
+      license: licensePayload,
+      ...(Object.keys(statutoryPayload).length > 0 ? { statutory: statutoryPayload } : {}),
+      admin: {
+        employeeCode: String(raw.admin.employeeCode || '').trim(),
+        name: String(raw.admin.name || '').trim(),
+        phone: String(raw.admin.phone || '').replace(/\D/g, '').slice(-10),
+        email: String(raw.admin.email || '').trim().toLowerCase(),
+        ...(raw.admin.designation?.trim() ? { designation: raw.admin.designation.trim() } : {}),
+        password: pwd,
+        confirmPassword: confirm
+      },
+      termsAccepted: true
+    };
+
+    this.isSubmitting = true;
+    this.webApiService.RegisterHospital(payload).subscribe({
+      next: (res: any) => {
+        this.isSubmitting = false;
+        const data = res?.data || res;
+        if (!res || res.success === false) {
+          this.errorMessage = res?.message || 'Hospital registration failed. Please review your details.';
+          return;
+        }
+
+        const cachedProfile = {
+          hospitalId: data?.hospitalId,
+          employeeId: data?.employeeId,
+          operationalStatus: data?.operationalStatus || 'ACTIVE',
+          hospitalDetails: payload.hospitalDetails,
+          address: payload.address,
+          contact: payload.contact,
+          license: payload.license,
+          statutory: statutoryPayload,
+          admin: {
+            employeeCode: payload.admin.employeeCode,
+            name: payload.admin.name,
+            phone: payload.admin.phone,
+            email: payload.admin.email,
+            designation: payload.admin.designation || ''
+          }
+        };
+
+        try {
+          if (data?.hospitalId) {
+            localStorage.setItem(`hospital_profile_${data.hospitalId}`, JSON.stringify(cachedProfile));
+          }
+          localStorage.setItem(`hospital_profile_${payload.admin.phone}`, JSON.stringify(cachedProfile));
+        } catch {}
+
+        this.registrationSuccessData = {
+          hospitalId: data?.hospitalId,
+          hospitalName: data?.hospitalName || payload.hospitalDetails.name,
+          registrationNumber: data?.registrationNumber || payload.hospitalDetails.registrationNumber,
+          operationalStatus: data?.operationalStatus || 'ACTIVE',
+          employeeId: data?.employeeId,
+          adminPhone: payload.admin.phone,
+          registrationMessage:
+            data?.registrationMessage ||
+            res?.message ||
+            'Hospital registered successfully. Admin can now login with mobile and password.'
+        };
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      error: (err: any) => {
+        this.isSubmitting = false;
+        const body = err?.error;
+        this.errorMessage = body?.message || err?.message || 'Hospital registration failed. Please verify your inputs.';
+        if (body?.validationErrors && typeof body.validationErrors === 'object') {
+          this.serverFieldErrors = Object.entries(body.validationErrors).map(([field, msg]) => ({
+            field,
+            message: String(msg)
+          }));
+        } else if (body?.errors && typeof body.errors === 'object') {
+          this.serverFieldErrors = Object.entries(body.errors).map(([field, msg]) => ({
+            field,
+            message: String(msg)
+          }));
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  }
+
+  proceedToHospitalLogin(): void {
+    const phone = this.registrationSuccessData?.adminPhone || this.registerForm.get('admin.phone')?.value || '';
+    this.router.navigate(['/pages/login-boxed'], {
+      queryParams: {
+        portal: 'hospital',
+        ...(phone ? { phone } : {})
+      }
+    });
+  }
+}

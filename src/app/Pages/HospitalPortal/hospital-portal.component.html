@@ -1,0 +1,342 @@
+<div class="hp-page">
+  <!-- Hero Card -->
+  <div class="hp-hero">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+      <div>
+        <div style="font-size: 13px; opacity: 0.9; font-weight: 500; margin-bottom: 4px;">
+          ActiveLife Hospital Portal &bull; HOSPITAL_ADMIN
+        </div>
+        <h1 style="font-size: 26px; font-weight: 700; margin: 0 0 4px 0; color: #FFFFFF;">
+          {{ hospitalName || ('Hospital #' + (hospitalId || 'Portal')) }}
+        </h1>
+        <p style="font-size: 14px; opacity: 0.92; margin: 0;">
+          Admin: {{ adminName }}
+          @if (adminMobile) {
+            <span> &bull; +{{ adminCountryCode }} {{ adminMobile }}</span>
+          }
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-sm fw-semibold"
+          style="background: rgba(255,255,255,0.18); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 7px 14px;"
+          (click)="refreshSessionToken()" [disabled]="isRefreshingToken">
+          {{ isRefreshingToken ? 'Refreshing Token...' : 'Refresh Session Token' }}
+        </button>
+        <button type="button" class="btn btn-sm fw-semibold"
+          style="background: rgba(239, 68, 68, 0.22); color: #FFFFFF; border: 1px solid rgba(254, 202, 202, 0.45); border-radius: 10px; padding: 7px 14px;"
+          (click)="logoutHospitalSession()" [disabled]="isLoggingOut">
+          {{ isLoggingOut ? 'Signing Out...' : 'Sign Out' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-3 col-6">
+        <div class="hp-kpi-tile">
+          <p class="hp-kpi-label">Hospital ID</p>
+          <p class="hp-kpi-val">{{ hospitalId || '—' }}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="hp-kpi-tile">
+          <p class="hp-kpi-label">Employee ID</p>
+          <p class="hp-kpi-val">{{ employeeId || '—' }}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="hp-kpi-tile">
+          <p class="hp-kpi-label">Registration No.</p>
+          <p class="hp-kpi-val" style="font-size: 15px;">{{ registrationNumber || 'Active Record' }}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="hp-kpi-tile">
+          <p class="hp-kpi-label">Operational Status</p>
+          <p class="hp-kpi-val">{{ operationalStatus }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="hp-tabs">
+    <button type="button" class="hp-tab-btn" [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">
+      Hospital Overview
+    </button>
+    <button type="button" class="hp-tab-btn" [class.active]="activeTab === 'edit'" (click)="switchTab('edit')">
+      Edit / Update Details
+    </button>
+  </div>
+
+  @if (successMsg) {
+    <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold"
+      style="background: #ECFDF5; color: #047857; font-size: 13.5px;">
+      {{ successMsg }}
+    </div>
+  }
+  @if (errorMsg) {
+    <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13.5px;">
+      <div class="fw-semibold">{{ errorMsg }}</div>
+      @if (serverFieldErrors.length > 0) {
+        <ul class="mb-0 mt-1 ps-3" style="font-size: 12.5px;">
+          @for (item of serverFieldErrors; track item.field) {
+            <li><strong>{{ item.field }}</strong>: {{ item.message }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (activeTab === 'overview') {
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="hp-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="hp-sec-title mb-0 border-0 pb-0">Hospital &amp; Address</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 8px;" (click)="switchTab('edit')">
+              Edit Details
+            </button>
+          </div>
+          <hr class="mt-2 mb-3" style="border-color: #F1F5F9;">
+          <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
+            <div><span class="text-muted">Hospital Name:</span> <strong>{{ hospitalName || '—' }}</strong></div>
+            <div><span class="text-muted">Registration No:</span> <strong>{{ registrationNumber || '—' }}</strong></div>
+            <div><span class="text-muted">Established:</span> <strong>{{ cachedProfile?.hospitalDetails?.yearOfEstablishment || '—' }}</strong></div>
+            <div>
+              <span class="text-muted">Address:</span>
+              <strong>
+                {{ getFormattedAddress() || 'Update via Edit Details' }}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="hp-card h-100">
+          <h2 class="hp-sec-title">Contact &amp; License</h2>
+          <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
+            <div><span class="text-muted">Primary Phone:</span> <strong>{{ cachedProfile?.contact?.primaryPhone || ('+' + adminCountryCode + adminMobile) }}</strong></div>
+            <div><span class="text-muted">Official Email:</span> <strong>{{ cachedProfile?.contact?.email || '—' }}</strong></div>
+            <div><span class="text-muted">Website:</span> <strong>{{ cachedProfile?.contact?.website || '—' }}</strong></div>
+            <div><span class="text-muted">License Number:</span> <strong>{{ cachedProfile?.license?.licenseNumber || '—' }}</strong></div>
+            <div><span class="text-muted">License Expiry:</span> <strong>{{ cachedProfile?.license?.licenseExpiry || '—' }}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="hp-card h-100">
+          <h2 class="hp-sec-title">Statutory &amp; Banking</h2>
+          <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
+            <div><span class="text-muted">GSTIN:</span> <strong>{{ cachedProfile?.statutory?.gstin || '—' }}</strong></div>
+            <div><span class="text-muted">PAN:</span> <strong>{{ cachedProfile?.statutory?.pan || '—' }}</strong></div>
+            <div><span class="text-muted">Account Holder:</span> <strong>{{ cachedProfile?.statutory?.bankAccountHolder || '—' }}</strong></div>
+            <div><span class="text-muted">IFSC:</span> <strong>{{ cachedProfile?.statutory?.ifsc || '—' }}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="hp-card h-100">
+          <h2 class="hp-sec-title">Hospital Admin Account</h2>
+          <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
+            <div><span class="text-muted">Admin Name:</span> <strong>{{ adminName }}</strong></div>
+            <div><span class="text-muted">Employee Code:</span> <strong>{{ cachedProfile?.admin?.employeeCode || ('EMP-' + (employeeId || '1')) }}</strong></div>
+            <div><span class="text-muted">Designation:</span> <strong>{{ cachedProfile?.admin?.designation || 'Hospital Administrator' }}</strong></div>
+            <div><span class="text-muted">Login Mobile:</span> <strong>+{{ adminCountryCode }} {{ adminMobile }}</strong></div>
+            <div><span class="text-muted">Admin Email:</span> <strong>{{ cachedProfile?.admin?.email || '—' }}</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="editForm" (ngSubmit)="submitPartialUpdate()">
+      <div class="hp-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h2 style="font-size: 17px; font-weight: 700; margin: 0; color: #0F172A;">Edit / Update Hospital Details</h2>
+            <p style="font-size: 12.5px; color: #64748B; margin: 2px 0 0 0;">
+              All sections and fields are optional — submit any fields you wish to update via <code>POST /v1/auth/register-hospital/update</code>.
+            </p>
+          </div>
+        </div>
+
+        <div formGroupName="hospitalDetails" class="mb-4">
+          <h3 class="hp-sec-title">Hospital Details</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="hp-label">Hospital Name</label>
+              <input type="text" class="hp-input" formControlName="name" placeholder="e.g. City Care Multispeciality Hospital" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Registration Number</label>
+              <input type="text" class="hp-input" formControlName="registrationNumber" maxlength="50" placeholder="REG-2026-001" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Hospital Type</label>
+              <select class="hp-input" formControlName="typeId">
+                <option value="">Leave Unchanged</option>
+                @for (t of hospitalTypes; track t.id) {
+                  <option [value]="t.id">{{ t.name }} (Type ID: {{ t.id }})</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Year of Establishment</label>
+              <input type="number" class="hp-input" formControlName="yearOfEstablishment" min="1800" [max]="currentYear" placeholder="2015" />
+            </div>
+          </div>
+        </div>
+
+        <div formGroupName="address" class="mb-4">
+          <h3 class="hp-sec-title">Address</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="hp-label">Address Line 1</label>
+              <input type="text" class="hp-input" formControlName="line1" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Address Line 2</label>
+              <input type="text" class="hp-input" formControlName="line2" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Landmark</label>
+              <input type="text" class="hp-input" formControlName="landmark" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">City</label>
+              <input type="text" class="hp-input" formControlName="city" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">District</label>
+              <input type="text" class="hp-input" formControlName="district" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">State</label>
+              <input type="text" class="hp-input" formControlName="state" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Country</label>
+              <input type="text" class="hp-input" formControlName="country" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Postal Code</label>
+              <input type="text" class="hp-input" formControlName="postalCode" maxlength="20" />
+            </div>
+          </div>
+        </div>
+
+        <div formGroupName="contact" class="mb-4">
+          <h3 class="hp-sec-title">Contact</h3>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="hp-label">Primary Phone</label>
+              <input type="tel" class="hp-input" formControlName="primaryPhone" placeholder="+919876543210" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Secondary Phone</label>
+              <input type="tel" class="hp-input" formControlName="secondaryPhone" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Emergency Contact</label>
+              <input type="tel" class="hp-input" formControlName="emergencyContact" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Email</label>
+              <input type="email" class="hp-input" formControlName="email" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Website</label>
+              <input type="url" class="hp-input" formControlName="website" maxlength="200" placeholder="https://citycarehealth.com" />
+            </div>
+          </div>
+        </div>
+
+        <div formGroupName="license" class="mb-4">
+          <h3 class="hp-sec-title">License</h3>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="hp-label">License Number</label>
+              <input type="text" class="hp-input" formControlName="licenseNumber" maxlength="50" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Valid From</label>
+              <input type="date" class="hp-input" formControlName="validFrom" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">License Expiry</label>
+              <input type="date" class="hp-input" formControlName="licenseExpiry" />
+            </div>
+            <div class="col-12">
+              <label class="hp-label">Document Path</label>
+              <input type="text" class="hp-input" formControlName="documentPath" maxlength="500" />
+            </div>
+          </div>
+        </div>
+
+        <div formGroupName="statutory" class="mb-4">
+          <h3 class="hp-sec-title">Statutory &amp; Banking</h3>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="hp-label">GSTIN</label>
+              <input type="text" class="hp-input" formControlName="gstin" maxlength="15" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">PAN</label>
+              <input type="text" class="hp-input" formControlName="pan" maxlength="10" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">IFSC</label>
+              <input type="text" class="hp-input" formControlName="ifsc" maxlength="11" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Bank Account Holder</label>
+              <input type="text" class="hp-input" formControlName="bankAccountHolder" maxlength="100" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Bank Account Number</label>
+              <input type="text" class="hp-input" formControlName="bankAccountNumber" maxlength="30" />
+            </div>
+          </div>
+        </div>
+
+        <div formGroupName="admin" class="mb-4">
+          <h3 class="hp-sec-title">Hospital Admin Profile</h3>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="hp-label">Employee Code</label>
+              <input type="text" class="hp-input" formControlName="employeeCode" maxlength="50" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Admin Name</label>
+              <input type="text" class="hp-input" formControlName="name" />
+            </div>
+            <div class="col-md-4">
+              <label class="hp-label">Designation</label>
+              <input type="text" class="hp-input" formControlName="designation" placeholder="e.g. Chief Medical Officer" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Mobile Number</label>
+              <input type="tel" class="hp-input" formControlName="phone" maxlength="10" />
+            </div>
+            <div class="col-md-6">
+              <label class="hp-label">Email</label>
+              <input type="email" class="hp-input" formControlName="email" />
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light fw-semibold" style="border-radius: 12px; padding: 11px 22px;" (click)="switchTab('overview')" [disabled]="isSaving">
+            Cancel
+          </button>
+          <button type="submit" class="hp-btn-primary" [disabled]="isSaving">
+            {{ isSaving ? 'Updating Hospital...' : 'Save Updates' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</div>

@@ -28,7 +28,30 @@
         <!-- Card header -->
         <div class="login-header-block">
           <h3 class="login-heading">Welcome back</h3>
-          <p class="login-subheading">Sign in with your admin email or doctor phone number</p>
+          <p class="login-subheading">
+            {{ loginPortalMode === 'hospital'
+                ? 'Sign in with your Hospital Admin mobile number & password'
+                : 'Sign in with your admin email or doctor phone number' }}
+          </p>
+
+          <!-- Portal Login Mode Switch -->
+          <div class="d-flex align-items-center justify-content-center mt-3 p-1 rounded-3"
+            style="background: rgba(15, 23, 42, 0.06); border: 1px solid rgba(15, 23, 42, 0.08);">
+            <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 border-0"
+              [style.background]="loginPortalMode === 'default' ? '#FFFFFF' : 'transparent'"
+              [style.color]="loginPortalMode === 'default' ? '#0F172A' : '#64748B'"
+              [style.box-shadow]="loginPortalMode === 'default' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none'"
+              (click)="setLoginPortalMode('default')">
+              Admin / Doctor
+            </button>
+            <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 border-0"
+              [style.background]="loginPortalMode === 'hospital' ? '#FFFFFF' : 'transparent'"
+              [style.color]="loginPortalMode === 'hospital' ? '#0284C7' : '#64748B'"
+              [style.box-shadow]="loginPortalMode === 'hospital' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none'"
+              (click)="setLoginPortalMode('hospital')">
+              Hospital Admin
+            </button>
+          </div>
         </div>
 
         <!-- Error / Success alerts -->
@@ -69,10 +92,13 @@
 
           <!-- Email Address or Phone Number -->
           <div class="field-group">
-            <label class="form-label-custom" for="usernameInput">Email Address or Phone Number</label>
+            <label class="form-label-custom" for="usernameInput">
+              {{ loginPortalMode === 'hospital' ? 'Hospital Admin Mobile Number' : 'Email Address or Phone Number' }}
+            </label>
             <div class="position-relative">
               <input id="usernameInput" type="text" class="form-control custom-input-field"
-                placeholder="admin@healthfamily.com or 10-digit phone number" formControlName="loginid"
+                [placeholder]="loginPortalMode === 'hospital' ? '10-digit hospital admin phone number' : 'admin@healthfamily.com or 10-digit phone number'"
+                formControlName="loginid"
                 autocomplete="new-name" required>
               <div class="invalid-feedback ms-1" *ngIf="Form.controls['loginid'].hasError('required')">
                 This field is required.
@@ -139,7 +165,7 @@
 
           <!-- Doctor Access Option: Register or Forgot Password -->
           <div class="register-doctor-row text-center mt-3 pt-3" style="border-top: 1px solid rgba(0, 0, 0, 0.08);">
-            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13.5px;">
+            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-2" style="font-size: 13.5px;">
               <span style="color: #64748B;">Doctor Portal:</span>
               <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
                 (click)="openDoctorRegisterModal()" style="font-size: 13.5px; color: #4F46E5; cursor: pointer;">
@@ -149,6 +175,18 @@
               <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
                 (click)="openDoctorForgotPasswordModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
                 Forgot Password?
+              </button>
+            </div>
+            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13.5px;">
+              <span style="color: #64748B;">Hospital Portal:</span>
+              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
+                (click)="openHospitalRegisterPage()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
+                Register Hospital
+              </button>
+              <span style="color: #CBD5E1;">•</span>
+              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
+                (click)="openHospitalForgotPasswordModal()" style="font-size: 13.5px; color: #0F766E; cursor: pointer;">
+                Reset Password
               </button>
             </div>
           </div>
@@ -195,7 +233,7 @@
         <div class="doc-step-header">
           <div class="d-flex align-items-center gap-2 mb-1">
             <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
-              {{ doctorModalMode === 'forgot_password' ? 'Reset Doctor Password' : 'Doctor Registration' }}
+              {{ doctorModalMode === 'forgot_password' ? (doctorRole === 'HOSPITAL_ADMIN' ? 'Reset Hospital Admin Password' : 'Reset Doctor Password') : 'Doctor Registration' }}
             </h3>
             <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
               {{ doctorModalMode === 'forgot_password' ? 'Password Reset' : 'Step 1 of 4' }}
@@ -216,7 +254,7 @@
                 [style.color]="doctorModalMode === 'register' ? '#0F172A' : '#64748B'"
                 [style.box-shadow]="doctorModalMode === 'register' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
                 (click)="switchToDoctorRegister()">
-                Doctor Registration
+                {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Doctor Registration' }}
               </button>
               <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
                 [style.background]="doctorModalMode === 'forgot_password' ? '#FFFFFF' : 'transparent'"
@@ -478,7 +516,9 @@
                       <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                     <span *ngIf="!docPasswordHasMinLength" style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                    <span [class.fw-semibold]="docPasswordHasMinLength">6+ characters</span>
+                    <span [class.fw-semibold]="docPasswordHasMinLength">
+                      {{ doctorRole === 'HOSPITAL_ADMIN' ? '8+ characters' : '6+ characters' }}
+                    </span>
                   </div>
 
                   <div class="col-6 d-flex align-items-center gap-1.5" [style.color]="docPasswordHasLetter ? '#10B981' : '#94A3B8'">

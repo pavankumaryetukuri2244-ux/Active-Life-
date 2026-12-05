@@ -1162,6 +1162,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
   isDoctorPasswordError = false;
+  loginPortalMode: 'default' | 'hospital' = 'default';
 
   // Doctor Registration & Forgot Password Flow State: Phone -> OTP -> Password -> Profile -> Submitted
   isDoctorRegisterModalOpen = false;
@@ -1177,7 +1178,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   doctorCountryCode = '91';
   doctorPhone = '';
-  doctorRole: 'DOCTOR' = 'DOCTOR';
+  doctorRole: 'DOCTOR' | 'HOSPITAL_ADMIN' = 'DOCTOR';
 
   docOtpValues: string[] = ['', '', '', '', '', ''];
   docGeneratedOtp = '';
@@ -1200,9 +1201,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   showDocConfirmPassword = false;
   suggestedPasswordNotice = false;
 
-  // Password Helpers and Strength Meter (Min 6 chars, letters, numbers, special char)
+  // Password Helpers and Strength Meter (Min 6 chars for Doctor, 8 chars for Hospital Admin)
   get docPasswordHasMinLength(): boolean {
-    return (this.docNewPassword || '').length >= 6;
+    const minLen = this.doctorRole === 'HOSPITAL_ADMIN' ? 8 : 6;
+    return (this.docNewPassword || '').length >= minLen;
   }
 
   get docPasswordHasLetter(): boolean {
@@ -1490,11 +1492,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       password: ['', [Validators.required]]
     });
 
-    // Handle query params for doctor actions
+    // Handle query params for doctor & hospital actions
     try {
       const qAction = this.route.snapshot.queryParams['action'];
       const qPhone = this.route.snapshot.queryParams['phone'];
-      if (qAction === 'doctor-forgot-password' || qAction === 'forgot-password') {
+      const qPortal = this.route.snapshot.queryParams['portal'];
+      if (qPortal === 'hospital') {
+        this.loginPortalMode = 'hospital';
+        if (qPhone) {
+          this.Form.patchValue({ loginid: qPhone });
+        }
+      }
+      if (qAction === 'hospital-forgot-password') {
+        setTimeout(() => this.openHospitalForgotPasswordModal(qPhone), 50);
+      } else if (qAction === 'doctor-forgot-password' || qAction === 'forgot-password') {
         setTimeout(() => this.openDoctorForgotPasswordModal(qPhone), 50);
       } else if (qAction === 'doctor-register') {
         setTimeout(() => this.openDoctorRegisterModal(qPhone), 50);
@@ -1511,19 +1522,26 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const email = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();
         const savedRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
         let hasDoctorJwtRole = false;
+        let hasHospitalJwtRole = false;
         if (hasToken && token && token.includes('.')) {
           try {
             const payloadPart = token.split('.')[1];
             const decoded = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/')));
-            hasDoctorJwtRole = Array.isArray(decoded?.realm_access?.roles) && decoded.realm_access.roles.includes('DOCTOR');
+            const roles = decoded?.realm_access?.roles;
+            hasDoctorJwtRole = Array.isArray(roles) && roles.includes('DOCTOR');
+            hasHospitalJwtRole = Array.isArray(roles) && roles.includes('HOSPITAL_ADMIN');
           } catch {
             hasDoctorJwtRole = false;
+            hasHospitalJwtRole = false;
           }
         }
-        const isDoctorSession = savedRole === 'DOCTOR' || (hasDoctorJwtRole && !email);
-        const targetDashboard = isDoctorSession
-          ? '/doctor/dashboard'
-          : (email === 'testadmin@healthfamily.com' ? '/dashboards/users' : '/dashboards/analytics');
+        const isHospitalSession = savedRole === 'HOSPITAL_ADMIN' || (hasHospitalJwtRole && !email);
+        const isDoctorSession = !isHospitalSession && (savedRole === 'DOCTOR' || (hasDoctorJwtRole && !email));
+        const targetDashboard = isHospitalSession
+          ? '/hospital/dashboard'
+          : (isDoctorSession
+            ? '/doctor/dashboard'
+            : (email === 'testadmin@healthfamily.com' ? '/dashboards/users' : '/dashboards/analytics'));
         this.ngZone.run(() => {
           this.router.navigateByUrl(targetDashboard).then(navigated => {
             if (!navigated) window.location.href = targetDashboard;
@@ -1545,6 +1563,14 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.showPassword = !this.showPassword;
   }
 
+  setLoginPortalMode(mode: 'default' | 'hospital'): void {
+    this.loginPortalMode = mode;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.isDoctorPasswordError = false;
+    this.pendingDoctorApprovalAction = null;
+  }
+
   login(): void {
     this.submitted = true;
     this.errorMessage = '';
@@ -1557,6 +1583,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     const rawLoginId = String(this.Form.value.loginid || '').trim();
     const password = String(this.Form.value.password || '').trim();
+
+    if (this.loginPortalMode === 'hospital') {
+      const parsedHospitalPhone = this.parseDoctorPhone(rawLoginId);
+      if (!parsedHospitalPhone) {
+        this.errorMessage = 'Please enter a valid 10-digit Hospital Admin mobile number.';
+        return;
+      }
+      this.loginHospitalAdminWithMobile(parsedHospitalPhone.countryCode, parsedHospitalPhone.mobileNumber, password);
+      return;
+    }
 
     if (rawLoginId.includes('@')) {
       this.loginAdminWithEmail(rawLoginId, password);
@@ -1910,6 +1946,119 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loginHospitalAdminWithMobile(countryCode: string, mobileNumber: string, password: string): void {
+    this.success = true;
+    const cleanPassword = (password || '').trim();
+    const tenDigitMobile = mobileNumber.replace(/\D/g, '').slice(-10);
+
+    const payload = {
+      countryCode: countryCode || '91',
+      mobileNumber: tenDigitMobile,
+      password: cleanPassword,
+      role: 'HOSPITAL_ADMIN'
+    };
+
+    this.webApiService.LoginHospitalAdmin(payload).subscribe({
+      next: (response: any) => {
+        this.success = false;
+        const data = response?.data || {};
+        const accessToken = (data?.accessToken || response?.accessToken || '').trim();
+        const isApiSuccess =
+          Boolean(response) &&
+          response.success !== false &&
+          (response.errorCode === 0 || response.errorCode === undefined || response.errorCode === null) &&
+          (response.responseCode === 200 || response.responseCode === undefined || response.responseCode === null) &&
+          data.success !== false &&
+          Boolean(accessToken);
+
+        if (!isApiSuccess) {
+          this.errorMessage =
+            data?.message ||
+            response?.message ||
+            'Hospital admin login failed. Please verify your mobile number and password.';
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const refreshToken = (data?.refreshToken || response?.refreshToken || '').trim();
+        const expiresIn = data?.expiresIn != null ? String(data.expiresIn) : '300';
+        const refreshExpiresIn = data?.refreshExpiresIn != null ? String(data.refreshExpiresIn) : '1800';
+        const hospitalId = data?.hospitalId != null ? String(data.hospitalId) : '';
+        const employeeId = data?.employeeId != null ? String(data.employeeId) : '';
+        const adminName = data?.name || 'Hospital Admin';
+
+        // Clear any previous Admin or Doctor session keys
+        localStorage.removeItem('adminEmail');
+        localStorage.removeItem('adminProfile');
+        localStorage.removeItem('lastKnownPassword');
+        localStorage.removeItem('doctorPortalState');
+        localStorage.removeItem('doctorMobile');
+        localStorage.removeItem('doctorCountryCode');
+        localStorage.removeItem('doctorLoginExpiresIn');
+        localStorage.removeItem('tempDoctorToken');
+        localStorage.removeItem('doctor_token');
+
+        // Store Hospital Admin session
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('accessToken', accessToken);
+        if (refreshToken) {
+          localStorage.setItem('refreshToken', refreshToken);
+        }
+        localStorage.setItem('tokenType', 'Bearer');
+        localStorage.setItem('expiresIn', expiresIn);
+        localStorage.setItem('refreshExpiresIn', refreshExpiresIn);
+        localStorage.setItem('userRole', 'HOSPITAL_ADMIN');
+        localStorage.setItem('hospitalCountryCode', payload.countryCode);
+        localStorage.setItem('hospitalAdminMobile', tenDigitMobile);
+        localStorage.setItem('hospitalAdminName', adminName);
+        if (hospitalId) localStorage.setItem('hospitalId', hospitalId);
+        if (employeeId) localStorage.setItem('employeeId', employeeId);
+
+        let cachedHospName = '';
+        try {
+          const cachedRaw =
+            (hospitalId ? localStorage.getItem(`hospital_profile_${hospitalId}`) : null) ||
+            localStorage.getItem(`hospital_profile_${tenDigitMobile}`);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            cachedHospName = parsed?.hospitalDetails?.name || '';
+          }
+        } catch {}
+        if (cachedHospName) {
+          localStorage.setItem('hospitalName', cachedHospName);
+        }
+
+        localStorage.setItem('hospitalPortalState', JSON.stringify({
+          success: true,
+          hospitalId: data?.hospitalId,
+          employeeId: data?.employeeId,
+          hospitalName: cachedHospName,
+          operationalStatus: 'ACTIVE',
+          name: adminName,
+          role: 'HOSPITAL_ADMIN'
+        }));
+
+        this.CF.SetLS$('accessToken', accessToken);
+        this.CF.SetLS$('isLoggedIn', 'true');
+        this.CF.refreshLogin$.next(true);
+        this.CF.showAuth = false;
+
+        this.navigateAfterLogin('/hospital/dashboard');
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        this.success = false;
+        console.error('Hospital Admin Login API error:', error);
+        this.errorMessage = this.getDoctorAuthErrorMessage(
+          error,
+          'Invalid Hospital Admin phone number or password.',
+          'HOSPITAL_ADMIN login'
+        );
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   openDoctorResetPassword(rawInput?: string): void {
     let phone = '';
     if (rawInput) {
@@ -1918,12 +2067,21 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         phone = parsed.mobileNumber;
       }
     }
+    if (this.loginPortalMode === 'hospital') {
+      this.openHospitalForgotPasswordModal(phone);
+      return;
+    }
     this.openDoctorForgotPasswordModal(phone);
   }
 
   onForgotPasswordClick(event: Event): void {
     if (event) event.preventDefault();
     const rawLoginId = String(this.Form.value.loginid || '').trim();
+    if (this.loginPortalMode === 'hospital') {
+      const parsedPhone = this.parseDoctorPhone(rawLoginId);
+      this.openHospitalForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
+      return;
+    }
     if (rawLoginId && rawLoginId.includes('@')) {
       this.router.navigate(['/pages/forgot-password-boxed']);
       return;
@@ -1932,12 +2090,24 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.openDoctorForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
   }
 
-  openDoctorForgotPasswordModal(initialPhone?: string): void {
-    this.openDoctorRegisterModal(initialPhone, 'forgot_password');
+  openHospitalRegisterPage(): void {
+    this.router.navigate(['/pages/hospital-register']);
   }
 
-  // Doctor Registration & Password Reset Modal Handlers
-  openDoctorRegisterModal(initialPhone?: string, mode: 'register' | 'forgot_password' = 'register'): void {
+  openHospitalForgotPasswordModal(initialPhone?: string): void {
+    this.openDoctorRegisterModal(initialPhone, 'forgot_password', 'HOSPITAL_ADMIN');
+  }
+
+  openDoctorForgotPasswordModal(initialPhone?: string): void {
+    this.openDoctorRegisterModal(initialPhone, 'forgot_password', 'DOCTOR');
+  }
+
+  // Doctor & Hospital Registration / Password Reset Modal Handlers
+  openDoctorRegisterModal(
+    initialPhone?: string,
+    mode: 'register' | 'forgot_password' = 'register',
+    role: 'DOCTOR' | 'HOSPITAL_ADMIN' = 'DOCTOR'
+  ): void {
     const phoneToPreserve = initialPhone || this.doctorPhone;
     this.doctorModalMode = mode;
     this.isDoctorRegisterModalOpen = true;
@@ -1947,6 +2117,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     // Clear any stale password from background form so browser doesn't offer old credentials
     this.Form.patchValue({ password: '' });
     this.resetDoctorFlow();
+    this.doctorRole = role;
     if (phoneToPreserve) {
       this.doctorPhone = phoneToPreserve;
     }
@@ -1961,6 +2132,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   switchToDoctorRegister(): void {
+    if (this.doctorRole === 'HOSPITAL_ADMIN') {
+      this.closeDoctorRegisterModal();
+      this.openHospitalRegisterPage();
+      return;
+    }
     this.doctorModalMode = 'register';
     this.docRegError = '';
     this.docRegSuccessMsg = '';
@@ -2109,7 +2285,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
           if (this.doctorModalMode === 'forgot_password') {
             if (isUserNotFound) {
-              this.docRegError = 'This mobile number is not registered. Only registered doctors can reset their password.';
+              this.docRegError = this.doctorRole === 'HOSPITAL_ADMIN'
+                ? 'This mobile number is not registered as an active Hospital Admin.'
+                : 'This mobile number is not registered. Only registered doctors can reset their password.';
             } else {
               this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number.';
             }
@@ -2458,8 +2636,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (cleanPwd.length < 6) {
-      this.docRegError = 'Password must be at least 6 characters long.';
+    const minPwdLength = this.doctorRole === 'HOSPITAL_ADMIN' ? 8 : 6;
+    if (cleanPwd.length < minPwdLength || cleanPwd.length > 64) {
+      this.docRegError = `Password must be between ${minPwdLength} and 64 characters long.`;
       return;
     }
 
@@ -2534,15 +2713,21 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           return;
         }
 
+        const roleUsed = this.doctorRole || 'DOCTOR';
         this.docRegLoading = false;
         // Flow: Set Password -> Direct to Login Screen with newly created credentials
         this.closeDoctorRegisterModal();
+        if (roleUsed === 'HOSPITAL_ADMIN') {
+          this.loginPortalMode = 'hospital';
+        }
         this.Form.patchValue({
           loginid: rawPhone,
           password: cleanPwd
         });
         if (isReset) {
-          this.successMessage = 'Doctor password reset successfully! Signing in with your new password...';
+          this.successMessage = roleUsed === 'HOSPITAL_ADMIN'
+            ? 'Hospital Admin password reset successfully! Signing in with your new password...'
+            : 'Doctor password reset successfully! Signing in with your new password...';
         } else {
           this.successMessage = 'Password set successfully! Signing in with your new password...';
         }

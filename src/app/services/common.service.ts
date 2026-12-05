@@ -115,6 +115,53 @@ export class CommonService {
   public LogoutDoctor(token: string) {
     return this.api.LogoutDoctor(token);
   }
+  public RegisterHospital(body: any) {
+    return this.api.RegisterHospital(body);
+  }
+  public LoginHospitalAdmin(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    password: string;
+    role?: string;
+  }) {
+    return this.api.LoginHospitalAdmin(body);
+  }
+  public UpdateHospitalDetails(body: any, token?: string) {
+    return this.api.UpdateHospitalDetails(body, token);
+  }
+  public SendHospitalOtp(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    purpose?: string;
+    role?: string;
+    resendOtp?: boolean;
+  }) {
+    return this.api.SendHospitalOtp(body);
+  }
+  public VerifyHospitalOtp(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    otpCode: string;
+    purpose?: string;
+    role?: string;
+  }) {
+    return this.api.VerifyHospitalOtp(body);
+  }
+  public ResetHospitalPassword(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    newPassword: string;
+    confirmPassword: string;
+    role?: string;
+  }) {
+    return this.api.ResetHospitalPassword(body);
+  }
+  public RefreshUserServiceToken(refreshToken: string) {
+    return this.api.RefreshUserServiceToken(refreshToken);
+  }
+  public LogoutHospitalAdmin(token: string) {
+    return this.api.LogoutHospitalAdmin(token);
+  }
   public VerifyOtp(email: string, otp: string) {
     return this.api.VerifyOtp(email, otp);
   }

@@ -38,6 +38,7 @@ export class AuthGuard implements CanActivate {
 
     const email = storedEmail || profileEmail;
     let hasDoctorJwtRole = false;
+    let hasHospitalJwtRole = false;
     if (hasValidToken && token && token.includes('.')) {
       try {
         const base64Url = token.split('.')[1];
@@ -46,12 +47,23 @@ export class AuthGuard implements CanActivate {
         const decoded = JSON.parse(atob(padded));
         const roles = decoded?.realm_access?.roles;
         hasDoctorJwtRole = Array.isArray(roles) && roles.includes('DOCTOR');
+        hasHospitalJwtRole = Array.isArray(roles) && roles.includes('HOSPITAL_ADMIN');
       } catch {
         hasDoctorJwtRole = false;
+        hasHospitalJwtRole = false;
       }
     }
 
-    const isDoctorSession = userRole === 'DOCTOR' || (hasDoctorJwtRole && !storedEmail);
+    const isHospitalSession = userRole === 'HOSPITAL_ADMIN' || (hasHospitalJwtRole && !storedEmail);
+    const isDoctorSession = !isHospitalSession && (userRole === 'DOCTOR' || (hasDoctorJwtRole && !storedEmail));
+
+    if (isHospitalSession) {
+      const isHospitalRoute = targetUrl === '/hospital' || targetUrl.startsWith('/hospital/');
+      if (!isHospitalRoute) {
+        return this.router.parseUrl('/hospital/dashboard');
+      }
+      return true;
+    }
 
     if (isDoctorSession) {
       const isDoctorRoute =
@@ -64,7 +76,13 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    if (targetUrl === '/doctor' || targetUrl.startsWith('/doctor/') || targetUrl === '/doctor-portal') {
+    if (
+      targetUrl === '/doctor' ||
+      targetUrl.startsWith('/doctor/') ||
+      targetUrl === '/doctor-portal' ||
+      targetUrl === '/hospital' ||
+      targetUrl.startsWith('/hospital/')
+    ) {
       const fallbackAdminRoute = email === 'testadmin@healthfamily.com' ? '/dashboards/users' : '/dashboards/analytics';
       return this.router.parseUrl(fallbackAdminRoute);
     }
