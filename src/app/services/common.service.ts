@@ -95,6 +95,15 @@ export class CommonService {
   }) {
     return this.api.RegisterDoctorPassword(body);
   }
+  public ResetDoctorPassword(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    newPassword: string;
+    confirmPassword: string;
+    role?: string;
+  }) {
+    return this.api.ResetDoctorPassword(body);
+  }
   public LoginDoctorPassword(body: {
     countryCode?: string;
     mobileNumber: string;

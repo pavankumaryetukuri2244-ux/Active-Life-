@@ -2497,15 +2497,24 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     this.docRegLoading = true;
 
-    const payload = {
-      countryCode: this.doctorCountryCode || '91',
-      mobileNumber: rawPhone,
-      password: cleanPwd,
-      confirmPassword: cleanConfirm,
-      role: this.doctorRole || 'DOCTOR'
-    };
+    const isReset = this.doctorModalMode === 'forgot_password' || this.docNextStep === 'RESET_PASSWORD';
+    const request$ = isReset
+      ? this.webApiService.ResetDoctorPassword({
+          countryCode: this.doctorCountryCode || '91',
+          mobileNumber: rawPhone,
+          newPassword: cleanPwd,
+          confirmPassword: cleanConfirm,
+          role: this.doctorRole || 'DOCTOR'
+        })
+      : this.webApiService.RegisterDoctorPassword({
+          countryCode: this.doctorCountryCode || '91',
+          mobileNumber: rawPhone,
+          password: cleanPwd,
+          confirmPassword: cleanConfirm,
+          role: this.doctorRole || 'DOCTOR'
+        });
 
-    this.webApiService.RegisterDoctorPassword(payload).subscribe({
+    request$.subscribe({
       next: (res: any) => {
         const data = res?.data || {};
         const isApiSuccess =
@@ -2526,7 +2535,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         }
 
         this.docRegLoading = false;
-        const isReset = this.doctorModalMode === 'forgot_password';
         // Flow: Set Password -> Direct to Login Screen with newly created credentials
         this.closeDoctorRegisterModal();
         this.Form.patchValue({

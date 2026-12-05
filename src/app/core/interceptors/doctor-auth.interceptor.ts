@@ -29,6 +29,7 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
     const isRegisterEndpoint =
       req.url.includes('doctors/register') ||
       req.url.includes('register-password') ||
+      req.url.includes('reset-password') ||
       req.url.includes('doctor/register') ||
       req.url.includes('doctor-registration') ||
       req.url.includes('verify-otp') ||

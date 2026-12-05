@@ -309,6 +309,32 @@ export class WebapiService {
   }
 
   /**
+   * Role-based Reset Password API for Doctor Forgot/Reset Password flow.
+   * Targets https://api.activelifedeveloper.com/userservice/v1/auth/reset-password with role: 'DOCTOR'.
+   */
+  public ResetDoctorPassword(body: {
+    countryCode?: string;
+    mobileNumber: string;
+    newPassword: string;
+    confirmPassword: string;
+    role?: string;
+  }) {
+    const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
+    const url = `${baseUserService}/v1/auth/reset-password`;
+    const payload = {
+      countryCode: body.countryCode || '91',
+      mobileNumber: body.mobileNumber,
+      newPassword: body.newPassword,
+      confirmPassword: body.confirmPassword,
+      role: body.role || 'DOCTOR'
+    };
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.Http.post<any>(url, payload, { headers }).pipe(
+      timeout(15000)
+    );
+  }
+
+  /**
    * Doctor web login with mobile + password.
    * Targets /userservice/v1/auth/login/verify-password with role: 'DOCTOR'.
    */
