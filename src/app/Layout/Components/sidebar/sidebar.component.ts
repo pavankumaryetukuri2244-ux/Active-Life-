@@ -644,9 +644,30 @@ export class SidebarComponent implements OnInit {
           },
           {
             type: 'link',
+            title: 'Doctors',
+            route: '/hospital/doctors',
+            icon: 'pe-7s-id',
+            activeMenu: 'hospitalDoctorsMenu'
+          },
+          {
+            type: 'link',
+            title: 'Block Dates',
+            route: '/hospital/block-dates',
+            icon: 'pe-7s-date',
+            activeMenu: 'hospitalBlockDatesMenu'
+          },
+          {
+            type: 'link',
+            title: 'Patients',
+            route: '/hospital/patients',
+            icon: 'pe-7s-users',
+            activeMenu: 'hospitalPatientsMenu'
+          },
+          {
+            type: 'link',
             title: 'Hospital Profile',
             route: '/hospital/profile',
-            icon: 'pe-7s-id',
+            icon: 'pe-7s-culture',
             activeMenu: 'hospitalProfileMenu'
           }
         ];

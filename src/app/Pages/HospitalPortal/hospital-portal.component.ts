@@ -1,14 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { WebapiService } from '../../services/webapi.service';
+import { DoctorService } from '../../services/doctor.service';
+import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '../../core/models/doctor-api.models';
 
 @Component({
   selector: 'app-hospital-portal',
   templateUrl: './hospital-portal.component.html',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   styles: [`
     .hp-page {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -154,6 +156,14 @@ export class HospitalPortalComponent implements OnInit {
   errorMsg = '';
   serverFieldErrors: Array<{ field: string; message: string }> = [];
 
+  // Live Doctor-Service Consultations Dashboard & Today's Queue
+  hospitalDoctors: DoctorProfileData[] = [];
+  selectedDashboardDoctorId = '';
+  dashboardData: DoctorDashboardResponse | null = null;
+  todayAppointmentsList: ConsultationRecord[] = [];
+  isLoadingMetrics = true;
+  metricsError = '';
+
   hospitalTypes = [
     { id: 1, name: 'Multi-Specialty Hospital' },
     { id: 2, name: 'Specialty Clinic / Nursing Home' },
@@ -168,7 +178,8 @@ export class HospitalPortalComponent implements OnInit {
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private webApiService: WebapiService
+    private webApiService: WebapiService,
+    private doctorService: DoctorService
   ) {}
 
   ngOnInit(): void {
@@ -182,6 +193,42 @@ export class HospitalPortalComponent implements OnInit {
 
     this.initEditForm();
     this.loadSessionAndCachedProfile();
+    this.loadDoctorsAndDashboardMetrics();
+  }
+
+  async loadDoctorsAndDashboardMetrics(): Promise<void> {
+    this.isLoadingMetrics = true;
+    this.metricsError = '';
+
+    const docIdNum = this.selectedDashboardDoctorId ? Number(this.selectedDashboardDoctorId) : null;
+
+    const [docsRes, dashRes, todayRes] = await Promise.all([
+      this.hospitalDoctors.length ? Promise.resolve({ success: true, data: this.hospitalDoctors }) : this.doctorService.getDoctorsList(),
+      this.doctorService.getConsultationsDashboard(docIdNum),
+      this.doctorService.getTodayConsultations(docIdNum)
+    ]);
+
+    if (docsRes.success && Array.isArray(docsRes.data)) {
+      this.hospitalDoctors = docsRes.data;
+    }
+
+    if (dashRes.success && dashRes.data) {
+      this.dashboardData = dashRes.data;
+    } else if (dashRes.message) {
+      this.metricsError = dashRes.message;
+    }
+
+    if (todayRes.success && Array.isArray(todayRes.data)) {
+      this.todayAppointmentsList = todayRes.data;
+    } else {
+      this.todayAppointmentsList = [];
+    }
+
+    this.isLoadingMetrics = false;
+  }
+
+  onDashboardDoctorChange(): void {
+    this.loadDoctorsAndDashboardMetrics();
   }
 
   private initEditForm(): void {

@@ -39,8 +39,22 @@ export interface MasterDataResponse {
   medicationForms?: Array<{ id: number; name: string } | string>;
 }
 
+export interface DoctorDocumentItem {
+  documentId?: number;
+  documentName?: string;
+  documentType?: string;
+  documentUrl?: string;
+  uploadedAt?: string;
+}
+
+export interface DoctorRegistrationStep {
+  label: string;
+  completed: boolean;
+}
+
 export interface DoctorProfileData {
   id?: number;
+  hospitalId?: number;
   fullName: string;
   mobileNumber: string;
   gender: 'MALE' | 'FEMALE' | 'OTHER' | string;
@@ -48,22 +62,32 @@ export interface DoctorProfileData {
   qualification: string;
   specializationId?: number;
   specializationName?: string;
-  specialization?: string;
+  specialization?: string | { id: number; categoryName: string };
   departmentId?: number | null;
   departmentName?: string;
+  department?: { id: number; categoryName: string } | null;
   professionalExperienceDate?: string;
+  yearsOfExperience?: number;
   registrationNumber?: string;
   registrationCouncil?: string;
   hospitalName?: string;
+  hospitals?: Array<{ id: number; hospitalName: string }>;
+  hospitalIds?: number[];
   address?: string;
   pinCode?: string;
-  consultationModes?: string[];
+  consultationModes?: Array<string | { id: number; modeCode: string; displayName: string }>;
+  consultationModeIds?: number[];
   profilePhotoUrl?: string | null;
   documentUrls?: string[] | null;
-  registrationStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'NOT_REGISTERED' | 'REGISTERED' | string;
+  documents?: DoctorDocumentItem[];
+  registrationStatus?: 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'NOT_REGISTERED' | 'REGISTERED' | string;
+  registrationStatusLabel?: string;
   isProfileVerified?: boolean;
   isProfileComplete?: boolean;
-  rejectionReason?: string;
+  rejectionReason?: string | null;
+  steps?: DoctorRegistrationStep[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface SlotConfigInfo {
@@ -97,6 +121,8 @@ export interface WeeklyScheduleResponse {
 
 export interface BlockDateEntry {
   id: number;
+  doctorId?: number;
+  doctorName?: string;
   type?: 'SINGLE' | 'RANGE' | string;
   startDate: string;
   endDate?: string | null;
@@ -107,6 +133,8 @@ export interface BlockDateEntry {
 export interface ConsultationRecord {
   id?: number;
   appointmentId?: number;
+  doctorId?: number;
+  doctorName?: string;
   patientId?: number;
   patientCode?: string;
   patientName?: string;
@@ -115,6 +143,9 @@ export interface ConsultationRecord {
   gender?: string;
   bloodGroup?: string;
   consultationMode?: string;
+  consultationLabel?: string;
+  scheduleStatus?: string;
+  appointmentType?: string;
   mode?: string;
   appointmentTime?: string;
   slotTime?: string;
@@ -166,6 +197,39 @@ export interface PrescriptionSubmissionPayload {
   description?: string;
 }
 
+export interface HospitalPatientProfile {
+  fullName?: string;
+  dateOfBirth?: string;
+  age?: number;
+  gender?: string;
+  address?: string;
+  email?: string;
+  bloodGroup?: string;
+  heightCm?: number;
+  weightKg?: number;
+  profilePhotoUrl?: string | null;
+  emergencyContactName?: string;
+  emergencyContactRelationship?: string;
+  emergencyContactNumber?: string;
+  hasAllergies?: boolean;
+  allergies?: string[];
+  hasMedicalConditions?: boolean;
+  medicalConditions?: string[];
+}
+
+export interface HospitalMedicalRecord {
+  recordId?: number;
+  reportName?: string;
+  recordType?: string;
+  categoryName?: string;
+  hospitalName?: string;
+  doctorName?: string;
+  recordDate?: string;
+  description?: string;
+  medicines?: any[];
+  files?: any[];
+}
+
 export interface PatientDirectoryItem {
   id?: number;
   patientId?: number;
@@ -189,6 +253,14 @@ export interface PatientDirectoryItem {
   lastVisitDate?: string;
   totalVisits?: number;
   recordCount?: number;
+  queueGroup?: 'TODAY' | 'SCHEDULED' | 'COMPLETED' | string;
+  appointmentId?: number;
+  doctorId?: number;
+  doctorName?: string;
+  appointmentDate?: string;
+  appointmentTime?: string;
+  appointmentStatus?: string;
+  profile?: HospitalPatientProfile;
   conditions?: string[] | string;
   chronicConditions?: string[] | string;
   medicalConditions?: string[] | string;
@@ -196,7 +268,7 @@ export interface PatientDirectoryItem {
   consultations?: any[];
   visits?: any[];
   records?: any[];
-  medicalRecords?: any[];
+  medicalRecords?: HospitalMedicalRecord[];
   consultationHistory?: any[];
   history?: any[];
   visitHistory?: any[];

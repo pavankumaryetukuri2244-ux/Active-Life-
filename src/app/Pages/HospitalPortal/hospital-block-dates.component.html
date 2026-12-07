@@ -1,0 +1,153 @@
+<div class="hb-page">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #0F172A;">Doctor Leave &amp; Block Dates</h1>
+      <p style="font-size: 13.5px; color: #64748B; margin: 2px 0 0 0;">
+        Block unavailable dates across hospital doctors and restore schedules with one click
+      </p>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
+      (click)="loadData()" [disabled]="isLoading">
+      {{ isLoading ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  @if (errorMsg) {
+    <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3 fw-semibold" style="font-size: 13.5px;">
+      {{ errorMsg }}
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold"
+      style="background: #ECFDF5; color: #047857; font-size: 13.5px;">
+      {{ successMsg }}
+    </div>
+  }
+
+  <div class="row g-4">
+    <!-- Left: Block Form -->
+    <div class="col-lg-5">
+      <div class="hb-card">
+        <h2 style="font-size: 17px; font-weight: 700; margin: 0 0 14px 0; color: #0F172A;">
+          Block Doctor Availability
+        </h2>
+
+        <div class="mb-3">
+          <label class="hb-label">Select Hospital Doctor *</label>
+          <select class="hb-input" [(ngModel)]="selectedDoctorId">
+            <option value="">Choose a Doctor</option>
+            @for (doc of doctors; track doc.id) {
+              <option [value]="doc.id">{{ doc.fullName }} (ID: {{ doc.id }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="hb-label">Block Type *</label>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm flex-fill fw-semibold"
+              [ngClass]="blockType === 'SINGLE' ? 'btn-primary' : 'btn-light'"
+              style="border-radius: 10px; padding: 8px;" (click)="blockType = 'SINGLE'">
+              Single Date
+            </button>
+            <button type="button" class="btn btn-sm flex-fill fw-semibold"
+              [ngClass]="blockType === 'RANGE' ? 'btn-primary' : 'btn-light'"
+              style="border-radius: 10px; padding: 8px;" (click)="blockType = 'RANGE'">
+              Date Range
+            </button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div [class]="blockType === 'RANGE' ? 'col-6' : 'col-12'">
+            <label class="hb-label">Start Date *</label>
+            <input type="date" class="hb-input" [(ngModel)]="startDate" [min]="todayMin" />
+          </div>
+          @if (blockType === 'RANGE') {
+            <div class="col-6">
+              <label class="hb-label">End Date *</label>
+              <input type="date" class="hb-input" [(ngModel)]="endDate" [min]="startDate || todayMin" />
+            </div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="hb-label">Reason * (max 100 chars)</label>
+          <input type="text" class="hb-input" [(ngModel)]="reason" maxlength="100" placeholder="e.g. Vacation, Conference, Leave" />
+        </div>
+
+        <div class="mb-3">
+          <label class="hb-label">Note (Optional, max 500 chars)</label>
+          <textarea class="hb-input" rows="2" [(ngModel)]="note" maxlength="500" placeholder="e.g. Out of town"></textarea>
+        </div>
+
+        <div class="p-2 px-3 rounded-3 mb-3" style="background: #FFFBEB; border: 1px solid #FEF3C7; font-size: 12px; color: #92400E;">
+          Overlapping booked appointments will be cancelled automatically and affected patients will be notified.
+        </div>
+
+        <button type="button" class="btn btn-primary w-100 fw-semibold py-2" style="border-radius: 12px;"
+          (click)="addBlock()" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Blocking Dates...' : 'Block Selected Dates' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Hospital Blocked Dates List -->
+    <div class="col-lg-7">
+      <div class="hb-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <h2 style="font-size: 17px; font-weight: 700; margin: 0; color: #0F172A;">
+            Active Blocked Dates ({{ filteredBlocks.length }})
+          </h2>
+          <select class="hb-input" style="max-width: 240px; padding: 6px 10px; font-size: 13px;" [(ngModel)]="filterDoctorId">
+            <option value="">All Hospital Doctors</option>
+            @for (doc of doctors; track doc.id) {
+              <option [value]="doc.id">{{ doc.fullName }}</option>
+            }
+          </select>
+        </div>
+
+        @if (isLoading) {
+          <div class="text-center py-5 text-muted">
+            <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+            Loading blocked dates...
+          </div>
+        } @else if (filteredBlocks.length === 0) {
+          <div class="text-center py-5" style="color: #94A3B8; font-size: 14px;">
+            No blocked dates recorded across your hospital doctors.
+          </div>
+        } @else {
+          <div class="d-flex flex-column gap-3">
+            @for (b of filteredBlocks; track b.id) {
+              <div class="hb-block-row">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                  <div>
+                    <div class="d-flex align-items-center gap-2">
+                      <strong style="font-size: 15px; color: #0F172A;">{{ b.doctorName || ('Doctor #' + b.doctorId) }}</strong>
+                      <span class="badge bg-warning-subtle text-warning-emphasis border" style="font-size: 11px;">
+                        {{ b.reason || 'Blocked' }}
+                      </span>
+                    </div>
+                    <div style="font-size: 13px; color: #475569; margin-top: 4px;">
+                      <strong>Dates:</strong> {{ b.startDate }}
+                      @if (b.endDate && b.endDate !== b.startDate) {
+                        <span> to {{ b.endDate }}</span>
+                      }
+                    </div>
+                    @if (b.note) {
+                      <div style="font-size: 12.5px; color: #64748B; margin-top: 2px;">Note: {{ b.note }}</div>
+                    }
+                  </div>
+                  <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" style="border-radius: 8px;"
+                    (click)="unblock(b.id)" [disabled]="unblockingId === b.id">
+                    {{ unblockingId === b.id ? 'Unblocking...' : 'Unblock' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

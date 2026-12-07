@@ -1,0 +1,237 @@
+<div class="hp-pat-page">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #0F172A;">Hospital Patients &amp; Records</h1>
+      <p style="font-size: 13.5px; color: #64748B; margin: 2px 0 0 0;">
+        Patients booked across hospital doctors grouped by TODAY, SCHEDULED, and COMPLETED
+      </p>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
+      (click)="fetchPatients()" [disabled]="isLoading">
+      {{ isLoading ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <!-- Search + Doctor Filter + Queue Group Pills -->
+  <div class="bg-white border rounded-4 p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+      <input type="text" class="form-control" style="max-width: 300px; border-radius: 10px;"
+        [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange($event)" maxlength="100"
+        placeholder="Search patient name..." />
+      <select class="form-select" style="max-width: 240px; border-radius: 10px;"
+        [(ngModel)]="selectedDoctorId" (ngModelChange)="onDoctorFilterChange()">
+        <option value="">All Hospital Doctors</option>
+        @for (doc of doctors; track doc.id) {
+          <option [value]="doc.id">{{ doc.fullName }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      @for (grp of ['ALL', 'TODAY', 'SCHEDULED', 'COMPLETED']; track grp) {
+        <button type="button" class="btn btn-sm fw-semibold"
+          [ngClass]="queueFilter === grp ? 'btn-primary' : 'btn-light'"
+          style="border-radius: 10px;"
+          (click)="queueFilter = $any(grp)">
+          {{ grp }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="bg-white border rounded-4 text-center py-5">
+      <div class="spinner-border text-primary mb-2"></div>
+      <div style="font-size: 14px; color: #64748B;">Loading patient records...</div>
+    </div>
+  } @else if (errorMsg) {
+    <div class="alert alert-danger border-0 rounded-3">{{ errorMsg }}</div>
+  } @else {
+    <div class="row g-4">
+      <div class="col-lg-6 d-flex flex-column gap-3">
+        @if (filteredPatients.length === 0) {
+          <div class="bg-white border rounded-4 text-center py-5 text-muted">
+            No patients found matching the selected filters.
+          </div>
+        } @else {
+          @for (p of filteredPatients; track (p.appointmentId || p.userId || $index)) {
+            <div class="hp-pat-card" [class.selected]="selectedPatient === p" (click)="selectPatient(p)">
+              <div class="d-flex align-items-start justify-content-between gap-2">
+                <div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <strong style="font-size: 16px; color: #0F172A;">{{ getDisplayName(p) }}</strong>
+                    @if (p.queueGroup) {
+                      <span class="hp-q-pill" [ngClass]="getQueueClass(p.queueGroup)">{{ p.queueGroup }}</span>
+                    }
+                  </div>
+                  <div style="font-size: 13px; color: #64748B; margin-top: 2px;">
+                    @if (p.age) { {{ p.age }} yrs &bull; }
+                    {{ p.gender || '—' }}
+                    @if (p.bloodGroup) { &bull; {{ p.bloodGroup }} }
+                  </div>
+                  @if (p.doctorName) {
+                    <div style="font-size: 12.5px; color: #475569; margin-top: 4px;">
+                      Doctor: <strong>{{ p.doctorName }}</strong>
+                      @if (p.appointmentDate) { &bull; {{ p.appointmentDate }} }
+                      @if (p.appointmentTime) { ({{ p.appointmentTime }}) }
+                    </div>
+                  }
+                </div>
+
+                <div class="text-end">
+                  <span class="badge bg-light text-dark border" style="font-size: 11.5px;">
+                    {{ p.recordCount ?? (p.medicalRecords?.length || 0) }} records
+                  </span>
+                  @if (p.appointmentStatus) {
+                    <div style="font-size: 11px; color: #64748B; margin-top: 4px;">{{ p.appointmentStatus }}</div>
+                  }
+                </div>
+              </div>
+
+              <div class="mt-2 p-2 rounded-3" style="background: #F8FAFC; font-size: 12.5px; color: #475569;">
+                Conditions: <strong class="text-dark">{{ getConditions(p) }}</strong>
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Patient Profile & Medical Records Drawer -->
+      <div class="col-lg-6">
+        @if (selectedPatient) {
+          <div class="hp-pat-detail">
+            <div class="d-flex align-items-start justify-content-between gap-3 pb-3 mb-3 border-bottom">
+              <div class="d-flex align-items-center gap-3">
+                @if (selectedPatient.profile?.profilePhotoUrl) {
+                  <img [src]="commonService.formatMediaUrl(selectedPatient.profile?.profilePhotoUrl)"
+                    alt="Patient" style="width: 56px; height: 56px; border-radius: 14px; object-fit: cover;" />
+                } @else {
+                  <div style="width: 56px; height: 56px; border-radius: 14px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">
+                    {{ getDisplayName(selectedPatient).charAt(0).toUpperCase() }}
+                  </div>
+                }
+                <div>
+                  @if (selectedPatient.userId) {
+                    <div style="font-size: 11.5px; font-weight: 700; color: #0284C7;">USER #{{ selectedPatient.userId }}</div>
+                  }
+                  <h2 style="font-size: 19px; font-weight: 700; margin: 2px 0;">{{ getDisplayName(selectedPatient) }}</h2>
+                  <div style="font-size: 13px; color: #64748B;">
+                    {{ selectedPatient.profile?.age || selectedPatient.age || '—' }} yrs &bull;
+                    {{ selectedPatient.profile?.gender || selectedPatient.gender || '—' }} &bull;
+                    Blood {{ selectedPatient.profile?.bloodGroup || selectedPatient.bloodGroup || '—' }}
+                  </div>
+                </div>
+              </div>
+              @if (selectedPatient.queueGroup) {
+                <span class="hp-q-pill" [ngClass]="getQueueClass(selectedPatient.queueGroup)">
+                  {{ selectedPatient.queueGroup }}
+                </span>
+              }
+            </div>
+
+            <!-- Patient Bio & Physicals -->
+            <div class="row g-2 mb-3" style="font-size: 13px;">
+              @if (selectedPatient.profile?.dateOfBirth) {
+                <div class="col-6"><span class="text-muted">DOB:</span> <strong>{{ selectedPatient.profile?.dateOfBirth }}</strong></div>
+              }
+              @if (selectedPatient.profile?.email) {
+                <div class="col-6"><span class="text-muted">Email:</span> <strong>{{ selectedPatient.profile?.email }}</strong></div>
+              }
+              @if (selectedPatient.profile?.heightCm || selectedPatient.profile?.weightKg) {
+                <div class="col-6">
+                  <span class="text-muted">Vitals:</span>
+                  <strong>{{ selectedPatient.profile?.heightCm || '—' }} cm / {{ selectedPatient.profile?.weightKg || '—' }} kg</strong>
+                </div>
+              }
+              @if (selectedPatient.profile?.address) {
+                <div class="col-6"><span class="text-muted">Address:</span> <strong>{{ selectedPatient.profile?.address }}</strong></div>
+              }
+              @if (selectedPatient.lastVisit) {
+                <div class="col-6"><span class="text-muted">Last Visit:</span> <strong>{{ selectedPatient.lastVisit }}</strong></div>
+              }
+              @if (selectedPatient.appointmentId) {
+                <div class="col-6"><span class="text-muted">Appt ID:</span> <strong>#{{ selectedPatient.appointmentId }}</strong></div>
+              }
+            </div>
+
+            <!-- Emergency Contact -->
+            @if (selectedPatient.profile?.emergencyContactName || selectedPatient.profile?.emergencyContactNumber) {
+              <div class="p-2 px-3 rounded-3 mb-3" style="background: #F0F9FF; border: 1px solid #BAE6FD; font-size: 12.5px;">
+                <strong style="color: #0369A1;">Emergency Contact:</strong>
+                {{ selectedPatient.profile?.emergencyContactName }}
+                @if (selectedPatient.profile?.emergencyContactRelationship) {
+                  ({{ selectedPatient.profile?.emergencyContactRelationship }})
+                }
+                &mdash; {{ selectedPatient.profile?.emergencyContactNumber }}
+              </div>
+            }
+
+            <!-- Conditions & Allergies -->
+            <div class="row g-2 mb-3" style="font-size: 13px;">
+              <div class="col-6">
+                <div class="text-muted fw-semibold" style="font-size: 12px;">Medical Conditions</div>
+                <div><strong>{{ getConditions(selectedPatient) }}</strong></div>
+              </div>
+              <div class="col-6">
+                <div class="text-muted fw-semibold" style="font-size: 12px;">Allergies</div>
+                <div><strong>{{ getAllergies(selectedPatient) }}</strong></div>
+              </div>
+            </div>
+
+            <!-- Medical Records -->
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 10px;">
+                Medical Records ({{ selectedPatient.medicalRecords?.length || 0 }})
+              </div>
+              @if (!selectedPatient.medicalRecords?.length) {
+                <div style="font-size: 13px; color: #94A3B8;">No active medical records returned for this patient.</div>
+              } @else {
+                <div class="d-flex flex-column gap-2">
+                  @for (rec of selectedPatient.medicalRecords!; track (rec.recordId || $index)) {
+                    <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
+                      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                          <strong style="font-size: 14px; color: #0F172A;">{{ rec.reportName || rec.recordType || 'Medical Record' }}</strong>
+                          @if (rec.categoryName) {
+                            <span class="badge bg-white text-secondary border ms-2" style="font-size: 11px;">{{ rec.categoryName }}</span>
+                          }
+                        </div>
+                        <span style="font-size: 11.5px; color: #64748B;">{{ rec.recordDate }}</span>
+                      </div>
+                      <div style="font-size: 12.5px; color: #475569;">
+                        @if (rec.doctorName) { <span>By {{ rec.doctorName }}</span> }
+                        @if (rec.hospitalName) { <span> &bull; {{ rec.hospitalName }}</span> }
+                      </div>
+                      @if (rec.description) {
+                        <div style="font-size: 12.5px; color: #334155; margin-top: 4px;">{{ rec.description }}</div>
+                      }
+                      @if (rec.medicines?.length) {
+                        <div class="mt-2 d-flex flex-wrap gap-1">
+                          @for (med of rec.medicines!; track $index) {
+                            <span class="badge bg-success-subtle text-success-emphasis border" style="font-size: 11px;">
+                              {{ med.medicineName || med.name }} {{ med.dosage || '' }}
+                            </span>
+                          }
+                        </div>
+                      }
+                      @if (rec.files?.length) {
+                        <div class="mt-2 d-flex flex-wrap gap-2">
+                          @for (f of rec.files!; track $index) {
+                            <a [href]="commonService.formatMediaUrl(f.fileUrl || f.url || f)" target="_blank" rel="noopener"
+                              class="badge bg-white text-primary text-decoration-none border p-1 px-2">
+                              {{ f.fileName || f.name || ('File ' + ($index + 1)) }} &nearr;
+                            </a>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

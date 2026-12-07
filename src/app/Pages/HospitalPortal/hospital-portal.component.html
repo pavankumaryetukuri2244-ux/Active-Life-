@@ -76,6 +76,172 @@
   }
 
   @if (activeTab === 'overview') {
+    <!-- Live Hospital Consultations & Today's Queue (Doctor-Service) -->
+    <div class="hp-card mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <h2 style="font-size: 17px; font-weight: 700; margin: 0; color: #0F172A;">
+            Hospital Consultations &amp; Today's Appointments
+          </h2>
+          <p style="font-size: 12.5px; color: #64748B; margin: 2px 0 0 0;">
+            Aggregated across all hospital doctors or filtered by a single doctor
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select class="form-select form-select-sm" style="min-width: 210px; border-radius: 10px;"
+            [(ngModel)]="selectedDashboardDoctorId" (ngModelChange)="onDashboardDoctorChange()">
+            <option value="">All Hospital Doctors ({{ hospitalDoctors.length }})</option>
+            @for (doc of hospitalDoctors; track doc.id) {
+              <option [value]="doc.id">{{ doc.fullName }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
+            (click)="loadDoctorsAndDashboardMetrics()" [disabled]="isLoadingMetrics">
+            {{ isLoadingMetrics ? 'Loading...' : 'Refresh' }}
+          </button>
+        </div>
+      </div>
+
+      @if (metricsError && !dashboardData) {
+        <div class="alert alert-warning border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13px;">
+          {{ metricsError }}
+        </div>
+      }
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
+            <div style="font-size: 11.5px; color: #64748B; font-weight: 600;">Today Appts</div>
+            <div style="font-size: 22px; font-weight: 700; color: #0F172A;">{{ dashboardData?.todayAppointments ?? 0 }}</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
+            <div style="font-size: 11.5px; color: #64748B; font-weight: 600;">Patients Today</div>
+            <div style="font-size: 22px; font-weight: 700; color: #0284C7;">{{ dashboardData?.patientsToday ?? 0 }}</div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 border" style="background: #FFFBEB;">
+            <div style="font-size: 11.5px; color: #B45309; font-weight: 600;">Pending</div>
+            <div style="font-size: 22px; font-weight: 700; color: #B45309;">{{ dashboardData?.pendingAppointments ?? 0 }}</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="p-3 rounded-3 border" style="background: #ECFDF5;">
+            <div style="font-size: 11.5px; color: #047857; font-weight: 600;">Completed</div>
+            <div style="font-size: 22px; font-weight: 700; color: #047857;">{{ dashboardData?.completedAppointments ?? 0 }}</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-12">
+          <div class="p-3 rounded-3 border" style="background: #EFF6FF;">
+            <div style="font-size: 11.5px; color: #1D4ED8; font-weight: 600;">Appointment Load</div>
+            <div style="font-size: 20px; font-weight: 700; color: #1D4ED8;">{{ dashboardData?.appointmentLoad || 'LOW' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming & Completed Sections -->
+      <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+          <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
+            <div style="font-size: 13.5px; font-weight: 700; color: #0F172A; margin-bottom: 10px;">
+              Upcoming Consultations ({{ dashboardData?.upcoming?.length || 0 }})
+            </div>
+            @if (!dashboardData?.upcoming?.length) {
+              <div style="font-size: 13px; color: #94A3B8;">No upcoming appointments scheduled today.</div>
+            } @else {
+              <div class="d-flex flex-column gap-2">
+                @for (item of dashboardData!.upcoming!; track (item.appointmentId || $index)) {
+                  <div class="p-2 px-3 bg-white rounded-3 border d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                      <strong style="font-size: 13.5px;">{{ item.patientName || 'Patient' }}</strong>
+                      <div style="font-size: 12px; color: #64748B;">
+                        {{ item.doctorName || ('Doctor #' + item.doctorId) }} &bull; {{ item.appointmentTime }} &bull; {{ item.consultationLabel || item.consultationMode }}
+                      </div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary-emphasis" style="font-size: 11px;">
+                      {{ item.scheduleStatus || item.status }}
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
+            <div style="font-size: 13.5px; font-weight: 700; color: #0F172A; margin-bottom: 10px;">
+              Completed Consultations ({{ dashboardData?.completed?.length || 0 }})
+            </div>
+            @if (!dashboardData?.completed?.length) {
+              <div style="font-size: 13px; color: #94A3B8;">No completed appointments yet today.</div>
+            } @else {
+              <div class="d-flex flex-column gap-2">
+                @for (item of dashboardData!.completed!; track (item.appointmentId || $index)) {
+                  <div class="p-2 px-3 bg-white rounded-3 border d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                      <strong style="font-size: 13.5px;">{{ item.patientName || 'Patient' }}</strong>
+                      <div style="font-size: 12px; color: #64748B;">
+                        {{ item.doctorName || ('Doctor #' + item.doctorId) }} &bull; {{ item.appointmentTime }} &bull; {{ item.consultationLabel || item.consultationMode }}
+                      </div>
+                    </div>
+                    <span class="badge bg-success-subtle text-success-emphasis" style="font-size: 11px;">
+                      {{ item.scheduleStatus || item.status }}
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Non-Cancelled Appointments Ordered by Time -->
+      <div>
+        <div style="font-size: 13.5px; font-weight: 700; color: #0F172A; margin-bottom: 10px;">
+          Today's Queue ({{ todayAppointmentsList.length }})
+        </div>
+        @if (todayAppointmentsList.length === 0) {
+          <div style="font-size: 13px; color: #94A3B8;">No active appointments in today's queue.</div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0" style="font-size: 13px;">
+              <thead class="table-light">
+                <tr>
+                  <th>Appt ID</th>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Mode</th>
+                  <th>Time</th>
+                  <th>Chief Complaint</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (appt of todayAppointmentsList; track (appt.appointmentId || $index)) {
+                  <tr>
+                    <td>#{{ appt.appointmentId }}</td>
+                    <td>
+                      <strong>{{ appt.patientName || 'Patient' }}</strong>
+                      @if (appt.age) { <span class="text-muted"> ({{ appt.age }} yrs)</span> }
+                    </td>
+                    <td>{{ appt.doctorName || ('Doctor #' + appt.doctorId) }}</td>
+                    <td>{{ appt.consultationLabel || appt.consultationMode }}</td>
+                    <td>{{ appt.appointmentTime }}</td>
+                    <td>{{ appt.chiefComplaint || appt.appointmentType || '—' }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ appt.status }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
     <div class="row g-4">
       <div class="col-md-6">
         <div class="hp-card h-100">

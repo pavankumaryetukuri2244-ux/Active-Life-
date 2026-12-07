@@ -36,8 +36,8 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
       req.url.includes('send-otp');
 
     let token = (
-      localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('accessToken') ||
+      localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('doctor_token') ||
       sessionStorage.getItem('accessToken') ||
       ''

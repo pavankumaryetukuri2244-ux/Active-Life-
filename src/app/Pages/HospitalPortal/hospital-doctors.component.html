@@ -1,0 +1,366 @@
+<div class="hd-page">
+  <!-- Hero -->
+  <div class="hd-hero">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+      <div>
+        <h1 style="font-size: 24px; font-weight: 700; margin: 0 0 4px 0; color: #FFFFFF;">
+          Hospital Doctors Directory
+        </h1>
+        <p style="font-size: 13.5px; opacity: 0.92; margin: 0;">
+          Register, verify onboarding progress, and manage doctors linked to your hospital
+        </p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-sm fw-semibold"
+          style="background: rgba(255,255,255,0.18); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; padding: 8px 14px;"
+          (click)="loadDoctorsAndMasterData()" [disabled]="isLoading">
+          {{ isLoading ? 'Refreshing...' : 'Refresh' }}
+        </button>
+        <button type="button" class="btn btn-sm fw-bold"
+          style="background: #FFFFFF; color: #0369A1; border: none; border-radius: 10px; padding: 8px 16px;"
+          (click)="openRegisterModal()">
+          + Register Doctor
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-3 col-6">
+        <div class="hd-stat-pill">
+          <div style="font-size: 12px; opacity: 0.88;">Total Linked Doctors</div>
+          <div style="font-size: 22px; font-weight: 700;">{{ doctors.length }}</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="hd-stat-pill">
+          <div style="font-size: 12px; opacity: 0.88;">Approved</div>
+          <div style="font-size: 22px; font-weight: 700;">{{ countByStatus('APPROVED') }}</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="hd-stat-pill">
+          <div style="font-size: 12px; opacity: 0.88;">Pending / Under Review</div>
+          <div style="font-size: 22px; font-weight: 700;">{{ countByStatus('PENDING') + countByStatus('UNDER_REVIEW') }}</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="hd-stat-pill">
+          <div style="font-size: 12px; opacity: 0.88;">Rejected</div>
+          <div style="font-size: 22px; font-weight: 700;">{{ countByStatus('REJECTED') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold"
+      style="background: #ECFDF5; color: #047857; font-size: 13.5px;">
+      {{ successMessage }}
+    </div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3 fw-semibold" style="font-size: 13.5px;">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Filter Bar -->
+  <div class="hd-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <input type="text" class="hd-input" style="max-width: 360px;" [(ngModel)]="searchQuery"
+        placeholder="Search by doctor name, email, mobile, specialization, or reg no..." />
+      <div class="d-flex flex-wrap gap-2">
+        @for (tab of [
+          { key: 'ALL', label: 'All' },
+          { key: 'APPROVED', label: 'Approved' },
+          { key: 'PENDING', label: 'Pending' },
+          { key: 'UNDER_REVIEW', label: 'Under Review' },
+          { key: 'REJECTED', label: 'Rejected' }
+        ]; track tab.key) {
+          <button type="button" class="btn btn-sm fw-semibold"
+            [ngClass]="statusFilter === tab.key ? 'btn-primary' : 'btn-light'"
+            style="border-radius: 10px;"
+            (click)="statusFilter = $any(tab.key)">
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="hd-card text-center py-5">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div style="font-size: 14px; color: #64748B;">Loading hospital doctors...</div>
+    </div>
+  } @else if (filteredDoctors.length === 0) {
+    <div class="hd-card text-center py-5">
+      <div style="font-size: 16px; font-weight: 600; color: #0F172A; margin-bottom: 6px;">No doctors found</div>
+      <div style="font-size: 13.5px; color: #64748B; margin-bottom: 14px;">
+        Click "+ Register Doctor" to onboard a doctor directly under your hospital.
+      </div>
+      <button type="button" class="btn btn-primary btn-sm fw-semibold px-3 py-2" style="border-radius: 10px;" (click)="openRegisterModal()">
+        + Register Doctor
+      </button>
+    </div>
+  } @else {
+    <div class="d-flex flex-column gap-3">
+      @for (doc of filteredDoctors; track (doc.id || $index)) {
+        <div class="hd-card">
+          <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <div class="hd-avatar">
+                @if (doc.profilePhotoUrl) {
+                  <img [src]="commonService.formatMediaUrl(doc.profilePhotoUrl)" alt="Doctor" style="width: 100%; height: 100%; object-fit: cover;" />
+                } @else {
+                  {{ getInitials(doc.fullName) }}
+                }
+              </div>
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <h2 style="font-size: 17px; font-weight: 700; margin: 0; color: #0F172A;">{{ doc.fullName }}</h2>
+                  <span class="hd-status-badge" [ngClass]="getStatusClass(doc.registrationStatus)">
+                    {{ doc.registrationStatusLabel || doc.registrationStatus || 'PENDING' }}
+                  </span>
+                </div>
+                <div style="font-size: 13.5px; color: #475569; margin-top: 3px;">
+                  {{ doc.qualification }} &bull; {{ getSpecName(doc) }}
+                  @if (getDeptName(doc)) { &bull; {{ getDeptName(doc) }} }
+                  @if (doc.yearsOfExperience != null) { &bull; {{ doc.yearsOfExperience }} yrs exp }
+                </div>
+                <div class="d-flex flex-wrap gap-3 mt-2" style="font-size: 12.5px; color: #64748B;">
+                  <span>Mobile: <strong class="text-dark">{{ doc.mobileNumber }}</strong></span>
+                  <span>Email: <strong class="text-dark">{{ doc.email }}</strong></span>
+                  <span>Reg No: <strong class="text-dark">{{ doc.registrationNumber }}</strong></span>
+                  @if (doc.registrationCouncil) {
+                    <span>Council: <strong class="text-dark">{{ doc.registrationCouncil }}</strong></span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px; padding: 6px 14px;"
+                (click)="openEditModal(doc)">
+                Edit Profile
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 mt-2" style="font-size: 12.5px; color: #475569;">
+            @if (doc.address) {
+              <div class="col-md-6">
+                <span class="text-muted">Address:</span> {{ doc.address }}@if (doc.pinCode) { - {{ doc.pinCode }} }
+              </div>
+            }
+            @if (doc.consultationModes?.length) {
+              <div class="col-md-6">
+                <span class="text-muted">Modes:</span> {{ getModesText(doc) }}
+              </div>
+            }
+          </div>
+
+          @if (doc.documents?.length) {
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              @for (d of doc.documents!; track (d.documentId || $index)) {
+                <a [href]="commonService.formatMediaUrl(d.documentUrl)" target="_blank" rel="noopener"
+                  class="badge bg-light text-primary text-decoration-none border px-2 py-1" style="font-size: 11.5px;">
+                  {{ d.documentName || d.documentType || 'Certificate' }} &nearr;
+                </a>
+              }
+            </div>
+          }
+
+          @if (doc.registrationStatus === 'REJECTED' && doc.rejectionReason) {
+            <div class="alert alert-danger border-0 rounded-3 mt-3 mb-0 py-2 px-3" style="font-size: 12.5px;">
+              <strong>Rejection Reason:</strong> {{ doc.rejectionReason }}
+            </div>
+          }
+
+          @if (doc.steps?.length) {
+            <div class="hd-stepper">
+              @for (st of doc.steps!; track st.label) {
+                <div class="hd-step-item" [class.done]="st.completed">
+                  <span>{{ st.completed ? '✓' : '○' }}</span>
+                  <span>{{ st.label }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Register / Edit Doctor Modal -->
+  @if (isModalOpen) {
+    <div class="hd-modal-backdrop" (click)="closeModal()">
+      <div class="hd-modal-card" (click)="$event.stopPropagation()">
+        <div class="d-flex align-items-center justify-content-between px-4 py-3"
+          style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); color: #FFFFFF;">
+          <div>
+            <h2 style="font-size: 18px; font-weight: 700; margin: 0; color: #FFFFFF;">
+              {{ modalMode === 'register' ? 'Register Hospital Doctor' : ('Update Profile — ' + editingDoctor?.fullName) }}
+            </h2>
+            <p style="font-size: 12px; opacity: 0.9; margin: 2px 0 0 0;">
+              {{ modalMode === 'register' ? 'POST /doctors/register (multipart/form-data)' : 'POST /doctors/updateProfile (mobile number is locked)' }}
+            </p>
+          </div>
+          <button type="button" class="btn-close btn-close-white" (click)="closeModal()" [disabled]="isSubmitting"></button>
+        </div>
+
+        <form [formGroup]="doctorForm" (ngSubmit)="submitDoctorModal()" class="p-4">
+          @if (modalErrorMsg) {
+            <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13px;">
+              <div class="fw-semibold">{{ modalErrorMsg }}</div>
+              @if (modalFieldErrors.length > 0) {
+                <ul class="mb-0 mt-1 ps-3" style="font-size: 12px;">
+                  @for (item of modalFieldErrors; track item.field) {
+                    <li><strong>{{ item.field }}</strong>: {{ item.message }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="hd-label">Full Name * (3–100 chars)</label>
+              <input type="text" class="hd-input" formControlName="fullName" placeholder="Dr. Ramesh Kumar" />
+            </div>
+            <div class="col-md-6">
+              <label class="hd-label">Mobile Number * (+91xxxxxxxxxx{{ modalMode === 'edit' ? ' — Read-only' : '' }})</label>
+              <input type="tel" class="hd-input" formControlName="mobileNumber" placeholder="+919876543210" [readonly]="modalMode === 'edit'" />
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">Gender *</label>
+              <select class="hd-input" formControlName="gender">
+                <option value="MALE">MALE</option>
+                <option value="FEMALE">FEMALE</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">Email *</label>
+              <input type="email" class="hd-input" formControlName="email" placeholder="doctor@hospital.com" />
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">Qualification *</label>
+              <select class="hd-input" formControlName="qualification">
+                @for (q of qualificationsList; track q) {
+                  <option [value]="q">{{ q }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">Specialization *</label>
+              <select class="hd-input" formControlName="specializationId">
+                <option value="">Select Specialization</option>
+                @for (spec of masterData.specializations; track spec.id) {
+                  <option [value]="spec.id">{{ spec.categoryName }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">Department (Optional)</label>
+              <select class="hd-input" formControlName="departmentId">
+                <option value="">Select Department</option>
+                @for (dept of masterData.departments; track dept.id) {
+                  <option [value]="dept.id">{{ dept.categoryName }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">Experience Date * (yyyy-MM-dd)</label>
+              <input type="date" class="hd-input" formControlName="professionalExperienceDate" [max]="todayDate" />
+            </div>
+            <div class="col-md-6">
+              <label class="hd-label">Registration Number * (max 50 chars)</label>
+              <input type="text" class="hd-input" formControlName="registrationNumber" maxlength="50" placeholder="TGMC-123456" />
+            </div>
+            <div class="col-md-6">
+              <label class="hd-label">Registration Council * (max 100 chars)</label>
+              <input type="text" class="hd-input" formControlName="registrationCouncil" maxlength="100" list="councilList" placeholder="Telangana Medical Council" />
+              <datalist id="councilList">
+                @for (c of masterData.registrationCouncils; track c) {
+                  <option [value]="c"></option>
+                }
+              </datalist>
+            </div>
+            <div class="col-md-8">
+              <label class="hd-label">Clinic / Hospital Address * (10–500 chars)</label>
+              <input type="text" class="hd-input" formControlName="address" maxlength="500" placeholder="Road No. 10, Banjara Hills, Hyderabad" />
+            </div>
+            <div class="col-md-4">
+              <label class="hd-label">PIN Code * (6 digits)</label>
+              <input type="text" class="hd-input" formControlName="pinCode" maxlength="6" placeholder="500034" />
+            </div>
+
+            <div class="col-12">
+              <label class="hd-label">Consultation Modes * (Select at least one)</label>
+              <div class="d-flex flex-wrap gap-2">
+                @for (mode of masterData.consultationModes; track mode.id) {
+                  <label class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 border" style="cursor: pointer; background: #F8FAFC; font-size: 13px;">
+                    <input type="checkbox" class="form-check-input m-0"
+                      [checked]="selectedModeIds.includes(mode.id)"
+                      (change)="toggleModeId(mode.id)" />
+                    <span>{{ mode.displayName }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="hd-label">
+                Profile Photo (JPEG/PNG, max 10 MB) {{ modalMode === 'register' ? '*' : '(Optional)' }}
+              </label>
+              <input type="file" class="form-control form-control-sm" accept="image/jpeg,image/png,image/jpg" (change)="onPhotoSelected($event)" />
+              @if (photoPreviewUrl && !removeExistingPhoto) {
+                <div class="d-flex align-items-center gap-2 mt-2">
+                  <img [src]="photoPreviewUrl" alt="Preview" style="width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid #CBD5E1;" />
+                  @if (modalMode === 'edit') {
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removeExistingPhoto = true; selectedPhotoFile = null; photoPreviewUrl = ''">
+                      Remove Photo
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label class="hd-label">
+                Degree &amp; Registration Certificates (PDF/JPEG/PNG, max 10 MB) {{ modalMode === 'register' ? '*' : '(Optional)' }}
+              </label>
+              <input type="file" class="form-control form-control-sm" multiple accept=".pdf,image/jpeg,image/png,image/jpg" (change)="onCertFilesSelected($event)" />
+              @if (selectedCertFiles.length > 0) {
+                <div class="d-flex flex-column gap-1 mt-2">
+                  @for (f of selectedCertFiles; track $index) {
+                    <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded bg-light border" style="font-size: 12px;">
+                      <span>{{ f.name }}</span>
+                      <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removeCertFile($index)">Remove</button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (fileValidationError) {
+              <div class="col-12 text-danger" style="font-size: 12.5px; font-weight: 500;">
+                {{ fileValidationError }}
+              </div>
+            }
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+            <button type="button" class="btn btn-light fw-semibold" style="border-radius: 10px;" (click)="closeModal()" [disabled]="isSubmitting">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary fw-semibold px-4" style="border-radius: 10px;" [disabled]="isSubmitting">
+              {{ isSubmitting ? 'Saving...' : (modalMode === 'register' ? 'Register Doctor' : 'Save Changes') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

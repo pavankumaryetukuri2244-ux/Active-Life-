@@ -102,13 +102,13 @@ export class DoctorService {
   ) {}
 
   /**
-   * Reads the Doctor JWT issued by the existing password login flow (`accessToken`).
+   * Reads the active JWT issued by the login flow (`accessToken`) or onboarding temp token.
    */
   public getToken(): string {
     const existing = (
+      localStorage.getItem('accessToken') ||
       localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('doctor_token') ||
-      localStorage.getItem('accessToken') ||
       sessionStorage.getItem('accessToken') ||
       ''
     ).trim();
@@ -116,6 +116,40 @@ export class DoctorService {
       return existing;
     }
     return '';
+  }
+
+  private async tryRefreshAccessToken(): Promise<boolean> {
+    const refreshToken = (localStorage.getItem('refreshToken') || '').trim();
+    if (!refreshToken) return false;
+    try {
+      const res: any = await firstValueFrom(this.commonService.RefreshUserServiceToken(refreshToken));
+      const data = res?.data || res;
+      const newAccess = (data?.accessToken || '').trim();
+      const newRefresh = (data?.refreshToken || '').trim();
+      if (newAccess) {
+        localStorage.setItem('accessToken', newAccess);
+        if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
+        if (data?.expiresIn != null) localStorage.setItem('expiresIn', String(data.expiresIn));
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  private async runWithAuthRefresh<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (err: any) {
+      if (err?.status === 401) {
+        const refreshed = await this.tryRefreshAccessToken();
+        if (refreshed) {
+          return await fn();
+        }
+      }
+      throw err;
+    }
   }
 
   private getAuthHeaders(includeJsonContentType: boolean = true): HttpHeaders {
@@ -148,6 +182,7 @@ export class DoctorService {
       const httpStatus = err.status;
       const body = err?.error || {};
       const backendMsg = body?.message || err?.message;
+      const fieldErrors = body?.validationErrors || body?.errors || null;
 
       if (httpStatus === 0) {
         return {
@@ -156,19 +191,27 @@ export class DoctorService {
           message: 'No internet connection or backend server unreachable. Please try again.'
         };
       }
+      if (httpStatus === 400) {
+        return {
+          success: false,
+          status: 400,
+          message: backendMsg || 'Request validation failed. Please review your inputs.',
+          errors: fieldErrors
+        };
+      }
       if (httpStatus === 401) {
         return {
           success: false,
           status: 401,
-          message: backendMsg || 'Your session has expired. Please sign in again with your password.'
+          message: backendMsg || 'Missing or invalid session token. Please sign in again.'
         };
       }
       if (httpStatus === 403) {
         return {
           success: false,
           status: 403,
-          message: backendMsg || 'Doctor profile verification required before accessing this feature.',
-          errors: body?.errors || null
+          message: backendMsg || 'Access denied: Insufficient role or resource does not belong to your hospital.',
+          errors: fieldErrors
         };
       }
       if (httpStatus === 404) {
@@ -176,23 +219,23 @@ export class DoctorService {
           success: false,
           status: 404,
           message: backendMsg || fallbackMessage,
-          errors: body?.errors || null
+          errors: fieldErrors
         };
       }
       if (httpStatus === 409) {
         return {
           success: false,
           status: 409,
-          message: backendMsg || 'A conflict occurred with existing schedule or registration records.',
-          errors: body?.errors || null
+          message: backendMsg || 'A conflict occurred with existing doctor or schedule records.',
+          errors: fieldErrors
         };
       }
       if (httpStatus === 413) {
         return {
           success: false,
           status: 413,
-          message: backendMsg || 'Uploaded file exceeds maximum allowed size.',
-          errors: body?.errors || null
+          message: backendMsg || 'Uploaded file exceeds 10 MB or total multipart request exceeds 50 MB.',
+          errors: fieldErrors
         };
       }
       if (httpStatus === 422) {
@@ -200,7 +243,7 @@ export class DoctorService {
           success: false,
           status: 422,
           message: backendMsg || 'Submitted date or input values failed validation.',
-          errors: body?.errors || null
+          errors: fieldErrors
         };
       }
       if (httpStatus >= 500) {
@@ -216,7 +259,7 @@ export class DoctorService {
         status: httpStatus,
         errorCode: body?.errorCode,
         message: backendMsg || fallbackMessage,
-        errors: body?.errors || null
+        errors: fieldErrors
       };
     }
 
@@ -309,6 +352,28 @@ export class DoctorService {
     }
   }
 
+  async getDoctorsList(): Promise<ServiceResult<DoctorProfileData[]>> {
+    try {
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<DoctorProfileData[]>>(
+            `${this.baseUrl}/doctors/list`,
+            {},
+            { headers: this.getAuthHeaders() }
+          )
+        )
+      );
+      return {
+        success: this.isApiSuccess(res),
+        data: Array.isArray(res?.data) ? res.data : [],
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to retrieve doctors list.');
+    }
+  }
+
   async getProfile(doctorId?: number | null): Promise<ServiceResult<DoctorProfileData>> {
     try {
       const payload = doctorId ? { id: doctorId } : {};
@@ -332,11 +397,13 @@ export class DoctorService {
 
   async updateProfile(formData: FormData): Promise<ServiceResult<any>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<any>>(
-          `${this.baseUrl}/doctors/updateProfile`,
-          formData,
-          { headers: this.getAuthHeaders(false) }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<any>>(
+            `${this.baseUrl}/doctors/updateProfile`,
+            formData,
+            { headers: this.getAuthHeaders(false) }
+          )
         )
       );
       return {
@@ -452,11 +519,13 @@ export class DoctorService {
   // 4. BLOCK DATES (LEAVES)
   async getBlockDates(): Promise<ServiceResult<BlockDateEntry[]>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<BlockDateEntry[]>>(
-          `${this.baseUrl}/doctors/schedule/blocks/get`,
-          {},
-          { headers: this.getAuthHeaders() }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<BlockDateEntry[]>>(
+            `${this.baseUrl}/doctors/schedule/blocks/get`,
+            {},
+            { headers: this.getAuthHeaders() }
+          )
         )
       );
       return {
@@ -496,7 +565,8 @@ export class DoctorService {
     startDate: string,
     endDate?: string,
     reason?: string,
-    note?: string
+    note?: string,
+    doctorId?: number | null
   ): Promise<ServiceResult<any>> {
     try {
       const formattedStartDate = this.formatToApiDate(startDate);
@@ -506,6 +576,10 @@ export class DoctorService {
         reason: (reason || 'Leave').trim()
       };
 
+      if (doctorId != null && Number(doctorId) > 0) {
+        payload['doctorId'] = Number(doctorId);
+      }
+
       if (type === 'RANGE') {
         payload['endDate'] = this.formatToApiDate(endDate) || formattedStartDate;
       }
@@ -514,11 +588,13 @@ export class DoctorService {
         payload['note'] = note.trim();
       }
 
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<any>>(
-          `${this.baseUrl}/doctors/schedule/blocks`,
-          payload,
-          { headers: this.getAuthHeaders() }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<any>>(
+            `${this.baseUrl}/doctors/schedule/blocks`,
+            payload,
+            { headers: this.getAuthHeaders() }
+          )
         )
       );
       return {
@@ -532,12 +608,33 @@ export class DoctorService {
     }
   }
 
+  async unblockDate(blockId: number): Promise<ServiceResult<void>> {
+    try {
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<void>>(
+            `${this.baseUrl}/doctors/schedule/blocks/unblock`,
+            { blockId: Number(blockId) },
+            { headers: this.getAuthHeaders() }
+          )
+        )
+      );
+      return {
+        success: this.isApiSuccess(res),
+        message: res?.message || 'Date unblocked successfully.',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to unblock date.');
+    }
+  }
+
   async removeBlockDate(id: number): Promise<ServiceResult<void>> {
     try {
       const res = await firstValueFrom(
         this.http.post<ApiResponse<void>>(
-          `${this.baseUrl}/doctors/schedule/blocks/remove`,
-          { id },
+          `${this.baseUrl}/doctors/schedule/blocks/unblock`,
+          { blockId: Number(id) },
           { headers: this.getAuthHeaders() }
         )
       );
@@ -547,7 +644,6 @@ export class DoctorService {
         errors: res?.errors || null
       };
     } catch {
-      // Backend does not expose a delete endpoint for blocked dates; allow local queue removal
       return {
         success: true,
         message: 'Blocked date removed from schedule view.',
@@ -557,13 +653,19 @@ export class DoctorService {
   }
 
   // 5. DASHBOARD & QUEUE
-  async getConsultationsDashboard(): Promise<ServiceResult<DoctorDashboardResponse>> {
+  async getConsultationsDashboard(doctorId?: number | null): Promise<ServiceResult<DoctorDashboardResponse>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<DoctorDashboardResponse>>(
-          `${this.baseUrl}/doctors/consultations/dashboard`,
-          {},
-          { headers: this.getAuthHeaders() }
+      const payload: Record<string, any> = {};
+      if (doctorId != null && Number(doctorId) > 0) {
+        payload['doctorId'] = Number(doctorId);
+      }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<DoctorDashboardResponse>>(
+            `${this.baseUrl}/doctors/consultations/dashboard`,
+            payload,
+            { headers: this.getAuthHeaders() }
+          )
         )
       );
       return {
@@ -577,13 +679,19 @@ export class DoctorService {
     }
   }
 
-  async getTodayConsultations(): Promise<ServiceResult<ConsultationRecord[]>> {
+  async getTodayConsultations(doctorId?: number | null): Promise<ServiceResult<ConsultationRecord[]>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<ConsultationRecord[]>>(
-          `${this.baseUrl}/doctors/consultations/today`,
-          {},
-          { headers: this.getAuthHeaders() }
+      const payload: Record<string, any> = {};
+      if (doctorId != null && Number(doctorId) > 0) {
+        payload['doctorId'] = Number(doctorId);
+      }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<ConsultationRecord[]>>(
+            `${this.baseUrl}/doctors/consultations/today`,
+            payload,
+            { headers: this.getAuthHeaders() }
+          )
         )
       );
       return {
@@ -702,14 +810,22 @@ export class DoctorService {
   }
 
   // 7. PATIENTS DIRECTORY
-  async getConsultationPatients(search?: string): Promise<ServiceResult<PatientDirectoryItem[]>> {
+  async getConsultationPatients(search?: string, doctorId?: number | null): Promise<ServiceResult<PatientDirectoryItem[]>> {
     try {
-      const payload = search && search.trim() ? { search: search.trim() } : {};
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<PatientDirectoryItem[]>>(
-          `${this.baseUrl}/doctors/consultations/patients`,
-          payload,
-          { headers: this.getAuthHeaders() }
+      const payload: Record<string, any> = {};
+      if (doctorId != null && Number(doctorId) > 0) {
+        payload['doctorId'] = Number(doctorId);
+      }
+      if (search && search.trim()) {
+        payload['search'] = search.trim().slice(0, 100);
+      }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<PatientDirectoryItem[]>>(
+            `${this.baseUrl}/doctors/consultations/patients`,
+            payload,
+            { headers: this.getAuthHeaders() }
+          )
         )
       );
       const rawData: any = res?.data;

@@ -1,0 +1,547 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { CommonService } from '../../services/common.service';
+import { DoctorService, FALLBACK_MASTER_DATA } from '../../services/doctor.service';
+import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-api.models';
+
+@Component({
+  selector: 'app-hospital-doctors',
+  templateUrl: './hospital-doctors.component.html',
+  standalone: true,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
+  styles: [`
+    .hd-page {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 1220px;
+      margin: 0 auto;
+      color: #0F172A;
+    }
+
+    .hd-hero {
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 60%, #0EA5E9 100%);
+      border-radius: 20px;
+      padding: 24px 28px;
+      color: #FFFFFF;
+      box-shadow: 0 10px 28px rgba(2, 132, 199, 0.2);
+      margin-bottom: 22px;
+    }
+
+    .hd-stat-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .hd-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .hd-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #E0F2FE;
+      color: #0369A1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .hd-status-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hd-st-approved { background: #DCFCE7; color: #15803D; }
+    .hd-st-pending { background: #FEF3C7; color: #B45309; }
+    .hd-st-review { background: #DBEAFE; color: #1D4ED8; }
+    .hd-st-rejected { background: #FEE2E2; color: #DC2626; }
+
+    .hd-stepper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 12px;
+    }
+
+    .hd-step-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+    }
+
+    .hd-step-item.done { color: #059669; }
+
+    .hd-modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .hd-modal-card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    }
+
+    .hd-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .hd-input {
+      width: 100%;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      color: #0F172A;
+      outline: none;
+    }
+
+    .hd-input:focus {
+      border-color: #0284C7;
+      background: #FFFFFF;
+    }
+
+    .hd-input[readonly] {
+      background: #F1F5F9;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+  `]
+})
+export class HospitalDoctorsComponent implements OnInit {
+  doctors: DoctorProfileData[] = [];
+  masterData: MasterDataResponse = FALLBACK_MASTER_DATA;
+  isLoading = true;
+  errorMessage = '';
+  successMessage = '';
+
+  searchQuery = '';
+  statusFilter: 'ALL' | 'APPROVED' | 'PENDING' | 'UNDER_REVIEW' | 'REJECTED' = 'ALL';
+
+  qualificationsList = ['MBBS', 'MD', 'MS', 'DM', 'MCh', 'BDS', 'MDS', 'DNB', 'FRCS', 'PhD'];
+  todayDate = new Date().toISOString().split('T')[0];
+
+  // Modal state (Register OR Update)
+  isModalOpen = false;
+  modalMode: 'register' | 'edit' = 'register';
+  editingDoctor: DoctorProfileData | null = null;
+  doctorForm!: FormGroup;
+  selectedModeIds: number[] = [];
+
+  selectedPhotoFile: File | null = null;
+  photoPreviewUrl = '';
+  removeExistingPhoto = false;
+  selectedCertFiles: File[] = [];
+  fileValidationError = '';
+
+  isSubmitting = false;
+  modalErrorMsg = '';
+  modalFieldErrors: Array<{ field: string; message: string }> = [];
+
+  constructor(
+    private fb: FormBuilder,
+    private doctorService: DoctorService,
+    public commonService: CommonService
+  ) {}
+
+  ngOnInit(): void {
+    this.initDoctorForm();
+    this.loadDoctorsAndMasterData();
+  }
+
+  private initDoctorForm(): void {
+    this.doctorForm = this.fb.group({
+      fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
+      mobileNumber: ['', [Validators.required, Validators.pattern(/^\+91[6-9][0-9]{9}$/)]],
+      gender: ['MALE', [Validators.required]],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
+      qualification: ['MBBS', [Validators.required]],
+      specializationId: ['', [Validators.required]],
+      departmentId: [''],
+      professionalExperienceDate: ['', [Validators.required]],
+      registrationNumber: ['', [Validators.required, Validators.maxLength(50)]],
+      registrationCouncil: ['', [Validators.required, Validators.maxLength(100)]],
+      address: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
+      pinCode: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]]
+    });
+  }
+
+  async loadDoctorsAndMasterData(): Promise<void> {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    const [masterRes, listRes] = await Promise.all([
+      this.doctorService.getAllMasterData(),
+      this.doctorService.getDoctorsList()
+    ]);
+
+    if (masterRes.success && masterRes.data) {
+      this.masterData = masterRes.data;
+    }
+
+    this.isLoading = false;
+    if (!listRes.success) {
+      this.errorMessage = listRes.message || 'Unable to retrieve hospital doctors.';
+      this.doctors = [];
+      return;
+    }
+
+    this.doctors = Array.isArray(listRes.data) ? listRes.data : [];
+  }
+
+  get filteredDoctors(): DoctorProfileData[] {
+    const q = (this.searchQuery || '').trim().toLowerCase();
+    return this.doctors.filter(doc => {
+      const st = (doc.registrationStatus || '').toUpperCase();
+      if (this.statusFilter !== 'ALL' && st !== this.statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const spec = this.getSpecName(doc).toLowerCase();
+      return (
+        (doc.fullName || '').toLowerCase().includes(q) ||
+        (doc.email || '').toLowerCase().includes(q) ||
+        (doc.mobileNumber || '').toLowerCase().includes(q) ||
+        (doc.registrationNumber || '').toLowerCase().includes(q) ||
+        spec.includes(q)
+      );
+    });
+  }
+
+  countByStatus(status: string): number {
+    return this.doctors.filter(d => (d.registrationStatus || '').toUpperCase() === status).length;
+  }
+
+  getSpecName(doc: DoctorProfileData): string {
+    if (!doc) return '—';
+    const raw = doc.specialization as any;
+    if (raw && typeof raw === 'object') return raw.categoryName || '—';
+    return doc.specializationName || (typeof raw === 'string' ? raw : '') || '—';
+  }
+
+  getDeptName(doc: DoctorProfileData): string {
+    if (!doc) return '';
+    if (doc.department && typeof doc.department === 'object') return doc.department.categoryName || '';
+    return doc.departmentName || '';
+  }
+
+  getModesText(doc: DoctorProfileData): string {
+    if (!Array.isArray(doc.consultationModes) || doc.consultationModes.length === 0) return '—';
+    return doc.consultationModes
+      .map((m: any) => typeof m === 'string' ? m : (m.displayName || m.modeCode || ''))
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  getStatusClass(status?: string): string {
+    const s = (status || '').toUpperCase();
+    if (s === 'APPROVED') return 'hd-st-approved';
+    if (s === 'REJECTED') return 'hd-st-rejected';
+    if (s === 'UNDER_REVIEW') return 'hd-st-review';
+    return 'hd-st-pending';
+  }
+
+  getInitials(name?: string): string {
+    const clean = (name || '').replace(/^Dr\.?\s*/i, '').trim();
+    if (!clean) return 'DR';
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return clean.slice(0, 2).toUpperCase();
+  }
+
+  openRegisterModal(): void {
+    this.modalMode = 'register';
+    this.editingDoctor = null;
+    this.modalErrorMsg = '';
+    this.modalFieldErrors = [];
+    this.fileValidationError = '';
+    this.selectedPhotoFile = null;
+    this.photoPreviewUrl = '';
+    this.removeExistingPhoto = false;
+    this.selectedCertFiles = [];
+    this.selectedModeIds = this.masterData.consultationModes?.length ? [this.masterData.consultationModes[0].id] : [1];
+
+    this.doctorForm.reset({
+      fullName: '',
+      mobileNumber: '+91',
+      gender: 'MALE',
+      email: '',
+      qualification: 'MBBS',
+      specializationId: '',
+      departmentId: '',
+      professionalExperienceDate: '',
+      registrationNumber: '',
+      registrationCouncil: '',
+      address: '',
+      pinCode: ''
+    });
+    this.isModalOpen = true;
+  }
+
+  openEditModal(doc: DoctorProfileData): void {
+    this.modalMode = 'edit';
+    this.editingDoctor = doc;
+    this.modalErrorMsg = '';
+    this.modalFieldErrors = [];
+    this.fileValidationError = '';
+    this.selectedPhotoFile = null;
+    this.removeExistingPhoto = false;
+    this.photoPreviewUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
+    this.selectedCertFiles = [];
+
+    const rawSpec = doc.specialization as any;
+    const specId = doc.specializationId ?? (rawSpec && typeof rawSpec === 'object' ? rawSpec.id : '');
+    const deptId = doc.departmentId ?? (doc.department && typeof doc.department === 'object' ? doc.department.id : '');
+
+    const modeIds: number[] = [];
+    if (Array.isArray(doc.consultationModes)) {
+      doc.consultationModes.forEach((m: any) => {
+        if (m && typeof m === 'object' && m.id) {
+          modeIds.push(Number(m.id));
+        } else if (typeof m === 'string') {
+          const found = this.masterData.consultationModes?.find(cm => cm.modeCode === m);
+          if (found) modeIds.push(found.id);
+        }
+      });
+    }
+    this.selectedModeIds = modeIds.length ? modeIds : [1];
+
+    let mobileFormatted = (doc.mobileNumber || '').trim();
+    if (mobileFormatted && !mobileFormatted.startsWith('+91')) {
+      const digits = mobileFormatted.replace(/\D/g, '').slice(-10);
+      mobileFormatted = digits ? `+91${digits}` : '';
+    }
+
+    this.doctorForm.reset({
+      fullName: doc.fullName || '',
+      mobileNumber: mobileFormatted,
+      gender: doc.gender || 'MALE',
+      email: doc.email || '',
+      qualification: doc.qualification || 'MBBS',
+      specializationId: specId || '',
+      departmentId: deptId || '',
+      professionalExperienceDate: (doc.professionalExperienceDate || '').slice(0, 10),
+      registrationNumber: doc.registrationNumber || '',
+      registrationCouncil: doc.registrationCouncil || '',
+      address: doc.address || '',
+      pinCode: doc.pinCode || ''
+    });
+    this.isModalOpen = true;
+  }
+
+  closeModal(): void {
+    if (this.isSubmitting) return;
+    this.isModalOpen = false;
+  }
+
+  toggleModeId(id: number): void {
+    const idx = this.selectedModeIds.indexOf(id);
+    if (idx > -1) {
+      this.selectedModeIds.splice(idx, 1);
+    } else {
+      this.selectedModeIds.push(id);
+    }
+  }
+
+  onPhotoSelected(event: any): void {
+    this.fileValidationError = '';
+    const input = event?.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!allowedTypes.includes(file.type)) {
+      this.fileValidationError = 'Profile photo must be JPEG or PNG.';
+      if (input) input.value = '';
+      return;
+    }
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      this.fileValidationError = 'Profile photo must be non-empty and under 10 MB.';
+      if (input) input.value = '';
+      return;
+    }
+
+    this.selectedPhotoFile = file;
+    this.removeExistingPhoto = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.photoPreviewUrl = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  onCertFilesSelected(event: any): void {
+    this.fileValidationError = '';
+    const input = event?.target as HTMLInputElement | null;
+    const files: File[] = Array.from(input?.files || []);
+    if (!files.length) return;
+
+    const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+    const maxSingle = 10 * 1024 * 1024;
+    let totalBytes = this.selectedCertFiles.reduce((acc, f) => acc + f.size, 0) + (this.selectedPhotoFile?.size || 0);
+
+    for (const f of files) {
+      if (!allowed.includes(f.type)) {
+        this.fileValidationError = `Unsupported file "${f.name}". Allowed: PDF, JPEG, PNG.`;
+        if (input) input.value = '';
+        return;
+      }
+      if (f.size === 0 || f.size > maxSingle) {
+        this.fileValidationError = `File "${f.name}" exceeds the 10 MB limit.`;
+        if (input) input.value = '';
+        return;
+      }
+      totalBytes += f.size;
+    }
+
+    if (totalBytes > 50 * 1024 * 1024) {
+      this.fileValidationError = 'Total upload size exceeds 50 MB.';
+      if (input) input.value = '';
+      return;
+    }
+
+    this.selectedCertFiles = [...this.selectedCertFiles, ...files];
+    if (input) input.value = '';
+  }
+
+  removeCertFile(idx: number): void {
+    this.selectedCertFiles.splice(idx, 1);
+  }
+
+  async submitDoctorModal(): Promise<void> {
+    this.modalErrorMsg = '';
+    this.modalFieldErrors = [];
+    this.fileValidationError = '';
+    this.doctorForm.markAllAsTouched();
+
+    if (this.doctorForm.invalid) {
+      this.modalErrorMsg = 'Please fix all highlighted required fields before submitting.';
+      return;
+    }
+
+    const raw = this.doctorForm.getRawValue();
+    if (raw.professionalExperienceDate > this.todayDate) {
+      this.modalErrorMsg = 'Professional experience date cannot be in the future.';
+      return;
+    }
+
+    if (this.selectedModeIds.length === 0) {
+      this.modalErrorMsg = 'Select at least one consultation mode.';
+      return;
+    }
+
+    if (this.modalMode === 'register') {
+      if (!this.selectedPhotoFile) {
+        this.modalErrorMsg = 'Profile photo (JPEG/PNG, max 10 MB) is required when registering a doctor.';
+        return;
+      }
+      if (this.selectedCertFiles.length === 0) {
+        this.modalErrorMsg = 'At least one certificate document (PDF/JPEG/PNG) is required.';
+        return;
+      }
+    }
+
+    const formData = new FormData();
+    if (this.modalMode === 'edit' && this.editingDoctor?.id) {
+      formData.append('id', String(this.editingDoctor.id));
+    }
+
+    formData.append('fullName', String(raw.fullName || '').trim());
+    formData.append('mobileNumber', String(raw.mobileNumber || '').trim());
+    formData.append('gender', String(raw.gender || 'MALE'));
+    formData.append('email', String(raw.email || '').trim());
+    formData.append('qualification', String(raw.qualification || 'MBBS'));
+    formData.append('specializationId', String(raw.specializationId));
+    formData.append('professionalExperienceDate', String(raw.professionalExperienceDate));
+    formData.append('registrationNumber', String(raw.registrationNumber || '').trim());
+    formData.append('registrationCouncil', String(raw.registrationCouncil || '').trim());
+    formData.append('address', String(raw.address || '').trim());
+    formData.append('pinCode', String(raw.pinCode || '').trim());
+
+    if (raw.departmentId) {
+      formData.append('departmentId', String(raw.departmentId));
+    }
+
+    const hospitalId = localStorage.getItem('hospitalId');
+    if (hospitalId && Number(hospitalId) > 0) {
+      formData.append('hospitalId', String(Number(hospitalId)));
+      formData.append('hospitalIds', String(Number(hospitalId)));
+    }
+
+    this.selectedModeIds.forEach(id => {
+      formData.append('consultationModeIds', String(id));
+    });
+
+    if (this.selectedPhotoFile) {
+      formData.append('profilePhoto', this.selectedPhotoFile, this.selectedPhotoFile.name);
+    } else if (this.modalMode === 'edit' && this.removeExistingPhoto) {
+      formData.append('profilePhoto', '');
+    }
+
+    this.selectedCertFiles.forEach(file => {
+      formData.append('uploadFiles', file, file.name);
+    });
+
+    this.isSubmitting = true;
+    const res = this.modalMode === 'register'
+      ? await this.doctorService.registerDoctor(formData)
+      : await this.doctorService.updateProfile(formData);
+    this.isSubmitting = false;
+
+    if (!res.success) {
+      this.modalErrorMsg = res.message || `Request failed (${res.status || 'error'}).`;
+      if (res.errors && typeof res.errors === 'object') {
+        this.modalFieldErrors = Object.entries(res.errors).map(([field, msg]) => ({
+          field,
+          message: String(msg)
+        }));
+      }
+      return;
+    }
+
+    this.isModalOpen = false;
+    this.successMessage = res.message || (this.modalMode === 'register' ? 'Doctor registered successfully.' : 'Doctor profile updated successfully.');
+    await this.loadDoctorsAndMasterData();
+  }
+}

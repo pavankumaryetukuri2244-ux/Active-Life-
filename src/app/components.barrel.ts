@@ -24,6 +24,9 @@ export { DoctorProfileComponent } from './Pages/DoctorPortal/doctor-profile.comp
 export { DoctorProfileStatusComponent } from './Pages/DoctorPortal/doctor-profile-status.component';
 export { HospitalPortalComponent } from './Pages/HospitalPortal/hospital-portal.component';
 export { HospitalRegisterComponent } from './Pages/HospitalPortal/hospital-register.component';
+export { HospitalDoctorsComponent } from './Pages/HospitalPortal/hospital-doctors.component';
+export { HospitalBlockDatesComponent } from './Pages/HospitalPortal/hospital-block-dates.component';
+export { HospitalPatientsComponent } from './Pages/HospitalPortal/hospital-patients.component';
 
 // User pages components
 export { ForgotPasswordBoxedComponent } from './Pages/UserPages/forgot-password-boxed/forgot-password-boxed.component';
