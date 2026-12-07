@@ -824,7 +824,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     /* Unified Cyan Gradient Header Banner across all steps */
     .doc-step-header {
       background: linear-gradient(135deg, #0284C7 0%, #0098B9 100%) !important;
-      padding: 16px 24px !important;
+      padding: 18px 68px 16px 24px !important;
       border-top-left-radius: 16px !important;
       border-top-right-radius: 16px !important;
       flex-shrink: 0 !important;
@@ -832,14 +832,14 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     }
 
     .doc-step-header.profile-header-expanded {
-      padding: 16px 24px 14px 24px !important;
+      padding: 16px 68px 14px 24px !important;
     }
 
     /* Uniform Close Button in the top right of the header */
     .doctor-modal-close-btn {
       position: absolute !important;
-      top: 14px !important;
-      right: 18px !important;
+      top: 16px !important;
+      right: 16px !important;
       width: 34px !important;
       height: 34px !important;
       border-radius: 8px !important;
