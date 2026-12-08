@@ -136,6 +136,7 @@ import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '
   `]
 })
 export class HospitalPortalComponent implements OnInit {
+  isProfilePage = false;
   activeTab: 'overview' | 'edit' = 'overview';
 
   hospitalId: string | number = '';
@@ -184,16 +185,15 @@ export class HospitalPortalComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.data.subscribe(data => {
-      if (data['mode'] === 'edit') {
-        this.activeTab = 'edit';
-      } else {
-        this.activeTab = 'overview';
-      }
+      this.isProfilePage = data['mode'] === 'edit';
+      this.activeTab = 'overview';
     });
 
     this.initEditForm();
     this.loadSessionAndCachedProfile();
-    this.loadDoctorsAndDashboardMetrics();
+    if (!this.isProfilePage) {
+      this.loadDoctorsAndDashboardMetrics();
+    }
   }
 
   async loadDoctorsAndDashboardMetrics(): Promise<void> {

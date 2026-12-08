@@ -1,81 +1,52 @@
 <div class="hp-page">
-  <!-- Hero Card -->
-  <div class="hp-hero">
-    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
-      <div>
-        <div style="font-size: 13px; opacity: 0.9; font-weight: 500; margin-bottom: 4px;">
-          ActiveLife Hospital Portal &bull; HOSPITAL_ADMIN
+  @if (!isProfilePage) {
+    <!-- Dashboard Hero Card (Home only) -->
+    <div class="hp-hero">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+        <div>
+          <div style="font-size: 13px; opacity: 0.9; font-weight: 500; margin-bottom: 4px;">
+            ActiveLife Hospital Portal &bull; HOSPITAL_ADMIN
+          </div>
+          <h1 style="font-size: 26px; font-weight: 700; margin: 0 0 4px 0; color: #FFFFFF;">
+            {{ hospitalName || ('Hospital #' + (hospitalId || 'Portal')) }}
+          </h1>
+          <p style="font-size: 14px; opacity: 0.92; margin: 0;">
+            Admin: {{ adminName }}
+            @if (adminMobile) {
+              <span> &bull; +{{ adminCountryCode }} {{ adminMobile }}</span>
+            }
+          </p>
         </div>
-        <h1 style="font-size: 26px; font-weight: 700; margin: 0 0 4px 0; color: #FFFFFF;">
-          {{ hospitalName || ('Hospital #' + (hospitalId || 'Portal')) }}
-        </h1>
-        <p style="font-size: 14px; opacity: 0.92; margin: 0;">
-          Admin: {{ adminName }}
-          @if (adminMobile) {
-            <span> &bull; +{{ adminCountryCode }} {{ adminMobile }}</span>
-          }
-        </p>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-3 col-6">
+          <div class="hp-kpi-tile">
+            <p class="hp-kpi-label">Hospital ID</p>
+            <p class="hp-kpi-val">{{ hospitalId || '—' }}</p>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="hp-kpi-tile">
+            <p class="hp-kpi-label">Employee ID</p>
+            <p class="hp-kpi-val">{{ employeeId || '—' }}</p>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="hp-kpi-tile">
+            <p class="hp-kpi-label">Registration No.</p>
+            <p class="hp-kpi-val" style="font-size: 15px;">{{ registrationNumber || 'Active Record' }}</p>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="hp-kpi-tile">
+            <p class="hp-kpi-label">Operational Status</p>
+            <p class="hp-kpi-val">{{ operationalStatus }}</p>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="row g-3">
-      <div class="col-md-3 col-6">
-        <div class="hp-kpi-tile">
-          <p class="hp-kpi-label">Hospital ID</p>
-          <p class="hp-kpi-val">{{ hospitalId || '—' }}</p>
-        </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="hp-kpi-tile">
-          <p class="hp-kpi-label">Employee ID</p>
-          <p class="hp-kpi-val">{{ employeeId || '—' }}</p>
-        </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="hp-kpi-tile">
-          <p class="hp-kpi-label">Registration No.</p>
-          <p class="hp-kpi-val" style="font-size: 15px;">{{ registrationNumber || 'Active Record' }}</p>
-        </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="hp-kpi-tile">
-          <p class="hp-kpi-label">Operational Status</p>
-          <p class="hp-kpi-val">{{ operationalStatus }}</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Tabs -->
-  <div class="hp-tabs">
-    <button type="button" class="hp-tab-btn" [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">
-      Hospital Overview
-    </button>
-    <button type="button" class="hp-tab-btn" [class.active]="activeTab === 'edit'" (click)="switchTab('edit')">
-      Edit / Update Details
-    </button>
-  </div>
-
-  @if (successMsg) {
-    <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold"
-      style="background: #ECFDF5; color: #047857; font-size: 13.5px;">
-      {{ successMsg }}
-    </div>
-  }
-  @if (errorMsg) {
-    <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13.5px;">
-      <div class="fw-semibold">{{ errorMsg }}</div>
-      @if (serverFieldErrors.length > 0) {
-        <ul class="mb-0 mt-1 ps-3" style="font-size: 12.5px;">
-          @for (item of serverFieldErrors; track item.field) {
-            <li><strong>{{ item.field }}</strong>: {{ item.message }}</li>
-          }
-        </ul>
-      }
-    </div>
-  }
-
-  @if (activeTab === 'overview') {
     <!-- Live Hospital Consultations & Today's Queue (Doctor-Service) -->
     <div class="hp-card mb-4">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -237,8 +208,47 @@
         }
       </div>
     </div>
+  } @else {
+    <!-- Hospital Profile Page (/hospital/profile) -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #0F172A;">Hospital Profile</h1>
+        <p style="font-size: 13.5px; color: #64748B; margin: 2px 0 0 0;">
+          {{ hospitalName || ('Hospital #' + (hospitalId || 'Portal')) }} &bull; View and update hospital registration, address, license, and admin details
+        </p>
+      </div>
+    </div>
 
-    <div class="row g-4">
+    <div class="hp-tabs">
+      <button type="button" class="hp-tab-btn" [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">
+        Hospital Overview
+      </button>
+      <button type="button" class="hp-tab-btn" [class.active]="activeTab === 'edit'" (click)="switchTab('edit')">
+        Edit / Update Details
+      </button>
+    </div>
+
+    @if (successMsg) {
+      <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold"
+        style="background: #ECFDF5; color: #047857; font-size: 13.5px;">
+        {{ successMsg }}
+      </div>
+    }
+    @if (errorMsg) {
+      <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13.5px;">
+        <div class="fw-semibold">{{ errorMsg }}</div>
+        @if (serverFieldErrors.length > 0) {
+          <ul class="mb-0 mt-1 ps-3" style="font-size: 12.5px;">
+            @for (item of serverFieldErrors; track item.field) {
+              <li><strong>{{ item.field }}</strong>: {{ item.message }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    @if (activeTab === 'overview') {
+      <div class="row g-4">
       <div class="col-md-6">
         <div class="hp-card he-100 mb-0">
           <div class="d-flex justify-content-between align-items-center mb-2">
@@ -478,5 +488,6 @@
         </div>
       </div>
     </form>
+    }
   }
 </div>
