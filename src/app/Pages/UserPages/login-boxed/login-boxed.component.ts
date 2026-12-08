@@ -2002,6 +2002,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         // Store Hospital Admin session
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('hospitalAccessToken', accessToken);
         if (refreshToken) {
           localStorage.setItem('refreshToken', refreshToken);
         }

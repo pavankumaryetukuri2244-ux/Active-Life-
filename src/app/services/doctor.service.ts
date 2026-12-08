@@ -107,8 +107,20 @@ export class DoctorService {
    * Reads the active JWT issued by the login flow (`accessToken`) or onboarding temp token.
    */
   public getToken(): string {
+    const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
+    const isHospitalRoute = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/hospital');
+    const primary = (localStorage.getItem('accessToken') || '').trim();
+    const hospToken = (localStorage.getItem('hospitalAccessToken') || '').trim();
+
+    if ((userRole === 'HOSPITAL_ADMIN' || isHospitalRoute) && hospToken.length > 20) {
+      if (!primary || !this.jwtHasRole(primary, 'HOSPITAL_ADMIN')) {
+        return hospToken;
+      }
+    }
+
     const existing = (
-      localStorage.getItem('accessToken') ||
+      primary ||
+      hospToken ||
       localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('doctor_token') ||
       sessionStorage.getItem('accessToken') ||
@@ -118,6 +130,19 @@ export class DoctorService {
       return existing;
     }
     return '';
+  }
+
+  private jwtHasRole(token: string, expectedRole: string): boolean {
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return false;
+      const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(b64));
+      const roles: string[] = Array.isArray(payload?.realm_access?.roles) ? payload.realm_access.roles : [];
+      return roles.some(r => String(r).toUpperCase() === expectedRole.toUpperCase());
+    } catch {
+      return false;
+    }
   }
 
   private async tryRefreshAccessToken(): Promise<boolean> {
@@ -136,6 +161,9 @@ export class DoctorService {
         const newRefresh = (data?.refreshToken || '').trim();
         if (newAccess) {
           localStorage.setItem('accessToken', newAccess);
+          if (this.jwtHasRole(newAccess, 'HOSPITAL_ADMIN')) {
+            localStorage.setItem('hospitalAccessToken', newAccess);
+          }
           if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
           if (data?.expiresIn != null) localStorage.setItem('expiresIn', String(data.expiresIn));
           return true;
@@ -281,10 +309,14 @@ export class DoctorService {
         };
       }
       if (httpStatus === 403) {
+        const lowerMsg = String(backendMsg || '').toLowerCase();
+        const friendly403 = lowerMsg.includes('permission')
+          ? 'Your active session does not have Hospital Admin / Doctor permission for this API (another account may have signed in). Please sign in again.'
+          : (backendMsg || 'Access denied: Insufficient role or resource does not belong to your hospital.');
         return {
           success: false,
           status: 403,
-          message: backendMsg || 'Access denied: Insufficient role or resource does not belong to your hospital.',
+          message: friendly403,
           errors: fieldErrors
         };
       }
