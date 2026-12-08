@@ -96,10 +96,6 @@
               <option [value]="doc.id">{{ doc.fullName }}</option>
             }
           </select>
-          <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
-            (click)="loadDoctorsAndDashboardMetrics()" [disabled]="isLoadingMetrics">
-            {{ isLoadingMetrics ? 'Loading...' : 'Refresh' }}
-          </button>
         </div>
       </div>
 
@@ -244,7 +240,7 @@
 
     <div class="row g-4">
       <div class="col-md-6">
-        <div class="hp-card h-100">
+        <div class="hp-card he-100 mb-0">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h2 class="hp-sec-title mb-0 border-0 pb-0">Hospital &amp; Address</h2>
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 8px;" (click)="switchTab('edit')">
@@ -267,7 +263,7 @@
       </div>
 
       <div class="col-md-6">
-        <div class="hp-card h-100">
+        <div class="hp-card he-100 mb-0">
           <h2 class="hp-sec-title">Contact &amp; License</h2>
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">Primary Phone:</span> <strong>{{ cachedProfile?.contact?.primaryPhone || ('+' + adminCountryCode + adminMobile) }}</strong></div>
@@ -280,7 +276,7 @@
       </div>
 
       <div class="col-md-6">
-        <div class="hp-card h-100">
+        <div class="hp-card he-100 mb-0">
           <h2 class="hp-sec-title">Statutory &amp; Banking</h2>
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">GSTIN:</span> <strong>{{ cachedProfile?.statutory?.gstin || '—' }}</strong></div>
@@ -292,7 +288,7 @@
       </div>
 
       <div class="col-md-6">
-        <div class="hp-card h-100">
+        <div class="hp-card he-100 mb-0">
           <h2 class="hp-sec-title">Hospital Admin Account</h2>
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">Admin Name:</span> <strong>{{ adminName }}</strong></div>
@@ -307,15 +303,6 @@
   } @else {
     <form [formGroup]="editForm" (ngSubmit)="submitPartialUpdate()">
       <div class="hp-card">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-          <div>
-            <h2 style="font-size: 17px; font-weight: 700; margin: 0; color: #0F172A;">Edit / Update Hospital Details</h2>
-            <p style="font-size: 12.5px; color: #64748B; margin: 2px 0 0 0;">
-              All sections and fields are optional — submit any fields you wish to update via <code>POST /v1/auth/register-hospital/update</code>.
-            </p>
-          </div>
-        </div>
-
         <div formGroupName="hospitalDetails" class="mb-4">
           <h3 class="hp-sec-title">Hospital Details</h3>
           <div class="row g-3">

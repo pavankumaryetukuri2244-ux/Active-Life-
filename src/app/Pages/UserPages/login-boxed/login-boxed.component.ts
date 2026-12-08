@@ -231,8 +231,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .login-subheading {
       width: auto !important;
       min-width: 193px !important;
-      height: 20px !important;
-      white-space: nowrap !important;
+      min-height: 20px !important;
+      height: auto !important;
+      white-space: normal !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
@@ -252,10 +253,10 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .login-header-block {
       width: 384px !important;
       max-width: 100% !important;
-      height: 80px !important;
+      height: auto !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
-      padding-bottom: 24px !important;
+      padding-bottom: 4px !important;
       box-sizing: border-box !important;
       display: flex !important;
       flex-direction: column !important;
@@ -266,9 +267,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     /* ---- Field labels: matching design ---- */
     /* ---- Field labels: exact spacing to input box ---- */
     .form-label-custom {
-      display: flex !important;
-      align-items: center !important;
-      width: auto !important;
+      display: block !important;
+      width: 100% !important;
+      text-align: left !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 500 !important;
       font-size: 14px !important;
@@ -276,7 +277,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       letter-spacing: -0.15px !important;
       color: #314158 !important;
       margin-top: 0 !important;
-      margin-bottom: 6px !important; /* Clean spacing between text label and input box */
+      margin-bottom: 8px !important; /* Clean spacing between text label and input box */
       padding: 0 !important;
     }
 
@@ -2023,7 +2024,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             const parsed = JSON.parse(cachedRaw);
             cachedHospName = parsed?.hospitalDetails?.name || '';
           }
-        } catch {}
+        } catch { }
         if (cachedHospName) {
           localStorage.setItem('hospitalName', cachedHospName);
         }
@@ -2679,19 +2680,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const isReset = this.doctorModalMode === 'forgot_password' || this.docNextStep === 'RESET_PASSWORD';
     const request$ = isReset
       ? this.webApiService.ResetDoctorPassword({
-          countryCode: this.doctorCountryCode || '91',
-          mobileNumber: rawPhone,
-          newPassword: cleanPwd,
-          confirmPassword: cleanConfirm,
-          role: this.doctorRole || 'DOCTOR'
-        })
+        countryCode: this.doctorCountryCode || '91',
+        mobileNumber: rawPhone,
+        newPassword: cleanPwd,
+        confirmPassword: cleanConfirm,
+        role: this.doctorRole || 'DOCTOR'
+      })
       : this.webApiService.RegisterDoctorPassword({
-          countryCode: this.doctorCountryCode || '91',
-          mobileNumber: rawPhone,
-          password: cleanPwd,
-          confirmPassword: cleanConfirm,
-          role: this.doctorRole || 'DOCTOR'
-        });
+        countryCode: this.doctorCountryCode || '91',
+        mobileNumber: rawPhone,
+        password: cleanPwd,
+        confirmPassword: cleanConfirm,
+        role: this.doctorRole || 'DOCTOR'
+      });
 
     request$.subscribe({
       next: (res: any) => {
@@ -3083,7 +3084,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             delete overrides['+91' + cleanMobile];
             localStorage.setItem('doctor_approval_overrides', JSON.stringify(overrides));
           }
-        } catch {}
+        } catch { }
       } catch (e) {
         console.warn('LocalStorage save error (doctor_profile):', e);
       }
@@ -3185,7 +3186,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
                   list = list.map(d => (d.phone === cleanMobile || d.mobileNumber === cleanMobile) ? pendingDoc : d);
                   localStorage.setItem('pending_doctor_registrations', JSON.stringify(list));
                 }
-              } catch {}
+              } catch { }
             }
           }
           if (res && !res.success) {
@@ -3267,11 +3268,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     try {
       const savedRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`) ||
-                        localStorage.getItem(`doctor_profile_91${cleanMobile}`);
+        localStorage.getItem(`doctor_profile_91${cleanMobile}`);
       if (savedRaw) {
         p = JSON.parse(savedRaw);
       }
-    } catch {}
+    } catch { }
 
     if (!p) {
       try {
@@ -3283,7 +3284,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             return ph === cleanMobile;
           });
         }
-      } catch {}
+      } catch { }
     }
 
     if (!p) return false;

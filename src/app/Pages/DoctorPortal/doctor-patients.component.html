@@ -1,10 +1,6 @@
 <div class="dp-patients-page">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="dp-patients-title">Patient Records</h1>
-    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
-      (click)="fetchPatients(searchQuery)" [disabled]="isLoading">
-      {{ isLoading ? 'Loading...' : 'Refresh' }}
-    </button>
   </div>
 
   <!-- Reactive Search Input (300ms debounce) -->

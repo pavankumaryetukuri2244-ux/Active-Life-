@@ -6,10 +6,6 @@
         Block unavailable dates across hospital doctors and restore schedules with one click
       </p>
     </div>
-    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
-      (click)="loadData()" [disabled]="isLoading">
-      {{ isLoading ? 'Refreshing...' : 'Refresh' }}
-    </button>
   </div>
 
   @if (errorMsg) {
@@ -34,12 +30,21 @@
 
         <div class="mb-3">
           <label class="hb-label">Select Hospital Doctor *</label>
-          <select class="hb-input" [(ngModel)]="selectedDoctorId">
-            <option value="">Choose a Doctor</option>
+          <select class="hb-input" [(ngModel)]="selectedDoctorId" [disabled]="isLoading || doctors.length === 0">
+            <option value="">{{ isLoading ? 'Loading doctors...' : (doctors.length ? 'Choose a Doctor' : 'No linked doctors available') }}</option>
             @for (doc of doctors; track doc.id) {
               <option [value]="doc.id">{{ doc.fullName }} (ID: {{ doc.id }})</option>
             }
           </select>
+          @if (!isLoading && doctors.length === 0) {
+            <div class="p-2 px-3 rounded-3 mt-2 d-flex align-items-center justify-content-between gap-2"
+              style="background: #EFF6FF; border: 1px solid #BFDBFE; font-size: 12.5px; color: #1E40AF;">
+              <span>Register a doctor under Doctors to block availability dates.</span>
+              <a routerLink="/hospital/doctors" class="btn btn-sm btn-primary fw-semibold text-nowrap" style="border-radius: 8px; padding: 3px 10px; font-size: 12px;">
+                + Register Doctor
+              </a>
+            </div>
+          }
         </div>
 
         <div class="mb-3">
@@ -86,7 +91,7 @@
         </div>
 
         <button type="button" class="btn btn-primary w-100 fw-semibold py-2" style="border-radius: 12px;"
-          (click)="addBlock()" [disabled]="isSubmitting">
+          (click)="addBlock()" [disabled]="isSubmitting || isLoading || doctors.length === 0">
           {{ isSubmitting ? 'Blocking Dates...' : 'Block Selected Dates' }}
         </button>
       </div>

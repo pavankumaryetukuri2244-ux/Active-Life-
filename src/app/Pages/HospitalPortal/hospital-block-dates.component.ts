@@ -1,6 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CommonService } from '../../services/common.service';
 import { DoctorService } from '../../services/doctor.service';
 import { BlockDateEntry, DoctorProfileData } from '../../core/models/doctor-api.models';
 
@@ -8,7 +11,7 @@ import { BlockDateEntry, DoctorProfileData } from '../../core/models/doctor-api.
   selector: 'app-hospital-block-dates',
   templateUrl: './hospital-block-dates.component.html',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   styles: [`
     .hb-page {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -77,7 +80,10 @@ export class HospitalBlockDatesComponent implements OnInit {
   errorMsg = '';
   successMsg = '';
 
-  constructor(private doctorService: DoctorService) {}
+  constructor(
+    private doctorService: DoctorService,
+    private commonService: CommonService
+  ) {}
 
   ngOnInit(): void {
     this.loadData();
@@ -92,9 +98,8 @@ export class HospitalBlockDatesComponent implements OnInit {
       this.doctorService.getBlockDates()
     ]);
 
-    if (docRes.success && Array.isArray(docRes.data)) {
-      this.doctors = docRes.data;
-    }
+    const mergedDoctors: DoctorProfileData[] =
+      docRes.success && Array.isArray(docRes.data) ? [...docRes.data] : [];
 
     if (blockRes.success && Array.isArray(blockRes.data)) {
       this.blockedDates = blockRes.data;
@@ -102,7 +107,97 @@ export class HospitalBlockDatesComponent implements OnInit {
       this.errorMsg = blockRes.message;
     }
 
+    if (!docRes.success && !this.errorMsg && docRes.message) {
+      this.errorMsg = docRes.message;
+    }
+
+    // Supplement from blocked dates / consultation patients or hospital-scoped admin list if /doctors/list returned empty
+    if (mergedDoctors.length === 0) {
+      this.appendUniqueDoctors(mergedDoctors, this.blockedDates.map(b => ({
+        id: b.doctorId,
+        fullName: b.doctorName || (b.doctorId ? `Doctor #${b.doctorId}` : '')
+      })));
+
+      if (mergedDoctors.length === 0) {
+        const [todayRes, patRes] = await Promise.all([
+          this.doctorService.getTodayConsultations(),
+          this.doctorService.getConsultationPatients()
+        ]);
+        if (todayRes.success && Array.isArray(todayRes.data)) {
+          this.appendUniqueDoctors(mergedDoctors, todayRes.data.map(c => ({
+            id: c.doctorId,
+            fullName: c.doctorName || (c.doctorId ? `Doctor #${c.doctorId}` : '')
+          })));
+        }
+        if (patRes.success && Array.isArray(patRes.data)) {
+          this.appendUniqueDoctors(mergedDoctors, patRes.data.map(p => ({
+            id: p.doctorId,
+            fullName: p.doctorName || (p.doctorId ? `Doctor #${p.doctorId}` : '')
+          })));
+        }
+      }
+
+      if (mergedDoctors.length === 0) {
+        await this.tryHospitalScopedAdminFallback(mergedDoctors);
+      }
+    }
+
+    this.doctors = mergedDoctors;
+    if (this.doctors.length === 1 && !this.selectedDoctorId) {
+      this.selectedDoctorId = String(this.doctors[0].id);
+    }
     this.isLoading = false;
+  }
+
+  private appendUniqueDoctors(target: DoctorProfileData[], items: Array<{ id?: any; fullName?: string }>): void {
+    const seen = new Set(target.map(d => Number(d.id)));
+    for (const item of items) {
+      const id = Number(item?.id);
+      const name = (item?.fullName || '').trim();
+      if (id > 0 && name && !seen.has(id)) {
+        seen.add(id);
+        target.push({
+          id,
+          fullName: name,
+          mobileNumber: '',
+          gender: '',
+          email: '',
+          qualification: ''
+        });
+      }
+    }
+  }
+
+  private async tryHospitalScopedAdminFallback(target: DoctorProfileData[]): Promise<void> {
+    const currentHospId = Number(localStorage.getItem('hospitalId') || 0);
+    const currentHospName = (localStorage.getItem('hospitalName') || '').trim().toLowerCase();
+    if (!currentHospId && !currentHospName) return;
+
+    try {
+      const res: any = await firstValueFrom(this.commonService.GetDoctors({ page: 0, size: 200 }));
+      const raw = res?.data?.data ?? res?.data?.doctors ?? res?.data?.content ?? res?.data ?? res?.doctors ?? [];
+      if (!Array.isArray(raw)) return;
+
+      const matched = raw.filter((doc: any) => {
+        const docHospId = Number(doc?.hospitalId || doc?.hospital?.id || 0);
+        if (currentHospId && docHospId === currentHospId) return true;
+        if (Array.isArray(doc?.hospitals) && doc.hospitals.some((h: any) =>
+          (currentHospId && Number(h?.id) === currentHospId) ||
+          (currentHospName && (h?.hospitalName || '').trim().toLowerCase() === currentHospName)
+        )) {
+          return true;
+        }
+        const docHospName = (doc?.hospitalName || '').trim().toLowerCase();
+        return Boolean(currentHospName && docHospName && docHospName === currentHospName);
+      });
+
+      this.appendUniqueDoctors(target, matched.map((d: any) => ({
+        id: d?.id ?? d?.doctorId,
+        fullName: d?.fullName || d?.doctorName || d?.name
+      })));
+    } catch {
+      // Optional fallback; ignore if endpoint restricts HOSPITAL_ADMIN role
+    }
   }
 
   get filteredBlocks(): BlockDateEntry[] {
@@ -113,6 +208,11 @@ export class HospitalBlockDatesComponent implements OnInit {
   async addBlock(): Promise<void> {
     this.errorMsg = '';
     this.successMsg = '';
+
+    if (this.doctors.length === 0) {
+      this.errorMsg = 'No doctors are linked to your hospital yet. Please register a doctor under Hospital → Doctors first.';
+      return;
+    }
 
     const docIdNum = Number(this.selectedDoctorId);
     if (!docIdNum || docIdNum <= 0) {

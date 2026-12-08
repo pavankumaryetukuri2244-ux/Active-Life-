@@ -1,6 +1,15 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators
+} from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CommonService } from '../../services/common.service';
 import { DoctorService, FALLBACK_MASTER_DATA } from '../../services/doctor.service';
@@ -147,6 +156,18 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
       color: #64748B;
       cursor: not-allowed;
     }
+
+    .hd-input.hd-invalid {
+      border-color: #DC2626;
+      background: #FEF2F2;
+    }
+
+    .hd-err {
+      color: #DC2626;
+      font-size: 11.5px;
+      font-weight: 500;
+      margin-top: 4px;
+    }
   `]
 })
 export class HospitalDoctorsComponent implements OnInit {
@@ -174,7 +195,10 @@ export class HospitalDoctorsComponent implements OnInit {
   removeExistingPhoto = false;
   selectedCertFiles: File[] = [];
   fileValidationError = '';
+  photoErrorMsg = '';
+  certErrorMsg = '';
 
+  submitted = false;
   isSubmitting = false;
   modalErrorMsg = '';
   modalFieldErrors: Array<{ field: string; message: string }> = [];
@@ -190,21 +214,122 @@ export class HospitalDoctorsComponent implements OnInit {
     this.loadDoctorsAndMasterData();
   }
 
+  private trimmedRequiredLengthValidator(min: number, max: number): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const raw = control.value;
+      const trimmed = raw == null ? '' : String(raw).trim();
+      if (!trimmed) {
+        return { required: true };
+      }
+      if (trimmed.length < min) {
+        return { minlength: { requiredLength: min, actualLength: trimmed.length } };
+      }
+      if (trimmed.length > max) {
+        return { maxlength: { requiredLength: max, actualLength: trimmed.length } };
+      }
+      return null;
+    };
+  }
+
+  private pastOrPresentDateValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const val = (control.value || '').toString().trim();
+      if (!val) return null;
+      return val > this.todayDate ? { futureDate: true } : null;
+    };
+  }
+
   private initDoctorForm(): void {
     this.doctorForm = this.fb.group({
-      fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
+      fullName: ['', [this.trimmedRequiredLengthValidator(3, 100)]],
       mobileNumber: ['', [Validators.required, Validators.pattern(/^\+91[6-9][0-9]{9}$/)]],
       gender: ['MALE', [Validators.required]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
       qualification: ['MBBS', [Validators.required]],
       specializationId: ['', [Validators.required]],
       departmentId: [''],
-      professionalExperienceDate: ['', [Validators.required]],
-      registrationNumber: ['', [Validators.required, Validators.maxLength(50)]],
-      registrationCouncil: ['', [Validators.required, Validators.maxLength(100)]],
-      address: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
+      professionalExperienceDate: ['', [Validators.required, this.pastOrPresentDateValidator()]],
+      registrationNumber: ['', [this.trimmedRequiredLengthValidator(1, 50)]],
+      registrationCouncil: ['', [this.trimmedRequiredLengthValidator(1, 100)]],
+      address: ['', [this.trimmedRequiredLengthValidator(10, 500)]],
       pinCode: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]]
     });
+  }
+
+  isFieldInvalid(controlName: string): boolean {
+    const ctrl = this.doctorForm?.get(controlName);
+    return Boolean(ctrl && ctrl.invalid && (ctrl.dirty || ctrl.touched || this.submitted));
+  }
+
+  getFieldError(controlName: string): string {
+    const ctrl = this.doctorForm?.get(controlName);
+    if (!ctrl || !ctrl.errors) return '';
+    const e = ctrl.errors;
+    if (e['required']) {
+      switch (controlName) {
+        case 'fullName': return 'Full name is required.';
+        case 'mobileNumber': return 'Mobile number is required.';
+        case 'gender': return 'Gender is required.';
+        case 'email': return 'Email address is required.';
+        case 'qualification': return 'Qualification is required.';
+        case 'specializationId': return 'Please select a specialization.';
+        case 'professionalExperienceDate': return 'Experience start date is required.';
+        case 'registrationNumber': return 'Medical registration number is required.';
+        case 'registrationCouncil': return 'Registration council is required.';
+        case 'address': return 'Clinic / hospital address is required.';
+        case 'pinCode': return '6-digit PIN code is required.';
+        default: return 'This field is required.';
+      }
+    }
+    if (e['minlength']) {
+      return `Must be at least ${e['minlength'].requiredLength} characters.`;
+    }
+    if (e['maxlength']) {
+      return `Cannot exceed ${e['maxlength'].requiredLength} characters.`;
+    }
+    if (e['email']) {
+      return 'Enter a valid email address.';
+    }
+    if (e['futureDate']) {
+      return 'Experience date cannot be in the future.';
+    }
+    if (e['pattern']) {
+      if (controlName === 'mobileNumber') {
+        return 'Enter valid 10-digit Indian mobile starting with 6–9 (+91XXXXXXXXXX).';
+      }
+      if (controlName === 'pinCode') {
+        return 'PIN code must be exactly 6 digits.';
+      }
+    }
+    return 'Invalid value.';
+  }
+
+  onMobileInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input || this.modalMode === 'edit') return;
+    let val = input.value.replace(/[^\d+]/g, '');
+    if (val.indexOf('+') > 0) {
+      val = '+' + val.replace(/\+/g, '');
+    }
+    if (/^[6-9]\d{0,9}$/.test(val)) {
+      val = '+91' + val;
+    } else if (val.startsWith('+91')) {
+      val = '+91' + val.slice(3).replace(/\D/g, '').slice(0, 10);
+    } else {
+      val = val.slice(0, 13);
+    }
+    input.value = val;
+    this.doctorForm.get('mobileNumber')?.setValue(val, { emitEvent: false });
+    this.doctorForm.get('mobileNumber')?.updateValueAndValidity();
+  }
+
+  onPinCodeInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input) return;
+    const digits = input.value.replace(/\D/g, '').slice(0, 6);
+    input.value = digits;
+    this.doctorForm.get('pinCode')?.setValue(digits, { emitEvent: false });
+    this.doctorForm.get('pinCode')?.updateValueAndValidity();
   }
 
   async loadDoctorsAndMasterData(): Promise<void> {
@@ -293,9 +418,12 @@ export class HospitalDoctorsComponent implements OnInit {
   openRegisterModal(): void {
     this.modalMode = 'register';
     this.editingDoctor = null;
+    this.submitted = false;
     this.modalErrorMsg = '';
     this.modalFieldErrors = [];
     this.fileValidationError = '';
+    this.photoErrorMsg = '';
+    this.certErrorMsg = '';
     this.selectedPhotoFile = null;
     this.photoPreviewUrl = '';
     this.removeExistingPhoto = false;
@@ -322,9 +450,12 @@ export class HospitalDoctorsComponent implements OnInit {
   openEditModal(doc: DoctorProfileData): void {
     this.modalMode = 'edit';
     this.editingDoctor = doc;
+    this.submitted = false;
     this.modalErrorMsg = '';
     this.modalFieldErrors = [];
     this.fileValidationError = '';
+    this.photoErrorMsg = '';
+    this.certErrorMsg = '';
     this.selectedPhotoFile = null;
     this.removeExistingPhoto = false;
     this.photoPreviewUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
@@ -386,18 +517,21 @@ export class HospitalDoctorsComponent implements OnInit {
 
   onPhotoSelected(event: any): void {
     this.fileValidationError = '';
+    this.photoErrorMsg = '';
     const input = event?.target as HTMLInputElement | null;
     const file = input?.files?.[0];
     if (!file) return;
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
     if (!allowedTypes.includes(file.type)) {
-      this.fileValidationError = 'Profile photo must be JPEG or PNG.';
+      this.photoErrorMsg = 'Profile photo must be JPEG or PNG.';
+      this.fileValidationError = this.photoErrorMsg;
       if (input) input.value = '';
       return;
     }
     if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-      this.fileValidationError = 'Profile photo must be non-empty and under 10 MB.';
+      this.photoErrorMsg = 'Profile photo must be non-empty and under 10 MB.';
+      this.fileValidationError = this.photoErrorMsg;
       if (input) input.value = '';
       return;
     }
@@ -413,6 +547,7 @@ export class HospitalDoctorsComponent implements OnInit {
 
   onCertFilesSelected(event: any): void {
     this.fileValidationError = '';
+    this.certErrorMsg = '';
     const input = event?.target as HTMLInputElement | null;
     const files: File[] = Array.from(input?.files || []);
     if (!files.length) return;
@@ -423,12 +558,14 @@ export class HospitalDoctorsComponent implements OnInit {
 
     for (const f of files) {
       if (!allowed.includes(f.type)) {
-        this.fileValidationError = `Unsupported file "${f.name}". Allowed: PDF, JPEG, PNG.`;
+        this.certErrorMsg = `Unsupported file "${f.name}". Allowed: PDF, JPEG, PNG.`;
+        this.fileValidationError = this.certErrorMsg;
         if (input) input.value = '';
         return;
       }
       if (f.size === 0 || f.size > maxSingle) {
-        this.fileValidationError = `File "${f.name}" exceeds the 10 MB limit.`;
+        this.certErrorMsg = `File "${f.name}" exceeds the 10 MB limit.`;
+        this.fileValidationError = this.certErrorMsg;
         if (input) input.value = '';
         return;
       }
@@ -436,7 +573,8 @@ export class HospitalDoctorsComponent implements OnInit {
     }
 
     if (totalBytes > 50 * 1024 * 1024) {
-      this.fileValidationError = 'Total upload size exceeds 50 MB.';
+      this.certErrorMsg = 'Total upload size exceeds 50 MB.';
+      this.fileValidationError = this.certErrorMsg;
       if (input) input.value = '';
       return;
     }
@@ -447,15 +585,32 @@ export class HospitalDoctorsComponent implements OnInit {
 
   removeCertFile(idx: number): void {
     this.selectedCertFiles.splice(idx, 1);
+    if (this.modalMode === 'register' && this.selectedCertFiles.length === 0 && this.submitted) {
+      this.certErrorMsg = 'At least one certificate document (PDF/JPEG/PNG) is required.';
+    }
   }
 
   async submitDoctorModal(): Promise<void> {
+    this.submitted = true;
     this.modalErrorMsg = '';
     this.modalFieldErrors = [];
     this.fileValidationError = '';
+    this.photoErrorMsg = '';
+    this.certErrorMsg = '';
     this.doctorForm.markAllAsTouched();
 
-    if (this.doctorForm.invalid) {
+    const missingModes = this.selectedModeIds.length === 0;
+    const missingPhoto = this.modalMode === 'register' && !this.selectedPhotoFile;
+    const missingCerts = this.modalMode === 'register' && this.selectedCertFiles.length === 0;
+
+    if (missingPhoto) {
+      this.photoErrorMsg = 'Profile photo (JPEG/PNG, max 10 MB) is required.';
+    }
+    if (missingCerts) {
+      this.certErrorMsg = 'At least one certificate document (PDF/JPEG/PNG) is required.';
+    }
+
+    if (this.doctorForm.invalid || missingModes || missingPhoto || missingCerts) {
       this.modalErrorMsg = 'Please fix all highlighted required fields before submitting.';
       return;
     }
@@ -464,22 +619,6 @@ export class HospitalDoctorsComponent implements OnInit {
     if (raw.professionalExperienceDate > this.todayDate) {
       this.modalErrorMsg = 'Professional experience date cannot be in the future.';
       return;
-    }
-
-    if (this.selectedModeIds.length === 0) {
-      this.modalErrorMsg = 'Select at least one consultation mode.';
-      return;
-    }
-
-    if (this.modalMode === 'register') {
-      if (!this.selectedPhotoFile) {
-        this.modalErrorMsg = 'Profile photo (JPEG/PNG, max 10 MB) is required when registering a doctor.';
-        return;
-      }
-      if (this.selectedCertFiles.length === 0) {
-        this.modalErrorMsg = 'At least one certificate document (PDF/JPEG/PNG) is required.';
-        return;
-      }
     }
 
     const formData = new FormData();

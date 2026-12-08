@@ -6,10 +6,6 @@
         Patients booked across hospital doctors grouped by TODAY, SCHEDULED, and COMPLETED
       </p>
     </div>
-    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius: 10px;"
-      (click)="fetchPatients()" [disabled]="isLoading">
-      {{ isLoading ? 'Refreshing...' : 'Refresh' }}
-    </button>
   </div>
 
   <!-- Search + Doctor Filter + Queue Group Pills -->

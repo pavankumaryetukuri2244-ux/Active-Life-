@@ -92,6 +92,8 @@ export const FALLBACK_MASTER_DATA: MasterDataResponse = {
   providedIn: 'root'
 })
 export class DoctorService {
+  private refreshInFlight: Promise<boolean> | null = null;
+
   private get baseUrl(): string {
     return this.commonService.doctorService;
   }
@@ -119,23 +121,34 @@ export class DoctorService {
   }
 
   private async tryRefreshAccessToken(): Promise<boolean> {
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
+
     const refreshToken = (localStorage.getItem('refreshToken') || '').trim();
     if (!refreshToken) return false;
-    try {
-      const res: any = await firstValueFrom(this.commonService.RefreshUserServiceToken(refreshToken));
-      const data = res?.data || res;
-      const newAccess = (data?.accessToken || '').trim();
-      const newRefresh = (data?.refreshToken || '').trim();
-      if (newAccess) {
-        localStorage.setItem('accessToken', newAccess);
-        if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
-        if (data?.expiresIn != null) localStorage.setItem('expiresIn', String(data.expiresIn));
-        return true;
+
+    this.refreshInFlight = (async () => {
+      try {
+        const res: any = await firstValueFrom(this.commonService.RefreshUserServiceToken(refreshToken));
+        const data = res?.data || res;
+        const newAccess = (data?.accessToken || '').trim();
+        const newRefresh = (data?.refreshToken || '').trim();
+        if (newAccess) {
+          localStorage.setItem('accessToken', newAccess);
+          if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
+          if (data?.expiresIn != null) localStorage.setItem('expiresIn', String(data.expiresIn));
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      } finally {
+        this.refreshInFlight = null;
       }
-      return false;
-    } catch {
-      return false;
-    }
+    })();
+
+    return this.refreshInFlight;
   }
 
   private async runWithAuthRefresh<T>(fn: () => Promise<T>): Promise<T> {
@@ -150,6 +163,67 @@ export class DoctorService {
       }
       throw err;
     }
+  }
+
+  private async postJsonWithFallback<T>(path: string, body: any): Promise<T> {
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    return this.runWithAuthRefresh(async () => {
+      try {
+        return await firstValueFrom(
+          this.http.post<T>(
+            `${this.baseUrl}${cleanPath}`,
+            body,
+            { headers: this.getAuthHeaders() }
+          )
+        );
+      } catch (err: any) {
+        if (err?.status === 0 && !this.baseUrl.startsWith('/')) {
+          return await firstValueFrom(
+            this.http.post<T>(
+              `/doctorservice/api/v1${cleanPath}`,
+              body,
+              { headers: this.getAuthHeaders() }
+            )
+          );
+        }
+        throw err;
+      }
+    });
+  }
+
+  private extractList<T>(res: any, nestedKeys: string[] = []): T[] {
+    if (Array.isArray(res)) return res;
+    const raw = res?.data !== undefined ? res.data : res;
+    if (Array.isArray(raw)) return raw;
+    if (raw && typeof raw === 'object') {
+      const keys = [...nestedKeys, 'content', 'items', 'records', 'list', 'data'];
+      for (const k of keys) {
+        if (Array.isArray(raw[k])) return raw[k];
+      }
+    }
+    if (res && typeof res === 'object') {
+      const keys = [...nestedKeys, 'content', 'items', 'records', 'list'];
+      for (const k of keys) {
+        if (Array.isArray(res[k])) return res[k];
+      }
+    }
+    return [];
+  }
+
+  private normalizeDoctorItem(doc: any): DoctorProfileData {
+    const rawId = doc?.id ?? doc?.doctorId ?? doc?.userId;
+    const numId = rawId != null && !isNaN(Number(rawId)) ? Number(rawId) : undefined;
+    const fullName = (
+      doc?.fullName ||
+      doc?.doctorName ||
+      doc?.name ||
+      (numId ? `Doctor #${numId}` : 'Doctor')
+    ).toString().trim();
+    return {
+      ...doc,
+      id: numId,
+      fullName
+    };
   }
 
   private getAuthHeaders(includeJsonContentType: boolean = true): HttpHeaders {
@@ -354,18 +428,15 @@ export class DoctorService {
 
   async getDoctorsList(): Promise<ServiceResult<DoctorProfileData[]>> {
     try {
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<DoctorProfileData[]>>(
-            `${this.baseUrl}/doctors/list`,
-            {},
-            { headers: this.getAuthHeaders() }
-          )
-        )
-      );
+      const res = await this.postJsonWithFallback<ApiResponse<DoctorProfileData[]>>('/doctors/list', {});
+      const rawList = this.extractList<any>(res, ['doctors']);
+      const normalized = rawList
+        .filter(Boolean)
+        .map(d => this.normalizeDoctorItem(d))
+        .filter(d => d.id != null);
       return {
         success: this.isApiSuccess(res),
-        data: Array.isArray(res?.data) ? res.data : [],
+        data: normalized,
         message: res?.message || '',
         errors: res?.errors || null
       };
@@ -519,18 +590,11 @@ export class DoctorService {
   // 4. BLOCK DATES (LEAVES)
   async getBlockDates(): Promise<ServiceResult<BlockDateEntry[]>> {
     try {
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<BlockDateEntry[]>>(
-            `${this.baseUrl}/doctors/schedule/blocks/get`,
-            {},
-            { headers: this.getAuthHeaders() }
-          )
-        )
-      );
+      const res = await this.postJsonWithFallback<ApiResponse<BlockDateEntry[]>>('/doctors/schedule/blocks/get', {});
+      const list = this.extractList<BlockDateEntry>(res, ['blocks', 'blockedDates']);
       return {
         success: this.isApiSuccess(res),
-        data: Array.isArray(res?.data) ? res.data : [],
+        data: list,
         message: res?.message || '',
         errors: res?.errors || null
       };
@@ -588,15 +652,7 @@ export class DoctorService {
         payload['note'] = note.trim();
       }
 
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<any>>(
-            `${this.baseUrl}/doctors/schedule/blocks`,
-            payload,
-            { headers: this.getAuthHeaders() }
-          )
-        )
-      );
+      const res = await this.postJsonWithFallback<ApiResponse<any>>('/doctors/schedule/blocks', payload);
       return {
         success: this.isApiSuccess(res),
         data: res?.data,
@@ -610,14 +666,9 @@ export class DoctorService {
 
   async unblockDate(blockId: number): Promise<ServiceResult<void>> {
     try {
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<void>>(
-            `${this.baseUrl}/doctors/schedule/blocks/unblock`,
-            { blockId: Number(blockId) },
-            { headers: this.getAuthHeaders() }
-          )
-        )
+      const res = await this.postJsonWithFallback<ApiResponse<void>>(
+        '/doctors/schedule/blocks/unblock',
+        { blockId: Number(blockId) }
       );
       return {
         success: this.isApiSuccess(res),
@@ -659,14 +710,9 @@ export class DoctorService {
       if (doctorId != null && Number(doctorId) > 0) {
         payload['doctorId'] = Number(doctorId);
       }
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<DoctorDashboardResponse>>(
-            `${this.baseUrl}/doctors/consultations/dashboard`,
-            payload,
-            { headers: this.getAuthHeaders() }
-          )
-        )
+      const res = await this.postJsonWithFallback<ApiResponse<DoctorDashboardResponse>>(
+        '/doctors/consultations/dashboard',
+        payload
       );
       return {
         success: this.isApiSuccess(res),
@@ -685,18 +731,13 @@ export class DoctorService {
       if (doctorId != null && Number(doctorId) > 0) {
         payload['doctorId'] = Number(doctorId);
       }
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<ConsultationRecord[]>>(
-            `${this.baseUrl}/doctors/consultations/today`,
-            payload,
-            { headers: this.getAuthHeaders() }
-          )
-        )
+      const res = await this.postJsonWithFallback<ApiResponse<ConsultationRecord[]>>(
+        '/doctors/consultations/today',
+        payload
       );
       return {
         success: this.isApiSuccess(res),
-        data: Array.isArray(res?.data) ? res.data : [],
+        data: this.extractList<ConsultationRecord>(res, ['appointments', 'consultations']),
         message: res?.message || '',
         errors: res?.errors || null
       };
@@ -819,25 +860,11 @@ export class DoctorService {
       if (search && search.trim()) {
         payload['search'] = search.trim().slice(0, 100);
       }
-      const res = await this.runWithAuthRefresh(() =>
-        firstValueFrom(
-          this.http.post<ApiResponse<PatientDirectoryItem[]>>(
-            `${this.baseUrl}/doctors/consultations/patients`,
-            payload,
-            { headers: this.getAuthHeaders() }
-          )
-        )
+      const res = await this.postJsonWithFallback<ApiResponse<PatientDirectoryItem[]>>(
+        '/doctors/consultations/patients',
+        payload
       );
-      const rawData: any = res?.data;
-      const list: PatientDirectoryItem[] = Array.isArray(rawData)
-        ? rawData
-        : (Array.isArray(rawData?.patients)
-          ? rawData.patients
-          : (Array.isArray(rawData?.content)
-            ? rawData.content
-            : (Array.isArray(rawData?.items)
-              ? rawData.items
-              : (Array.isArray(rawData?.records) ? rawData.records : []))));
+      const list = this.extractList<PatientDirectoryItem>(res, ['patients']);
       return {
         success: this.isApiSuccess(res),
         data: list,

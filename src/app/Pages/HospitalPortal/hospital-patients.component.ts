@@ -122,6 +122,28 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
     }
 
     this.patients = Array.isArray(res.data) ? res.data : [];
+    if (this.doctors.length === 0 && this.patients.length > 0) {
+      const seen = new Set<number>();
+      const derived: DoctorProfileData[] = [];
+      for (const p of this.patients) {
+        const id = Number(p.doctorId);
+        const name = (p.doctorName || '').trim();
+        if (id > 0 && name && !seen.has(id)) {
+          seen.add(id);
+          derived.push({
+            id,
+            fullName: name,
+            mobileNumber: '',
+            gender: '',
+            email: '',
+            qualification: ''
+          });
+        }
+      }
+      if (derived.length > 0) {
+        this.doctors = derived;
+      }
+    }
     const visible = this.filteredPatients;
     this.selectedPatient = visible.length ? visible[0] : null;
   }

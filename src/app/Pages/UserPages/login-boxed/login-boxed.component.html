@@ -30,21 +30,23 @@
           <h3 class="login-heading">Welcome back</h3>
           <p class="login-subheading">
             {{ loginPortalMode === 'hospital'
-                ? 'Sign in with your Hospital Admin mobile number & password'
-                : 'Sign in with your admin email or doctor phone number' }}
+            ? 'Sign in with your Hospital Admin mobile number & password'
+            : 'Sign in with your admin email or doctor phone number' }}
           </p>
 
           <!-- Portal Login Mode Switch -->
-          <div class="d-flex align-items-center justify-content-center mt-3 p-1 rounded-3"
-            style="background: rgba(15, 23, 42, 0.06); border: 1px solid rgba(15, 23, 42, 0.08);">
-            <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 border-0"
+          <div class="d-flex align-items-center justify-content-center p-1 rounded-3 w-100"
+            style="margin-top: 16px; background: rgba(15, 23, 42, 0.06); border: 1px solid rgba(15, 23, 42, 0.08);">
+            <button type="button" class="btn btn-sm flex-fill fw-semibold rounded-2 border-0"
+              style="padding: 7px 12px; font-size: 13.5px; line-height: 1.25;"
               [style.background]="loginPortalMode === 'default' ? '#FFFFFF' : 'transparent'"
               [style.color]="loginPortalMode === 'default' ? '#0F172A' : '#64748B'"
               [style.box-shadow]="loginPortalMode === 'default' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none'"
               (click)="setLoginPortalMode('default')">
               Admin / Doctor
             </button>
-            <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 border-0"
+            <button type="button" class="btn btn-sm flex-fill fw-semibold rounded-2 border-0"
+              style="padding: 7px 12px; font-size: 13.5px; line-height: 1.25;"
               [style.background]="loginPortalMode === 'hospital' ? '#FFFFFF' : 'transparent'"
               [style.color]="loginPortalMode === 'hospital' ? '#0284C7' : '#64748B'"
               [style.box-shadow]="loginPortalMode === 'hospital' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none'"
@@ -58,25 +60,33 @@
         <div *ngIf="errorMessage" class="alert-box-error animate-fade-in" role="alert">
           <div>{{ errorMessage }}</div>
           <div *ngIf="isDoctorPasswordError" class="mt-2 text-end">
-            <button type="button" class="btn btn-sm btn-light fw-bold text-primary" (click)="openDoctorResetPassword(Form.value.loginid)">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-primary"
+              (click)="openDoctorResetPassword(Form.value.loginid)">
               Reset Doctor Password via OTP &rarr;
             </button>
           </div>
-          <div *ngIf="pendingDoctorApprovalAction === 'complete_profile_in_modal' || pendingDoctorApprovalAction === 'create_profile'" class="mt-2 text-end">
-            <button type="button" class="btn btn-sm btn-light fw-bold text-primary" (click)="openDoctorProfileStep(Form.value.loginid)">
+          <div
+            *ngIf="pendingDoctorApprovalAction === 'complete_profile_in_modal' || pendingDoctorApprovalAction === 'create_profile'"
+            class="mt-2 text-end">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-primary"
+              (click)="openDoctorProfileStep(Form.value.loginid)">
               Complete Doctor Profile Now &rarr;
             </button>
           </div>
           <div *ngIf="pendingDoctorApprovalAction === 'check_status'" class="mt-2 text-end">
-            <button type="button" class="btn btn-sm btn-primary fw-bold d-inline-flex align-items-center gap-1.5" (click)="checkDoctorApprovalStatus()" style="background: #0284C7; border: none; border-radius: 6px; padding: 6px 14px; font-size: 13px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            <button type="button" class="btn btn-sm btn-primary fw-bold d-inline-flex align-items-center gap-1.5"
+              (click)="checkDoctorApprovalStatus()"
+              style="background: #0284C7; border: none; border-radius: 6px; padding: 6px 14px; font-size: 13px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
               </svg>
               <span>Refresh Approval Status</span>
             </button>
           </div>
           <div *ngIf="pendingDoctorApprovalAction === 'edit_profile'" class="mt-2 text-end">
-            <button type="button" class="btn btn-sm btn-light fw-bold text-danger" (click)="openDoctorProfileStep(Form.value.loginid)">
+            <button type="button" class="btn btn-sm btn-light fw-bold text-danger"
+              (click)="openDoctorProfileStep(Form.value.loginid)">
               Update & Resubmit Profile &rarr;
             </button>
           </div>
@@ -98,8 +108,7 @@
             <div class="position-relative">
               <input id="usernameInput" type="text" class="form-control custom-input-field"
                 [placeholder]="loginPortalMode === 'hospital' ? '10-digit hospital admin phone number' : 'admin@healthfamily.com or 10-digit phone number'"
-                formControlName="loginid"
-                autocomplete="new-name" required>
+                formControlName="loginid" autocomplete="new-name" required>
               <div class="invalid-feedback ms-1" *ngIf="Form.controls['loginid'].hasError('required')">
                 This field is required.
               </div>
@@ -165,7 +174,8 @@
 
           <!-- Doctor Access Option: Register or Forgot Password -->
           <div class="register-doctor-row text-center mt-3 pt-3" style="border-top: 1px solid rgba(0, 0, 0, 0.08);">
-            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-2" style="font-size: 13.5px;">
+            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-2"
+              style="font-size: 13.5px;">
               <span style="color: #64748B;">Doctor Portal:</span>
               <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
                 (click)="openDoctorRegisterModal()" style="font-size: 13.5px; color: #4F46E5; cursor: pointer;">
@@ -214,932 +224,1051 @@
   </div><!-- /login-scroll-inner -->
 </div><!-- /login-bg -->
 
-  <!-- ─── Doctor Registration Modal (Phone OTP & Password & Profile Flow) ─── -->
-  <div *ngIf="isDoctorRegisterModalOpen" class="doctor-modal-backdrop animate-fade-in">
-    <div class="doctor-modal-card animate-scale-up" [class.doctor-modal-card-profile]="docRegStep === 'profile' || docRegStep === 'create_profile'" [class.doctor-modal-card-compact]="docRegStep !== 'profile' && docRegStep !== 'create_profile'" (click)="$event.stopPropagation()">
-      <!-- Close Button (X) fixed at top right of the header banner -->
-      <button type="button" class="doctor-modal-close-btn" (click)="closeDoctorRegisterModal()" aria-label="Close">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
+<!-- ─── Doctor Registration Modal (Phone OTP & Password & Profile Flow) ─── -->
+<div *ngIf="isDoctorRegisterModalOpen" class="doctor-modal-backdrop animate-fade-in">
+  <div class="doctor-modal-card animate-scale-up"
+    [class.doctor-modal-card-profile]="docRegStep === 'profile' || docRegStep === 'create_profile'"
+    [class.doctor-modal-card-compact]="docRegStep !== 'profile' && docRegStep !== 'create_profile'"
+    (click)="$event.stopPropagation()">
+    <!-- Close Button (X) fixed at top right of the header banner -->
+    <button type="button" class="doctor-modal-close-btn" (click)="closeDoctorRegisterModal()" aria-label="Close">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
 
-      <!-- ══════════════════════════════════════════════
+    <!-- ══════════════════════════════════════════════
            STEP 1: ENTER PHONE NUMBER (REGISTRATION & FORGOT PASSWORD)
            ══════════════════════════════════════════════ -->
-      <div *ngIf="docRegStep === 'phone'" class="doc-step-wrapper animate-fade-in">
-        <div class="doc-step-header">
-          <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px; line-height: 1.25;">
-              {{ doctorModalMode === 'forgot_password' ? (doctorRole === 'HOSPITAL_ADMIN' ? 'Reset Hospital Admin Password' : 'Reset Doctor Password') : 'Doctor Registration' }}
-            </h3>
-            <span class="badge bg-white text-dark px-2 py-1 fw-bold" style="font-size: 11px; border-radius: 6px; white-space: nowrap;">
-              {{ doctorModalMode === 'forgot_password' ? 'Password Reset' : 'Step 1 of 4' }}
-            </span>
-          </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">
-            {{ doctorModalMode === 'forgot_password' ? 'Enter your registered 10-digit mobile phone number to reset password via OTP' : 'Enter your 10-digit mobile phone number to get started' }}
-          </p>
+    <div *ngIf="docRegStep === 'phone'" class="doc-step-wrapper animate-fade-in">
+      <div class="doc-step-header">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+          <h3 class="text-white fw-bold m-0" style="font-size: 20px; line-height: 1.25;">
+            {{ doctorModalMode === 'forgot_password' ? (doctorRole === 'HOSPITAL_ADMIN' ? 'Reset Hospital Admin
+            Password' : 'Reset Doctor Password') : 'Doctor Registration' }}
+          </h3>
+          <span class="badge bg-white text-dark px-2 py-1 fw-bold"
+            style="font-size: 11px; border-radius: 6px; white-space: nowrap;">
+            {{ doctorModalMode === 'forgot_password' ? 'Password Reset' : 'Step 1 of 4' }}
+          </span>
         </div>
+        <p class="text-white-50 m-0" style="font-size: 13px;">
+          {{ doctorModalMode === 'forgot_password' ? 'Enter your registered 10-digit mobile phone number to reset
+          password via OTP' : 'Enter your 10-digit mobile phone number to get started' }}
+        </p>
+      </div>
 
-        <div class="doc-step-body">
-          <div class="doc-step-inner">
-            <!-- Mode Toggle Tabs: Register vs Forgot Password -->
-            <div class="d-flex align-items-center justify-content-center mb-3 p-1 rounded-3"
-              style="background: #F1F5F9; border: 1px solid #E2E8F0;">
-              <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
-                [style.background]="doctorModalMode === 'register' ? '#FFFFFF' : 'transparent'"
-                [style.color]="doctorModalMode === 'register' ? '#0F172A' : '#64748B'"
-                [style.box-shadow]="doctorModalMode === 'register' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
-                (click)="switchToDoctorRegister()">
-                {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Doctor Registration' }}
-              </button>
-              <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
-                [style.background]="doctorModalMode === 'forgot_password' ? '#FFFFFF' : 'transparent'"
-                [style.color]="doctorModalMode === 'forgot_password' ? '#0F172A' : '#64748B'"
-                [style.box-shadow]="doctorModalMode === 'forgot_password' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
-                (click)="switchToDoctorForgotPassword()">
-                Forgot Password
-              </button>
-            </div>
+      <div class="doc-step-body">
+        <div class="doc-step-inner">
+          <!-- Mode Toggle Tabs: Register vs Forgot Password -->
+          <div class="d-flex align-items-center justify-content-center mb-3 p-1 rounded-3"
+            style="background: #F1F5F9; border: 1px solid #E2E8F0;">
+            <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
+              [style.background]="doctorModalMode === 'register' ? '#FFFFFF' : 'transparent'"
+              [style.color]="doctorModalMode === 'register' ? '#0F172A' : '#64748B'"
+              [style.box-shadow]="doctorModalMode === 'register' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
+              (click)="switchToDoctorRegister()">
+              {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Doctor Registration' }}
+            </button>
+            <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
+              [style.background]="doctorModalMode === 'forgot_password' ? '#FFFFFF' : 'transparent'"
+              [style.color]="doctorModalMode === 'forgot_password' ? '#0F172A' : '#64748B'"
+              [style.box-shadow]="doctorModalMode === 'forgot_password' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
+              (click)="switchToDoctorForgotPassword()">
+              Forgot Password
+            </button>
+          </div>
 
-            <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
-              <div>{{ docRegError }}</div>
-              <div *ngIf="doctorModalMode === 'forgot_password' && docRegError.includes('not registered')" class="mt-2 pt-1 border-top border-danger border-opacity-25">
-                <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
-                  style="font-size: 12.5px;" (click)="switchToDoctorRegister()">
-                  Need an account? Click here to Register as a Doctor &rarr;
-                </button>
-              </div>
-              <div *ngIf="doctorModalMode === 'register' && (docRegError.includes('already existing') || docRegError.includes('already registered'))" class="mt-2 pt-1 border-top border-danger border-opacity-25">
-                <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
-                  style="font-size: 12.5px;" (click)="switchToDoctorForgotPassword()">
-                  Click here to Set Password via OTP &rarr;
-                </button>
-              </div>
-            </div>
-            <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
-              {{ docRegSuccessMsg }}
-            </div>
-
-            <div class="field-group mb-3">
-              <label class="form-label-custom" for="docPhoneInput">
-                {{ doctorModalMode === 'forgot_password' ? 'Registered Mobile Number' : 'Mobile Phone Number' }}
-              </label>
-              <div class="d-flex align-items-center" style="gap: 8px;">
-                <div class="d-flex align-items-center justify-content-center fw-semibold text-secondary"
-                  style="height: 44px; width: 56px; background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 14px; flex-shrink: 0; user-select: none;">
-                  +91
-                </div>
-                <input id="docPhoneInput" type="tel" inputmode="numeric" class="form-control custom-input-field m-0"
-                  style="width: 100% !important;" [(ngModel)]="doctorPhone" (input)="onDoctorPhoneInput($event)"
-                  (keydown.enter)="sendDoctorPhoneOtp()" placeholder="10-digit mobile number" maxlength="10" autofocus
-                  required>
-              </div>
-              <div class="mt-2" style="font-size: 12px; color: #64748B;">
-                {{ doctorModalMode === 'forgot_password'
-                    ? 'A 6-digit OTP code will be sent to your registered phone number to reset your password.'
-                    : 'A 6-digit OTP code will be sent to this phone number for verification.' }}
-              </div>
-            </div>
-
-            <div class="btn-login-custom-wrap mt-3">
-              <button type="button" class="btn doc-modal-submit-btn" (click)="sendDoctorPhoneOtp()" [disabled]="docRegLoading">
-                <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Sending OTP...' : (doctorModalMode === 'forgot_password' ? 'Send Reset OTP' : 'Send OTP') }}</span>
+          <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
+            <div>{{ docRegError }}</div>
+            <div *ngIf="doctorModalMode === 'forgot_password' && docRegError.includes('not registered')"
+              class="mt-2 pt-1 border-top border-danger border-opacity-25">
+              <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
+                style="font-size: 12.5px;" (click)="switchToDoctorRegister()">
+                Need an account? Click here to Register as a Doctor &rarr;
               </button>
             </div>
+            <div
+              *ngIf="doctorModalMode === 'register' && (docRegError.includes('already existing') || docRegError.includes('already registered'))"
+              class="mt-2 pt-1 border-top border-danger border-opacity-25">
+              <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
+                style="font-size: 12.5px;" (click)="switchToDoctorForgotPassword()">
+                Click here to Set Password via OTP &rarr;
+              </button>
+            </div>
+          </div>
+          <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
+            {{ docRegSuccessMsg }}
+          </div>
 
-            <div class="text-center mt-3 pt-3" style="border-top: 1px solid #E2E8F0;">
-              <div class="d-flex align-items-center justify-content-center gap-2 mb-2" style="font-size: 13.5px;">
-                <span style="color: #64748B;">
-                  {{ doctorModalMode === 'forgot_password' ? 'Remember your password?' : 'Already registered?' }}
-                </span>
-                <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-                  (click)="closeDoctorRegisterModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
-                  Back to Sign In
+          <div class="field-group mb-3">
+            <label class="form-label-custom" for="docPhoneInput">
+              {{ doctorModalMode === 'forgot_password' ? 'Registered Mobile Number' : 'Mobile Phone Number' }}
+            </label>
+            <div class="d-flex align-items-center" style="gap: 8px;">
+              <div class="d-flex align-items-center justify-content-center fw-semibold text-secondary"
+                style="height: 44px; width: 56px; background: #F1F5F9; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 14px; flex-shrink: 0; user-select: none;">
+                +91
+              </div>
+              <input id="docPhoneInput" type="tel" inputmode="numeric" class="form-control custom-input-field m-0"
+                style="width: 100% !important;" [(ngModel)]="doctorPhone" (input)="onDoctorPhoneInput($event)"
+                (keydown.enter)="sendDoctorPhoneOtp()" placeholder="10-digit mobile number" maxlength="10" autofocus
+                required>
+            </div>
+            <div class="mt-2" style="font-size: 12px; color: #64748B;">
+              {{ doctorModalMode === 'forgot_password'
+              ? 'A 6-digit OTP code will be sent to your registered phone number to reset your password.'
+              : 'A 6-digit OTP code will be sent to this phone number for verification.' }}
+            </div>
+          </div>
+
+          <div class="btn-login-custom-wrap mt-3">
+            <button type="button" class="btn doc-modal-submit-btn" (click)="sendDoctorPhoneOtp()"
+              [disabled]="docRegLoading">
+              <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+              <span>{{ docRegLoading ? 'Sending OTP...' : (doctorModalMode === 'forgot_password' ? 'Send Reset OTP' :
+                'Send OTP') }}</span>
+            </button>
+          </div>
+
+          <div class="text-center mt-3 pt-3" style="border-top: 1px solid #E2E8F0;">
+            <div class="d-flex align-items-center justify-content-center gap-2 mb-2" style="font-size: 13.5px;">
+              <span style="color: #64748B;">
+                {{ doctorModalMode === 'forgot_password' ? 'Remember your password?' : 'Already registered?' }}
+              </span>
+              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
+                (click)="closeDoctorRegisterModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
+                Back to Sign In
+              </button>
+            </div>
+            <div class="d-flex align-items-center justify-content-center gap-2" style="font-size: 13px;">
+              <ng-container *ngIf="doctorModalMode === 'register'">
+                <span style="color: #64748B;">{{ doctorRole === 'HOSPITAL_ADMIN' ? 'Forgot hospital password?' : 'Forgot
+                  doctor password?' }}</span>
+                <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
+                  (click)="switchToDoctorForgotPassword()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
+                  Reset via OTP
                 </button>
-              </div>
-              <div class="d-flex align-items-center justify-content-center gap-2" style="font-size: 13px;">
-                <ng-container *ngIf="doctorModalMode === 'register'">
-                  <span style="color: #64748B;">{{ doctorRole === 'HOSPITAL_ADMIN' ? 'Forgot hospital password?' : 'Forgot doctor password?' }}</span>
-                  <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
-                    (click)="switchToDoctorForgotPassword()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
-                    Reset via OTP
-                  </button>
-                </ng-container>
-                <ng-container *ngIf="doctorModalMode === 'forgot_password'">
-                  <span style="color: #64748B;">Need a new account?</span>
-                  <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
-                    (click)="switchToDoctorRegister()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
-                    {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Register as Doctor' }}
-                  </button>
-                </ng-container>
-              </div>
+              </ng-container>
+              <ng-container *ngIf="doctorModalMode === 'forgot_password'">
+                <span style="color: #64748B;">Need a new account?</span>
+                <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
+                  (click)="switchToDoctorRegister()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
+                  {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Register as Doctor' }}
+                </button>
+              </ng-container>
             </div>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- ══════════════════════════════════════════════
+    <!-- ══════════════════════════════════════════════
            STEP 2: VERIFY OTP
            ══════════════════════════════════════════════ -->
-      <div *ngIf="docRegStep === 'otp'" class="doc-step-wrapper animate-fade-in">
-        <div class="doc-step-header">
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
-              {{ doctorModalMode === 'forgot_password' ? 'Verify Reset Code' : 'Verify Phone Number' }}
-            </h3>
-            <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-              {{ doctorModalMode === 'forgot_password' ? 'Step 2 of 3' : 'Step 2 of 4' }}
+    <div *ngIf="docRegStep === 'otp'" class="doc-step-wrapper animate-fade-in">
+      <div class="doc-step-header">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
+            {{ doctorModalMode === 'forgot_password' ? 'Verify Reset Code' : 'Verify Phone Number' }}
+          </h3>
+          <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
+            {{ doctorModalMode === 'forgot_password' ? 'Step 2 of 3' : 'Step 2 of 4' }}
+          </span>
+        </div>
+        <p class="text-white-50 m-0" style="font-size: 13px;">
+          Enter the 6-digit code sent to +{{ doctorCountryCode }} {{ docMaskedMobile || doctorPhone }}
+        </p>
+      </div>
+
+      <div class="doc-step-body">
+        <div class="doc-step-inner text-center">
+          <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in text-start">
+            {{ docRegError }}
+          </div>
+          <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in text-start">
+            {{ docRegSuccessMsg }}
+          </div>
+
+          <!-- 6 OTP Boxes -->
+          <div class="d-flex align-items-center justify-content-center my-3" style="gap: 10px;">
+            <input id="docOtpInput_0" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+              (input)="onDocOtpInput($event, 0)" (keydown)="onDocOtpKeyDown($event, 0)" (paste)="onDocOtpPaste($event)"
+              autofocus>
+            <input id="docOtpInput_1" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+              (input)="onDocOtpInput($event, 1)" (keydown)="onDocOtpKeyDown($event, 1)">
+            <input id="docOtpInput_2" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+              (input)="onDocOtpInput($event, 2)" (keydown)="onDocOtpKeyDown($event, 2)">
+            <input id="docOtpInput_3" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+              (input)="onDocOtpInput($event, 3)" (keydown)="onDocOtpKeyDown($event, 3)">
+            <input id="docOtpInput_4" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+              (input)="onDocOtpInput($event, 4)" (keydown)="onDocOtpKeyDown($event, 4)">
+            <input id="docOtpInput_5" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+              (input)="onDocOtpInput($event, 5)" (keydown)="onDocOtpKeyDown($event, 5)">
+          </div>
+
+          <div class="mb-3 d-flex flex-column align-items-center" style="gap: 6px;">
+            <span *ngIf="docGeneratedOtp" class="badge"
+              style="background: #F1F5F9; color: #334155; font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 6px;">
+              OTP Code: {{ docGeneratedOtp }}
+            </span>
+            <span *ngIf="docOtpExpiryTimer > 0" class="text-muted" style="font-size: 12px;">
+              Code expires in {{ formatOtpExpiry(docOtpExpiryTimer) }}
+            </span>
+            <span *ngIf="docOtpExpiryTimer === 0" class="text-danger" style="font-size: 12px;">
+              OTP expired. Please resend OTP.
             </span>
           </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">
-            Enter the 6-digit code sent to +{{ doctorCountryCode }} {{ docMaskedMobile || doctorPhone }}
-          </p>
-        </div>
 
-        <div class="doc-step-body">
-          <div class="doc-step-inner text-center">
-            <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in text-start">
-              {{ docRegError }}
-            </div>
-            <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in text-start">
-              {{ docRegSuccessMsg }}
-            </div>
+          <div class="btn-login-custom-wrap mb-3">
+            <button type="button" class="btn doc-modal-submit-btn" (click)="verifyDoctorOtp()"
+              [disabled]="docRegLoading || !isDocOtpComplete()">
+              <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+              <span>{{ docRegLoading ? 'Verifying...' : (doctorModalMode === 'forgot_password' ? 'Verify OTP & Continue'
+                : 'Verify OTP') }}</span>
+            </button>
+          </div>
 
-            <!-- 6 OTP Boxes -->
-            <div class="d-flex align-items-center justify-content-center my-3" style="gap: 10px;">
-              <input id="docOtpInput_0" type="text" inputmode="numeric" maxlength="1" class="otp-input"
-                (input)="onDocOtpInput($event, 0)" (keydown)="onDocOtpKeyDown($event, 0)" (paste)="onDocOtpPaste($event)"
-                autofocus>
-              <input id="docOtpInput_1" type="text" inputmode="numeric" maxlength="1" class="otp-input"
-                (input)="onDocOtpInput($event, 1)" (keydown)="onDocOtpKeyDown($event, 1)">
-              <input id="docOtpInput_2" type="text" inputmode="numeric" maxlength="1" class="otp-input"
-                (input)="onDocOtpInput($event, 2)" (keydown)="onDocOtpKeyDown($event, 2)">
-              <input id="docOtpInput_3" type="text" inputmode="numeric" maxlength="1" class="otp-input"
-                (input)="onDocOtpInput($event, 3)" (keydown)="onDocOtpKeyDown($event, 3)">
-              <input id="docOtpInput_4" type="text" inputmode="numeric" maxlength="1" class="otp-input"
-                (input)="onDocOtpInput($event, 4)" (keydown)="onDocOtpKeyDown($event, 4)">
-              <input id="docOtpInput_5" type="text" inputmode="numeric" maxlength="1" class="otp-input"
-                (input)="onDocOtpInput($event, 5)" (keydown)="onDocOtpKeyDown($event, 5)">
-            </div>
-
-            <div class="mb-3 d-flex flex-column align-items-center" style="gap: 6px;">
-              <span *ngIf="docGeneratedOtp" class="badge"
-                style="background: #F1F5F9; color: #334155; font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 6px;">
-                OTP Code: {{ docGeneratedOtp }}
-              </span>
-              <span *ngIf="docOtpExpiryTimer > 0" class="text-muted" style="font-size: 12px;">
-                Code expires in {{ formatOtpExpiry(docOtpExpiryTimer) }}
-              </span>
-              <span *ngIf="docOtpExpiryTimer === 0" class="text-danger" style="font-size: 12px;">
-                OTP expired. Please resend OTP.
-              </span>
-            </div>
-
-            <div class="btn-login-custom-wrap mb-3">
-              <button type="button" class="btn doc-modal-submit-btn" (click)="verifyDoctorOtp()"
-                [disabled]="docRegLoading || !isDocOtpComplete()">
-                <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Verifying...' : (doctorModalMode === 'forgot_password' ? 'Verify OTP & Continue' : 'Verify OTP') }}</span>
+          <div class="d-flex align-items-center justify-content-between pt-2" style="font-size: 13.5px;">
+            <button type="button" class="btn btn-link p-0 text-decoration-none" (click)="goBackToDoctorPhone()"
+              style="color: #64748B;">
+              &larr; Change Phone
+            </button>
+            <div>
+              <span *ngIf="docResendTimer > 0" class="text-muted">Resend in {{ docResendTimer }}s</span>
+              <button *ngIf="docResendTimer === 0" type="button"
+                class="btn btn-link p-0 text-decoration-none fw-semibold" (click)="resendDoctorOtp()"
+                [disabled]="docRegLoading" style="color: #0284C7;">
+                Resend OTP
               </button>
-            </div>
-
-            <div class="d-flex align-items-center justify-content-between pt-2" style="font-size: 13.5px;">
-              <button type="button" class="btn btn-link p-0 text-decoration-none" (click)="goBackToDoctorPhone()"
-                style="color: #64748B;">
-                &larr; Change Phone
-              </button>
-              <div>
-                <span *ngIf="docResendTimer > 0" class="text-muted">Resend in {{ docResendTimer }}s</span>
-                <button *ngIf="docResendTimer === 0" type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-                  (click)="resendDoctorOtp()" [disabled]="docRegLoading" style="color: #0284C7;">
-                  Resend OTP
-                </button>
-              </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- ══════════════════════════════════════════════
+    <!-- ══════════════════════════════════════════════
            STEP 3: NEW PASSWORD & CONFIRM PASSWORD
            ══════════════════════════════════════════════ -->
-      <div *ngIf="docRegStep === 'password'" class="doc-step-wrapper animate-fade-in">
-        <div class="doc-step-header">
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
-              {{ doctorModalMode === 'forgot_password' ? 'Reset Password' : 'Set Password' }}
-            </h3>
-            <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-              {{ doctorModalMode === 'forgot_password' ? 'Step 3 of 3' : 'Step 3 of 4' }}
-            </span>
-          </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">
-            {{ doctorModalMode === 'forgot_password'
-                ? 'Create a new secure password for +91 ' + doctorPhone
-                : 'Create a secure password for +91 ' + doctorPhone }}
-          </p>
+    <div *ngIf="docRegStep === 'password'" class="doc-step-wrapper animate-fade-in">
+      <div class="doc-step-header">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
+            {{ doctorModalMode === 'forgot_password' ? 'Reset Password' : 'Set Password' }}
+          </h3>
+          <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
+            {{ doctorModalMode === 'forgot_password' ? 'Step 3 of 3' : 'Step 3 of 4' }}
+          </span>
         </div>
+        <p class="text-white-50 m-0" style="font-size: 13px;">
+          {{ doctorModalMode === 'forgot_password'
+          ? 'Create a new secure password for +91 ' + doctorPhone
+          : 'Create a secure password for +91 ' + doctorPhone }}
+        </p>
+      </div>
 
-        <div class="doc-step-body">
-          <form (ngSubmit)="completeDoctorRegistration()" autocomplete="on" class="doc-step-inner">
-            <!-- Hidden username so browser password managers accurately associate the new password with doctorPhone -->
-            <input type="text" name="username" [value]="doctorPhone" autocomplete="username" style="display: none !important;" aria-hidden="true" tabindex="-1">
+      <div class="doc-step-body">
+        <form (ngSubmit)="completeDoctorRegistration()" autocomplete="on" class="doc-step-inner">
+          <!-- Hidden username so browser password managers accurately associate the new password with doctorPhone -->
+          <input type="text" name="username" [value]="doctorPhone" autocomplete="username"
+            style="display: none !important;" aria-hidden="true" tabindex="-1">
 
-            <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
-              {{ docRegError }}
+          <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
+            {{ docRegError }}
+          </div>
+          <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
+            {{ docRegSuccessMsg }}
+          </div>
+
+          <!-- New Password -->
+          <div class="field-group mb-2">
+            <label class="form-label-custom mb-1">New Password <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input [type]="showDocNewPassword ? 'text' : 'password'" id="docNewPasswordInput" name="newPassword"
+                class="form-control custom-input-field pe-5" [(ngModel)]="docNewPassword" (input)="onPasswordInput()"
+                autocomplete="new-password" placeholder="e.g. Doc@123" required>
+              <button type="button" class="password-toggle-btn-custom"
+                (click)="showDocNewPassword = !showDocNewPassword" tabindex="-1">
+                <svg *ngIf="!showDocNewPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg *ngIf="showDocNewPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                  <line x1="2" x2="22" y1="2" y2="22"></line>
+                </svg>
+              </button>
             </div>
-            <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
-              {{ docRegSuccessMsg }}
-            </div>
 
-            <!-- New Password -->
-            <div class="field-group mb-2">
-              <label class="form-label-custom mb-1">New Password <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input [type]="showDocNewPassword ? 'text' : 'password'"
-                  id="docNewPasswordInput"
-                  name="newPassword"
-                  class="form-control custom-input-field pe-5"
-                  [(ngModel)]="docNewPassword"
-                  (input)="onPasswordInput()"
-                  autocomplete="new-password"
-                  placeholder="e.g. Doc@123"
-                  required>
-                <button type="button" class="password-toggle-btn-custom" (click)="showDocNewPassword = !showDocNewPassword"
-                  tabindex="-1">
-                  <svg *ngIf="!showDocNewPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                  <svg *ngIf="showDocNewPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
-                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
-                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
-                    <line x1="2" x2="22" y1="2" y2="22"></line>
-                  </svg>
-                </button>
+            <!-- Password Strength Meter -->
+            <div class="password-strength-container mt-2" *ngIf="docNewPassword">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span style="font-size: 11px; font-weight: 600; color: #64748B;">Password Strength</span>
+                <span style="font-size: 11px; font-weight: 700;" [style.color]="docPasswordStrength.color">
+                  {{ docPasswordStrength.label }}
+                </span>
               </div>
-
-              <!-- Password Strength Meter -->
-              <div class="password-strength-container mt-2" *ngIf="docNewPassword">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span style="font-size: 11px; font-weight: 600; color: #64748B;">Password Strength</span>
-                  <span style="font-size: 11px; font-weight: 700;" [style.color]="docPasswordStrength.color">
-                    {{ docPasswordStrength.label }}
-                  </span>
-                </div>
-                <div class="doc-strength-bar-bg">
-                  <div class="doc-strength-bar-fill"
-                    [style.width.%]="docPasswordStrength.percent"
-                    [style.background-color]="docPasswordStrength.color"></div>
-                </div>
-                <div *ngIf="docPasswordIsOnlyNumbers" class="mt-1" style="font-size: 11px; color: #EF4444; font-weight: 600;">
-                  ⚠ Password cannot consist only of numbers.
-                </div>
+              <div class="doc-strength-bar-bg">
+                <div class="doc-strength-bar-fill" [style.width.%]="docPasswordStrength.percent"
+                  [style.background-color]="docPasswordStrength.color"></div>
               </div>
-
-              <!-- Compact Requirements Checklist -->
-              <div class="password-rules-box mt-2">
-                <div class="fw-semibold mb-1" style="font-size: 11px; color: #475569;">
-                  Password requirements:
-                </div>
-                <div class="row g-1" style="font-size: 11px;">
-                  <div class="col-6 d-flex align-items-center gap-1.5" [style.color]="docPasswordHasMinLength ? '#10B981' : '#94A3B8'">
-                    <svg *ngIf="docPasswordHasMinLength" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span *ngIf="!docPasswordHasMinLength" style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                    <span [class.fw-semibold]="docPasswordHasMinLength">
-                      {{ doctorRole === 'HOSPITAL_ADMIN' ? '8+ characters' : '6+ characters' }}
-                    </span>
-                  </div>
-
-                  <div class="col-6 d-flex align-items-center gap-1.5" [style.color]="docPasswordHasLetter ? '#10B981' : '#94A3B8'">
-                    <svg *ngIf="docPasswordHasLetter" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span *ngIf="!docPasswordHasLetter" style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                    <span [class.fw-semibold]="docPasswordHasLetter">At least 1 letter</span>
-                  </div>
-
-                  <div class="col-6 d-flex align-items-center gap-1.5" [style.color]="docPasswordHasNumber ? '#10B981' : '#94A3B8'">
-                    <svg *ngIf="docPasswordHasNumber" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span *ngIf="!docPasswordHasNumber" style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                    <span [class.fw-semibold]="docPasswordHasNumber">At least 1 number</span>
-                  </div>
-
-                  <div class="col-6 d-flex align-items-center gap-1.5" [style.color]="docPasswordHasSpecial ? '#10B981' : '#94A3B8'">
-                    <svg *ngIf="docPasswordHasSpecial" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span *ngIf="!docPasswordHasSpecial" style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                    <span [class.fw-semibold]="docPasswordHasSpecial">Special char (&#64;$!%*#?)</span>
-                  </div>
-                </div>
+              <div *ngIf="docPasswordIsOnlyNumbers" class="mt-1"
+                style="font-size: 11px; color: #EF4444; font-weight: 600;">
+                ⚠ Password cannot consist only of numbers.
               </div>
             </div>
 
-            <!-- Confirm Password -->
-            <div class="field-group mb-3">
-              <label class="form-label-custom">Confirm Password <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input [type]="showDocConfirmPassword ? 'text' : 'password'"
-                  id="docConfirmPasswordInput"
-                  name="confirmPassword"
-                  class="form-control custom-input-field pe-5"
-                  [(ngModel)]="docConfirmPassword"
-                  autocomplete="new-password"
-                  placeholder="Re-enter password"
-                  required>
-                <button type="button" class="password-toggle-btn-custom"
-                  (click)="showDocConfirmPassword = !showDocConfirmPassword" tabindex="-1">
-                  <svg *ngIf="!showDocConfirmPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                  <svg *ngIf="showDocConfirmPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
-                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
-                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
-                    <line x1="2" x2="22" y1="2" y2="22"></line>
-                  </svg>
-                </button>
+            <!-- Compact Requirements Checklist -->
+            <div class="password-rules-box mt-2">
+              <div class="fw-semibold mb-1" style="font-size: 11px; color: #475569;">
+                Password requirements:
               </div>
-              <!-- Real-time Match Indicator -->
-              <div *ngIf="docConfirmPassword" class="mt-1 d-flex align-items-center gap-1" style="font-size: 11px;">
-                <span *ngIf="docPasswordsMatch" class="text-success fw-semibold d-inline-flex align-items-center gap-1">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <div class="row g-1" style="font-size: 11px;">
+                <div class="col-6 d-flex align-items-center gap-1.5"
+                  [style.color]="docPasswordHasMinLength ? '#10B981' : '#94A3B8'">
+                  <svg *ngIf="docPasswordHasMinLength" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="20 6 9 17 4 12"></polyline>
                   </svg>
-                  Passwords match
-                </span>
-                <span *ngIf="!docPasswordsMatch" class="text-danger fw-semibold d-inline-flex align-items-center gap-1">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  <span *ngIf="!docPasswordHasMinLength"
+                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
+                  <span [class.fw-semibold]="docPasswordHasMinLength">
+                    {{ doctorRole === 'HOSPITAL_ADMIN' ? '8+ characters' : '6+ characters' }}
+                  </span>
+                </div>
+
+                <div class="col-6 d-flex align-items-center gap-1.5"
+                  [style.color]="docPasswordHasLetter ? '#10B981' : '#94A3B8'">
+                  <svg *ngIf="docPasswordHasLetter" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
                   </svg>
-                  Passwords do not match
-                </span>
+                  <span *ngIf="!docPasswordHasLetter"
+                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
+                  <span [class.fw-semibold]="docPasswordHasLetter">At least 1 letter</span>
+                </div>
+
+                <div class="col-6 d-flex align-items-center gap-1.5"
+                  [style.color]="docPasswordHasNumber ? '#10B981' : '#94A3B8'">
+                  <svg *ngIf="docPasswordHasNumber" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span *ngIf="!docPasswordHasNumber"
+                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
+                  <span [class.fw-semibold]="docPasswordHasNumber">At least 1 number</span>
+                </div>
+
+                <div class="col-6 d-flex align-items-center gap-1.5"
+                  [style.color]="docPasswordHasSpecial ? '#10B981' : '#94A3B8'">
+                  <svg *ngIf="docPasswordHasSpecial" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span *ngIf="!docPasswordHasSpecial"
+                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
+                  <span [class.fw-semibold]="docPasswordHasSpecial">Special char (&#64;$!%*#?)</span>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div class="p-2.5 rounded-3 mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12px; color: #64748B;">
-              <span class="fw-semibold text-dark">Next step:</span>
-              {{ doctorModalMode === 'forgot_password'
-                  ? 'Your password will be updated and you will be directed to Sign In with your new credentials.'
-                  : 'You will be directed to the login screen to sign in and set your Doctor Profile.' }}
-            </div>
-
-            <div class="btn-login-custom-wrap mt-2">
-              <button type="submit" class="btn doc-modal-submit-btn" [disabled]="docRegLoading">
-                <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ docRegLoading ? 'Saving...' : (doctorModalMode === 'forgot_password' ? 'Reset Password & Sign In' : 'Set Password & Go to Login') }}</span>
+          <!-- Confirm Password -->
+          <div class="field-group mb-3">
+            <label class="form-label-custom">Confirm Password <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input [type]="showDocConfirmPassword ? 'text' : 'password'" id="docConfirmPasswordInput"
+                name="confirmPassword" class="form-control custom-input-field pe-5" [(ngModel)]="docConfirmPassword"
+                autocomplete="new-password" placeholder="Re-enter password" required>
+              <button type="button" class="password-toggle-btn-custom"
+                (click)="showDocConfirmPassword = !showDocConfirmPassword" tabindex="-1">
+                <svg *ngIf="!showDocConfirmPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg *ngIf="showDocConfirmPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                  <line x1="2" x2="22" y1="2" y2="22"></line>
+                </svg>
               </button>
             </div>
-          </form>
-        </div>
-      </div>
+            <!-- Real-time Match Indicator -->
+            <div *ngIf="docConfirmPassword" class="mt-1 d-flex align-items-center gap-1" style="font-size: 11px;">
+              <span *ngIf="docPasswordsMatch" class="text-success fw-semibold d-inline-flex align-items-center gap-1">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Passwords match
+              </span>
+              <span *ngIf="!docPasswordsMatch" class="text-danger fw-semibold d-inline-flex align-items-center gap-1">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Passwords do not match
+              </span>
+            </div>
+          </div>
 
-      <!-- ══════════════════════════════════════════════
+          <div class="p-2.5 rounded-3 mb-3"
+            style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12px; color: #64748B;">
+            <span class="fw-semibold text-dark">Next step:</span>
+            {{ doctorModalMode === 'forgot_password'
+            ? 'Your password will be updated and you will be directed to Sign In with your new credentials.'
+            : 'You will be directed to the login screen to sign in and set your Doctor Profile.' }}
+          </div>
+
+          <div class="btn-login-custom-wrap mt-2">
+            <button type="submit" class="btn doc-modal-submit-btn" [disabled]="docRegLoading">
+              <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+              <span>{{ docRegLoading ? 'Saving...' : (doctorModalMode === 'forgot_password' ? 'Reset Password & Sign In'
+                : 'Set Password & Go to Login') }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
            STEP 4: DOCTOR PROFILE CREATION (IN LOGIN MODAL ONLY)
            ══════════════════════════════════════════════ -->
-      <div *ngIf="docRegStep === 'profile' || docRegStep === 'create_profile'" class="doc-step-wrapper animate-fade-in">
-        <div class="doc-step-header profile-header-expanded">
-          <div class="d-flex align-items-center justify-content-between mb-1" style="padding-right: 50px;">
-            <div class="d-flex align-items-center gap-2">
-              <button type="button" class="btn btn-sm text-white p-0 d-inline-flex align-items-center gap-1 border-0"
-                style="background: rgba(255,255,255,0.22); padding: 5px 12px !important; border-radius: 8px; font-size: 12.5px; font-weight: 600;"
-                (click)="closeDoctorRegisterModal()" title="Back to Sign In">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-                Back to Login
-              </button>
-              <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Doctor Profile</h3>
-              <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-                Step 4 of 4
-              </span>
-            </div>
-          </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">Complete all sections to submit your profile for Administrator review & approval</p>
-        </div>
-
-        <!-- Scrollable Profile Body matching Figma screens -->
-        <div class="doc-profile-body">
-
-          <!-- ─── REJECTION NOTICE BANNER (shown when doctor resubmitting after rejection) ─── -->
-          <div *ngIf="docProfileFormError && docProfileFormError.startsWith('⚠ Profile Rejected')"
-            class="mb-3 p-3 d-flex align-items-start gap-3 animate-fade-in"
-            style="background: #FFF7ED; border: 1.5px solid #FDBA74; border-radius: 12px;">
-            <div class="d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5"
-              style="width: 32px; height: 32px; border-radius: 50%; background: #EA580C;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    <div *ngIf="docRegStep === 'profile' || docRegStep === 'create_profile'" class="doc-step-wrapper animate-fade-in">
+      <div class="doc-step-header profile-header-expanded">
+        <div class="d-flex align-items-center justify-content-between mb-1" style="padding-right: 50px;">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm text-white p-0 d-inline-flex align-items-center gap-1 border-0"
+              style="background: rgba(255,255,255,0.22); padding: 5px 12px !important; border-radius: 8px; font-size: 12.5px; font-weight: 600;"
+              (click)="closeDoctorRegisterModal()" title="Back to Sign In">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
               </svg>
-            </div>
-            <div>
-              <div class="fw-bold mb-1" style="font-size: 13px; color: #9A3412;">Profile Rejected — Resubmission Required</div>
-              <div style="font-size: 12.5px; color: #7C2D12; line-height: 1.4;">{{ docProfileFormError.replace('⚠ Profile Rejected: ', '') }}</div>
-            </div>
-          </div>
-
-          <!-- ─── PERSONAL INFORMATION ─── -->
-          <div class="section-title-tag mb-3">
-            <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— PERSONAL INFORMATION</span>
-          </div>
-
-          <div class="row g-3 mb-4">
-            <!-- Profile Picture Field -->
-            <div class="col-12">
-              <label class="form-label-custom">Profile Picture <span class="text-danger">*</span></label>
-              <div class="p-3 d-flex align-items-center gap-3"
-                style="background: #F8FAFC; border: 1.5px dashed #38BDF8; border-radius: 12px;">
-                <!-- Avatar Preview Circle -->
-                <div class="position-relative"
-                  style="width: 68px; height: 68px; border-radius: 50%; overflow: hidden; background: #E0F2FE; border: 2.5px solid #0284C7; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.16);"
-                  (click)="docPhotoInput.click()" title="Click to upload profile photo">
-                  <img *ngIf="docProfileAvatarUrl" [src]="docProfileAvatarUrl" alt="Doctor Photo"
-                    style="width: 100%; height: 100%; object-fit: cover;">
-                  <div *ngIf="!docProfileAvatarUrl" class="d-flex flex-column align-items-center justify-content-center text-primary" style="font-size: 10px;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2" class="mb-0.5">
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                      <circle cx="12" cy="13" r="4"></circle>
-                    </svg>
-                    <span class="fw-bold" style="color: #0284C7;">Photo</span>
-                  </div>
-                </div>
-                <input #docPhotoInput type="file" accept="image/png,image/jpeg,image/jpg" class="d-none" (change)="onAvatarFileSelected($event)">
-
-                <!-- Text & Buttons -->
-                <div class="flex-grow-1">
-                  <div class="text-muted mb-2" style="font-size: 12px; line-height: 1.3;">Upload your official doctor profile photo (JPG, PNG · max 2MB)</div>
-                  <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-primary fw-semibold d-inline-flex align-items-center gap-1.5"
-                      (click)="docPhotoInput.click()"
-                      style="background: #0284C7; border: none; font-size: 12.5px; border-radius: 7px; padding: 5px 14px;">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                      </svg>
-                      <span>{{ docProfileAvatarUrl ? 'Change Photo' : 'Upload Photo' }}</span>
-                    </button>
-                    <button *ngIf="docProfileAvatarUrl" type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-semibold ms-1"
-                      style="font-size: 12px;" (click)="removeProfilePhoto()">
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Full Name -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Full Name <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileFullName" placeholder="Enter Full Name (e.g. Ramesh Kumar)">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Mobile Number -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Mobile Number <span class="text-danger">*</span></label>
-              <div class="d-flex align-items-center" style="gap: 6px;">
-                <span class="d-flex align-items-center justify-content-center fw-semibold text-secondary"
-                  style="height: 44px; width: 50px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 13px; flex-shrink: 0;">+91</span>
-                <input type="text" class="form-control custom-input-field" [value]="doctorPhone" disabled style="background: #F1F5F9 !important; cursor: not-allowed; width: 100% !important;">
-              </div>
-            </div>
-
-            <!-- Gender -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Gender <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileGender">
-                  <option value="" disabled>Select Gender</option>
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Email ID -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Email ID <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input type="email" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileEmail" placeholder="Enter Email Address (e.g. doctor@domain.com)">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- ─── PROFESSIONAL DETAILS ─── -->
-          <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
-            <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— PROFESSIONAL DETAILS</span>
-          </div>
-
-          <div class="row g-3 mb-4">
-            <!-- Qualification -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Qualification <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileQualification">
-                  <option value="" disabled>Select Qualification</option>
-                  <option *ngFor="let q of qualificationsList" [value]="q">{{ q }}</option>
-                </select>
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Specialization -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Specialization <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileSpecialization">
-                  <option value="" disabled>Select Specialization</option>
-                  <option *ngFor="let s of specializationsList" [value]="s">{{ s }}</option>
-                </select>
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Department (Optional) -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Department</label>
-              <div class="position-relative">
-                <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileDepartment">
-                  <option value="">Select Department (Optional)</option>
-                  <option *ngFor="let d of departmentsList" [value]="d">{{ d }}</option>
-                </select>
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Years of Experience -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Years of Experience</label>
-              <div class="position-relative">
-                <input type="number" min="0" max="60" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileExperienceYears" placeholder="e.g. 8">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Medical Council Reg No -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Medical Council Reg No <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileRegNumber" placeholder="e.g. TGMC-123456">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- State Medical Council -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">State Medical Council <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileRegCouncil">
-                  <option value="" disabled>Select State Medical Council</option>
-                  <option *ngFor="let c of councilsList" [value]="c">{{ c }}</option>
-                </select>
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><path d="M9 22v-4h6v4"></path><path d="M8 6h.01"></path><path d="M16 6h.01"></path><path d="M12 6h.01"></path><path d="M12 10h.01"></path><path d="M12 14h.01"></path><path d="M16 10h.01"></path><path d="M16 14h.01"></path><path d="M8 10h.01"></path><path d="M8 14h.01"></path></svg>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- ─── HOSPITAL / CLINIC ─── -->
-          <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
-            <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— HOSPITAL / CLINIC</span>
-          </div>
-
-          <div class="row g-3 mb-4">
-            <!-- Affiliated Hospitals / Clinics -->
-            <div class="col-12">
-              <label class="form-label-custom">Affiliated Hospitals / Clinics <span class="text-danger">*</span> <span class="text-muted fw-normal" style="font-size: 11px;">(Select multiple)</span></label>
-              <div class="position-relative" (click)="$event.stopPropagation()">
-                <!-- Custom Dropdown Trigger (Looks identical to custom input) -->
-                <div class="form-control custom-input-field ps-5 d-flex align-items-center justify-content-between"
-                  style="cursor: pointer; user-select: none; padding-right: 14px !important;"
-                  (click)="toggleHospitalsDropdown($event)">
-                  <span [style.color]="docSelectedHospitals.length ? '#1E293B' : '#94A3B8'" style="font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                    {{ getSelectedHospitalsLabel() }}
-                  </span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"
-                    [style.transform]="isHospitalsDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)'"
-                    style="transition: transform 0.2s ease; flex-shrink: 0; margin-left: 8px;">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </div>
-                <!-- Hospital Icon -->
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted" style="pointer-events: none; left: 14px !important;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><path d="M9 22v-4h6v4"></path></svg>
-                </span>
-
-                <!-- Dropdown Menu: STRICTLY opens DOWNWARDS -->
-                <div *ngIf="isHospitalsDropdownOpen" class="affiliated-hospitals-dropdown-menu animate-fade-in"
-                  (click)="$event.stopPropagation()">
-                  <div *ngFor="let h of affiliatedHospitalsList" class="hospital-option-row" (click)="toggleHospitalSelection(h)">
-                    <input type="checkbox" class="form-check-input" [checked]="isHospitalSelected(h)" (click)="$event.stopPropagation()" (change)="toggleHospitalSelection(h)">
-                    <span>{{ h }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Hospital / Clinic Name -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Hospital / Clinic Name <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileHospitalName" placeholder="e.g. Apollo Hospital">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><path d="M9 22v-4h6v4"></path></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Pin Code -->
-            <div class="col-md-6 col-12">
-              <label class="form-label-custom">Pin Code <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input type="text" maxlength="6" class="form-control custom-input-field ps-5" [(ngModel)]="docProfilePinCode" placeholder="6-digit PIN code (e.g. 500034)">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-                </span>
-              </div>
-            </div>
-
-            <!-- Clinic Address -->
-            <div class="col-12">
-              <label class="form-label-custom">Clinic Address <span class="text-danger">*</span></label>
-              <div class="position-relative">
-                <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileAddress" placeholder="Street, Area, City">
-                <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- ─── CONSULTATION MODES OFFERED ─── -->
-          <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
-            <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— CONSULTATION MODES OFFERED</span>
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-            <!-- Video Call -->
-            <button type="button" class="consult-mode-pill"
-              [class.selected]="isDocConsultationModeSelected('Video Call')"
-              (click)="toggleDocConsultationMode('Video Call')">
-              <span class="mode-radio-circle">
-                <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Video Call')"></span>
-              </span>
-              <span>Video Call</span>
+              Back to Login
             </button>
-
-            <!-- Audio Call -->
-            <button type="button" class="consult-mode-pill"
-              [class.selected]="isDocConsultationModeSelected('Audio Call')"
-              (click)="toggleDocConsultationMode('Audio Call')">
-              <span class="mode-radio-circle">
-                <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Audio Call')"></span>
-              </span>
-              <span>Audio Call</span>
-            </button>
-
-            <!-- Offline -->
-            <button type="button" class="consult-mode-pill"
-              [class.selected]="isDocConsultationModeSelected('Offline')"
-              (click)="toggleDocConsultationMode('Offline')">
-              <span class="mode-radio-circle">
-                <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Offline')"></span>
-              </span>
-              <span>Offline</span>
-            </button>
-          </div>
-
-          <!-- ─── DOCUMENTS (DEGREE / REGISTRATION PROOF) ─── -->
-          <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
-            <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— DOCUMENTS (DEGREE / REGISTRATION PROOF)</span>
-          </div>
-
-          <div class="p-3 mb-3 text-center"
-            style="border: 2px dashed #38BDF8; background: #F0F9FF; border-radius: 12px; cursor: pointer;"
-            (click)="docFileInput.click()">
-            <input #docFileInput type="file" multiple accept=".pdf,.png,.jpg,.jpeg" class="d-none" (change)="onDocumentFileSelected($event)">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2" class="mb-1"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <div class="fw-bold" style="color: #0284C7; font-size: 13.5px;">Upload Certificate / Degree (PDF, PNG, JPG)</div>
-          </div>
-
-          <!-- Uploaded files preview -->
-          <div *ngIf="docUploadedFiles.length > 0" class="mb-3 d-flex flex-column gap-2">
-            <div *ngFor="let file of docUploadedFiles; let idx = index" class="d-flex align-items-center justify-content-between p-2 rounded border bg-light" style="font-size: 12px;">
-              <span class="text-truncate fw-medium">{{ file.name }} ({{ file.size }})</span>
-              <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" (click)="removeUploadedFile(idx)">&times;</button>
-            </div>
-          </div>
-
-          <!-- Validation Error Alert (only for validation errors, not rejection notice) -->
-          <div *ngIf="docProfileFormError && !docProfileFormError.startsWith('⚠ Profile Rejected')"
-            class="alert-box-error mb-3 animate-fade-in">
-            {{ docProfileFormError }}
-          </div>
-
-          <!-- SUBMIT PROFILE Button -->
-          <div class="mt-4 mb-2 d-flex align-items-center gap-3">
-            <button type="button" class="btn btn-outline-secondary fw-semibold"
-              style="border-radius: 10px; font-size: 14px; height: 48px; padding: 0 20px; white-space: nowrap;"
-              (click)="closeDoctorRegisterModal()">
-              &#8592; Back to Login
-            </button>
-            <button type="button" class="btn btn-primary flex-grow-1 fw-bold text-uppercase"
-              style="background: #0088BA; border: none; border-radius: 10px; font-size: 14px; letter-spacing: 0.5px; height: 48px;"
-              (click)="submitDoctorProfileFromLogin()" [disabled]="docRegLoading">
-              <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-              <span>SUBMIT PROFILE</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══════════════════════════════════════════════
-           STEP 5: SUBMITTED CONFIRMATION (WAITING FOR ADMIN APPROVAL)
-           ══════════════════════════════════════════════ -->
-      <div *ngIf="docRegStep === 'submitted'" class="doc-step-wrapper animate-fade-in">
-        <div class="doc-step-header">
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Doctor Registration</h3>
-            <span class="badge" [ngClass]="docApprovalStatusInModal === 'APPROVED' ? 'bg-success text-white' : (docApprovalStatusInModal === 'REJECTED' ? 'bg-danger text-white' : 'bg-warning text-dark')" style="font-size: 11px; border-radius: 6px; padding: 4px 8px;">
-              {{ docApprovalStatusInModal === 'APPROVED' ? 'Approved' : (docApprovalStatusInModal === 'REJECTED' ? 'Rejected' : 'Pending Review') }}
+            <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Doctor Profile</h3>
+            <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
+              Step 4 of 4
             </span>
           </div>
-          <p class="text-white-50 m-0" style="font-size: 13px;">Live review status from ActiveLife Doctor Service</p>
+        </div>
+        <p class="text-white-50 m-0" style="font-size: 13px;">Complete all sections to submit your profile for
+          Administrator review & approval</p>
+      </div>
+
+      <!-- Scrollable Profile Body matching Figma screens -->
+      <div class="doc-profile-body">
+
+        <!-- ─── REJECTION NOTICE BANNER (shown when doctor resubmitting after rejection) ─── -->
+        <div *ngIf="docProfileFormError && docProfileFormError.startsWith('⚠ Profile Rejected')"
+          class="mb-3 p-3 d-flex align-items-start gap-3 animate-fade-in"
+          style="background: #FFF7ED; border: 1.5px solid #FDBA74; border-radius: 12px;">
+          <div class="d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5"
+            style="width: 32px; height: 32px; border-radius: 50%; background: #EA580C;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="fw-bold mb-1" style="font-size: 13px; color: #9A3412;">Profile Rejected — Resubmission Required
+            </div>
+            <div style="font-size: 12.5px; color: #7C2D12; line-height: 1.4;">{{ docProfileFormError.replace('⚠ Profile
+              Rejected: ', '') }}</div>
+          </div>
         </div>
 
-        <div class="doc-step-body" style="padding: 24px 28px;">
-          <div class="doc-step-inner text-center">
+        <!-- ─── PERSONAL INFORMATION ─── -->
+        <div class="section-title-tag mb-3">
+          <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— PERSONAL
+            INFORMATION</span>
+        </div>
 
-            <!-- PENDING STATE — Image 2 layout -->
-            <div *ngIf="docApprovalStatusInModal === 'PENDING'" class="animate-fade-in">
-              <!-- Orange clock badge -->
-              <div class="d-inline-flex align-items-center justify-content-center mb-4"
-                style="width: 72px; height: 72px; border-radius: 50%; background: #EA580C; color: #FFFFFF; box-shadow: 0 6px 20px rgba(234, 88, 12, 0.35);">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="row g-3 mb-4">
+          <!-- Profile Picture Field -->
+          <div class="col-12">
+            <label class="form-label-custom">Profile Picture <span class="text-danger">*</span></label>
+            <div class="p-3 d-flex align-items-center gap-3"
+              style="background: #F8FAFC; border: 1.5px dashed #38BDF8; border-radius: 12px;">
+              <!-- Avatar Preview Circle -->
+              <div class="position-relative"
+                style="width: 68px; height: 68px; border-radius: 50%; overflow: hidden; background: #E0F2FE; border: 2.5px solid #0284C7; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.16);"
+                (click)="docPhotoInput.click()" title="Click to upload profile photo">
+                <img *ngIf="docProfileAvatarUrl" [src]="docProfileAvatarUrl" alt="Doctor Photo"
+                  style="width: 100%; height: 100%; object-fit: cover;">
+                <div *ngIf="!docProfileAvatarUrl"
+                  class="d-flex flex-column align-items-center justify-content-center text-primary"
+                  style="font-size: 10px;">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2"
+                    class="mb-0.5">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span class="fw-bold" style="color: #0284C7;">Photo</span>
+                </div>
+              </div>
+              <input #docPhotoInput type="file" accept="image/png,image/jpeg,image/jpg" class="d-none"
+                (change)="onAvatarFileSelected($event)">
+
+              <!-- Text & Buttons -->
+              <div class="flex-grow-1">
+                <div class="text-muted mb-2" style="font-size: 12px; line-height: 1.3;">Upload your official doctor
+                  profile photo (JPG, PNG · max 2MB)</div>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button"
+                    class="btn btn-sm btn-primary fw-semibold d-inline-flex align-items-center gap-1.5"
+                    (click)="docPhotoInput.click()"
+                    style="background: #0284C7; border: none; font-size: 12.5px; border-radius: 7px; padding: 5px 14px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>{{ docProfileAvatarUrl ? 'Change Photo' : 'Upload Photo' }}</span>
+                  </button>
+                  <button *ngIf="docProfileAvatarUrl" type="button"
+                    class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-semibold ms-1"
+                    style="font-size: 12px;" (click)="removeProfilePhoto()">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full Name -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Full Name <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileFullName"
+                placeholder="Enter Full Name (e.g. Ramesh Kumar)">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Mobile Number -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Mobile Number <span class="text-danger">*</span></label>
+            <div class="d-flex align-items-center" style="gap: 6px;">
+              <span class="d-flex align-items-center justify-content-center fw-semibold text-secondary"
+                style="height: 44px; width: 50px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 13px; flex-shrink: 0;">+91</span>
+              <input type="text" class="form-control custom-input-field" [value]="doctorPhone" disabled
+                style="background: #F1F5F9 !important; cursor: not-allowed; width: 100% !important;">
+            </div>
+          </div>
+
+          <!-- Gender -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Gender <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileGender">
+                <option value="" disabled>Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Email ID -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Email ID <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input type="email" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileEmail"
+                placeholder="Enter Email Address (e.g. doctor@domain.com)">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── PROFESSIONAL DETAILS ─── -->
+        <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
+          <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— PROFESSIONAL
+            DETAILS</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <!-- Qualification -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Qualification <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileQualification">
+                <option value="" disabled>Select Qualification</option>
+                <option *ngFor="let q of qualificationsList" [value]="q">{{ q }}</option>
+              </select>
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                  <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Specialization -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Specialization <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileSpecialization">
+                <option value="" disabled>Select Specialization</option>
+                <option *ngFor="let s of specializationsList" [value]="s">{{ s }}</option>
+              </select>
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Department (Optional) -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Department</label>
+            <div class="position-relative">
+              <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileDepartment">
+                <option value="">Select Department (Optional)</option>
+                <option *ngFor="let d of departmentsList" [value]="d">{{ d }}</option>
+              </select>
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z">
+                  </path>
+                  <path
+                    d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z">
+                  </path>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Years of Experience -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Years of Experience</label>
+            <div class="position-relative">
+              <input type="number" min="0" max="60" class="form-control custom-input-field ps-5"
+                [(ngModel)]="docProfileExperienceYears" placeholder="e.g. 8">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
-              </div>
-
-              <h4 class="fw-bold mb-2" style="font-size: 22px; color: #0F172A;">Profile Submitted!</h4>
-              <p class="text-secondary mb-4" style="font-size: 13.5px; line-height: 1.55; max-width: 320px; margin-left: auto; margin-right: auto;">
-                Your profile has been sent to the admin for verification. You will be notified once your account is approved.
-              </p>
-
-              <!-- 3 step pills -->
-              <div class="d-flex flex-column gap-2 mb-4" style="text-align: left;">
-                <!-- Step 1: Profile submitted (green) -->
-                <div class="d-flex align-items-center gap-3 px-4 py-3"
-                  style="background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px;">
-                  <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                    style="width: 28px; height: 28px; border-radius: 50%; background: #22C55E;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                  </div>
-                  <span class="fw-semibold" style="font-size: 14px; color: #15803D;">Profile submitted</span>
-                </div>
-
-                <!-- Step 2: Admin review (neutral) -->
-                <div class="d-flex align-items-center gap-3 px-4 py-3"
-                  style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;">
-                  <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                    style="width: 28px; height: 28px; border-radius: 50%; background: #E2E8F0;">
-                    <div style="width: 10px; height: 10px; border-radius: 50%; background: #94A3B8;"></div>
-                  </div>
-                  <span class="fw-semibold" style="font-size: 14px; color: #64748B;">Admin review</span>
-                </div>
-
-                <!-- Step 3: Account activated (neutral) -->
-                <div class="d-flex align-items-center gap-3 px-4 py-3"
-                  style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;">
-                  <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                    style="width: 28px; height: 28px; border-radius: 50%; background: #E2E8F0;">
-                    <div style="width: 10px; height: 10px; border-radius: 50%; background: #94A3B8;"></div>
-                  </div>
-                  <span class="fw-semibold" style="font-size: 14px; color: #64748B;">Account activated</span>
-                </div>
-              </div>
-
-              <!-- Back to Login button -->
-              <button type="button" class="btn btn-primary w-100 fw-bold mb-3"
-                style="background: #0284C7; border: none; border-radius: 12px; font-size: 15px; height: 48px;"
-                (click)="closeDoctorRegisterModal()">
-                Back to Login
-              </button>
-
-              <!-- Refresh Status link -->
-              <div class="text-center">
-                <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
-                  style="font-size: 13.5px; color: #0284C7;"
-                  (click)="checkDoctorApprovalStatusInModal()" [disabled]="isRefreshingModalApproval">
-                  <svg *ngIf="isRefreshingModalApproval" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    class="spin-animation">
-                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-                  </svg>
-                  {{ isRefreshingModalApproval ? 'Checking...' : 'Refresh Status' }}
-                </button>
-              </div>
+              </span>
             </div>
+          </div>
 
-            <!-- APPROVED STATE -->
-            <div *ngIf="docApprovalStatusInModal === 'APPROVED'" class="animate-fade-in">
-              <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                style="width: 60px; height: 60px; border-radius: 50%; background: #DCFCE7; color: #16A34A; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.25);">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          <!-- Medical Council Reg No -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Medical Council Reg No <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileRegNumber"
+                placeholder="e.g. TGMC-123456">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
-              </div>
-
-              <h4 class="fw-bold mb-1" style="font-size: 19px; color: #15803D;">Doctor Account Approved!</h4>
-              <p class="text-secondary mb-3" style="font-size: 13.5px; line-height: 1.45;">
-                Your registration has been accepted and approved by the Administrator. You can now sign in to your Doctor Portal.
-              </p>
-
-              <div class="btn-login-custom-wrap mt-3">
-                <button type="button" class="btn doc-modal-submit-btn w-100 py-2.5 fw-bold"
-                  (click)="proceedToSignInFromModal()"
-                  style="font-size: 14.5px;">
-                  Sign In to Doctor Portal &rarr;
-                </button>
-              </div>
+              </span>
             </div>
+          </div>
 
-            <!-- REJECTED STATE -->
-            <div *ngIf="docApprovalStatusInModal === 'REJECTED'" class="animate-fade-in">
-              <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                style="width: 60px; height: 60px; border-radius: 50%; background: #FEE2E2; color: #DC2626; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.2);">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="15" y1="9" x2="9" y2="15"></line>
-                  <line x1="9" y1="9" x2="15" y2="15"></line>
+          <!-- State Medical Council -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">State Medical Council <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <select class="form-select custom-input-field ps-5" [(ngModel)]="docProfileRegCouncil">
+                <option value="" disabled>Select State Medical Council</option>
+                <option *ngFor="let c of councilsList" [value]="c">{{ c }}</option>
+              </select>
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                  <path d="M9 22v-4h6v4"></path>
+                  <path d="M8 6h.01"></path>
+                  <path d="M16 6h.01"></path>
+                  <path d="M12 6h.01"></path>
+                  <path d="M12 10h.01"></path>
+                  <path d="M12 14h.01"></path>
+                  <path d="M16 10h.01"></path>
+                  <path d="M16 14h.01"></path>
+                  <path d="M8 10h.01"></path>
+                  <path d="M8 14h.01"></path>
                 </svg>
-              </div>
-
-              <h4 class="fw-bold mb-1 text-danger" style="font-size: 19px;">Profile Review Not Approved</h4>
-              <p class="text-secondary mb-3" style="font-size: 13.5px; line-height: 1.45;">
-                {{ docApprovalStatusMsg || 'Your profile was rejected by the Administrator.' }}
-              </p>
-
-              <div class="d-flex flex-column gap-2 mt-2">
-                <button type="button" class="btn btn-primary w-100 py-2.5 fw-bold"
-                  style="background: #0284C7; border: none; border-radius: 10px; font-size: 14px;"
-                  (click)="openDoctorProfileStep(doctorPhone)">
-                  Update & Resubmit Profile
-                </button>
-                <button type="button" class="btn btn-outline-secondary w-100 py-2 fw-semibold"
-                  style="border-radius: 10px; font-size: 13.5px;"
-                  (click)="closeDoctorRegisterModal()">
-                  Back to Sign In
-                </button>
-              </div>
+              </span>
             </div>
-
           </div>
         </div>
+
+        <!-- ─── HOSPITAL / CLINIC ─── -->
+        <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
+          <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— HOSPITAL /
+            CLINIC</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <!-- Affiliated Hospitals / Clinics -->
+          <div class="col-12">
+            <label class="form-label-custom">Affiliated Hospitals / Clinics <span class="text-danger">*</span> <span
+                class="text-muted fw-normal" style="font-size: 11px;">(Select multiple)</span></label>
+            <div class="position-relative" (click)="$event.stopPropagation()">
+              <!-- Custom Dropdown Trigger (Looks identical to custom input) -->
+              <div class="form-control custom-input-field ps-5 d-flex align-items-center justify-content-between"
+                style="cursor: pointer; user-select: none; padding-right: 14px !important;"
+                (click)="toggleHospitalsDropdown($event)">
+                <span [style.color]="docSelectedHospitals.length ? '#1E293B' : '#94A3B8'"
+                  style="font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  {{ getSelectedHospitalsLabel() }}
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"
+                  [style.transform]="isHospitalsDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)'"
+                  style="transition: transform 0.2s ease; flex-shrink: 0; margin-left: 8px;">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+              <!-- Hospital Icon -->
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted"
+                style="pointer-events: none; left: 14px !important;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                  <path d="M9 22v-4h6v4"></path>
+                </svg>
+              </span>
+
+              <!-- Dropdown Menu: STRICTLY opens DOWNWARDS -->
+              <div *ngIf="isHospitalsDropdownOpen" class="affiliated-hospitals-dropdown-menu animate-fade-in"
+                (click)="$event.stopPropagation()">
+                <div *ngFor="let h of affiliatedHospitalsList" class="hospital-option-row"
+                  (click)="toggleHospitalSelection(h)">
+                  <input type="checkbox" class="form-check-input" [checked]="isHospitalSelected(h)"
+                    (click)="$event.stopPropagation()" (change)="toggleHospitalSelection(h)">
+                  <span>{{ h }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hospital / Clinic Name -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Hospital / Clinic Name <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileHospitalName"
+                placeholder="e.g. Apollo Hospital">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                  <path d="M9 22v-4h6v4"></path>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Pin Code -->
+          <div class="col-md-6 col-12">
+            <label class="form-label-custom">Pin Code <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input type="text" maxlength="6" class="form-control custom-input-field ps-5"
+                [(ngModel)]="docProfilePinCode" placeholder="6-digit PIN code (e.g. 500034)">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Clinic Address -->
+          <div class="col-12">
+            <label class="form-label-custom">Clinic Address <span class="text-danger">*</span></label>
+            <div class="position-relative">
+              <input type="text" class="form-control custom-input-field ps-5" [(ngModel)]="docProfileAddress"
+                placeholder="Street, Area, City">
+              <span class="position-absolute start-0 top-50 translate-middle-y text-muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── CONSULTATION MODES OFFERED ─── -->
+        <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
+          <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— CONSULTATION MODES
+            OFFERED</span>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+          <!-- Video Call -->
+          <button type="button" class="consult-mode-pill" [class.selected]="isDocConsultationModeSelected('Video Call')"
+            (click)="toggleDocConsultationMode('Video Call')">
+            <span class="mode-radio-circle">
+              <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Video Call')"></span>
+            </span>
+            <span>Video Call</span>
+          </button>
+
+          <!-- Audio Call -->
+          <button type="button" class="consult-mode-pill" [class.selected]="isDocConsultationModeSelected('Audio Call')"
+            (click)="toggleDocConsultationMode('Audio Call')">
+            <span class="mode-radio-circle">
+              <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Audio Call')"></span>
+            </span>
+            <span>Audio Call</span>
+          </button>
+
+          <!-- Offline -->
+          <button type="button" class="consult-mode-pill" [class.selected]="isDocConsultationModeSelected('Offline')"
+            (click)="toggleDocConsultationMode('Offline')">
+            <span class="mode-radio-circle">
+              <span class="mode-radio-dot" *ngIf="isDocConsultationModeSelected('Offline')"></span>
+            </span>
+            <span>Offline</span>
+          </button>
+        </div>
+
+        <!-- ─── DOCUMENTS (DEGREE / REGISTRATION PROOF) ─── -->
+        <div class="section-title-tag mb-3 pt-3" style="border-top: 1px solid #E2E8F0;">
+          <span class="fw-bold" style="font-size: 12px; letter-spacing: 0.8px; color: #0284C7;">— DOCUMENTS (DEGREE /
+            REGISTRATION PROOF)</span>
+        </div>
+
+        <div class="p-3 mb-3 text-center"
+          style="border: 2px dashed #38BDF8; background: #F0F9FF; border-radius: 12px; cursor: pointer;"
+          (click)="docFileInput.click()">
+          <input #docFileInput type="file" multiple accept=".pdf,.png,.jpg,.jpeg" class="d-none"
+            (change)="onDocumentFileSelected($event)">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2" class="mb-1">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <div class="fw-bold" style="color: #0284C7; font-size: 13.5px;">Upload Certificate / Degree (PDF, PNG, JPG)
+          </div>
+        </div>
+
+        <!-- Uploaded files preview -->
+        <div *ngIf="docUploadedFiles.length > 0" class="mb-3 d-flex flex-column gap-2">
+          <div *ngFor="let file of docUploadedFiles; let idx = index"
+            class="d-flex align-items-center justify-content-between p-2 rounded border bg-light"
+            style="font-size: 12px;">
+            <span class="text-truncate fw-medium">{{ file.name }} ({{ file.size }})</span>
+            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2"
+              (click)="removeUploadedFile(idx)">&times;</button>
+          </div>
+        </div>
+
+        <!-- Validation Error Alert (only for validation errors, not rejection notice) -->
+        <div *ngIf="docProfileFormError && !docProfileFormError.startsWith('⚠ Profile Rejected')"
+          class="alert-box-error mb-3 animate-fade-in">
+          {{ docProfileFormError }}
+        </div>
+
+        <!-- SUBMIT PROFILE Button -->
+        <div class="mt-4 mb-2 d-flex align-items-center gap-3">
+          <button type="button" class="btn btn-outline-secondary fw-semibold"
+            style="border-radius: 10px; font-size: 14px; height: 48px; padding: 0 20px; white-space: nowrap;"
+            (click)="closeDoctorRegisterModal()">
+            &#8592; Back to Login
+          </button>
+          <button type="button" class="btn btn-primary flex-grow-1 fw-bold text-uppercase"
+            style="background: #0088BA; border: none; border-radius: 10px; font-size: 14px; letter-spacing: 0.5px; height: 48px;"
+            (click)="submitDoctorProfileFromLogin()" [disabled]="docRegLoading">
+            <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+            <span>SUBMIT PROFILE</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+           STEP 5: SUBMITTED CONFIRMATION (WAITING FOR ADMIN APPROVAL)
+           ══════════════════════════════════════════════ -->
+    <div *ngIf="docRegStep === 'submitted'" class="doc-step-wrapper animate-fade-in">
+      <div class="doc-step-header">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h3 class="text-white fw-bold m-0" style="font-size: 20px;">Doctor Registration</h3>
+          <span class="badge"
+            [ngClass]="docApprovalStatusInModal === 'APPROVED' ? 'bg-success text-white' : (docApprovalStatusInModal === 'REJECTED' ? 'bg-danger text-white' : 'bg-warning text-dark')"
+            style="font-size: 11px; border-radius: 6px; padding: 4px 8px;">
+            {{ docApprovalStatusInModal === 'APPROVED' ? 'Approved' : (docApprovalStatusInModal === 'REJECTED' ?
+            'Rejected' : 'Pending Review') }}
+          </span>
+        </div>
+        <p class="text-white-50 m-0" style="font-size: 13px;">Live review status from ActiveLife Doctor Service</p>
       </div>
 
-    </div><!-- /doctor-modal-card -->
-  </div><!-- /doctor-modal-backdrop -->
+      <div class="doc-step-body" style="padding: 24px 28px;">
+        <div class="doc-step-inner text-center">
+
+          <!-- PENDING STATE — Image 2 layout -->
+          <div *ngIf="docApprovalStatusInModal === 'PENDING'" class="animate-fade-in">
+            <!-- Orange clock badge -->
+            <div class="d-inline-flex align-items-center justify-content-center mb-4"
+              style="width: 72px; height: 72px; border-radius: 50%; background: #EA580C; color: #FFFFFF; box-shadow: 0 6px 20px rgba(234, 88, 12, 0.35);">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+
+            <h4 class="fw-bold mb-2" style="font-size: 22px; color: #0F172A;">Profile Submitted!</h4>
+            <p class="text-secondary mb-4"
+              style="font-size: 13.5px; line-height: 1.55; max-width: 320px; margin-left: auto; margin-right: auto;">
+              Your profile has been sent to the admin for verification. You will be notified once your account is
+              approved.
+            </p>
+
+            <!-- 3 step pills -->
+            <div class="d-flex flex-column gap-2 mb-4" style="text-align: left;">
+              <!-- Step 1: Profile submitted (green) -->
+              <div class="d-flex align-items-center gap-3 px-4 py-3"
+                style="background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px;">
+                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                  style="width: 28px; height: 28px; border-radius: 50%; background: #22C55E;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span class="fw-semibold" style="font-size: 14px; color: #15803D;">Profile submitted</span>
+              </div>
+
+              <!-- Step 2: Admin review (neutral) -->
+              <div class="d-flex align-items-center gap-3 px-4 py-3"
+                style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;">
+                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                  style="width: 28px; height: 28px; border-radius: 50%; background: #E2E8F0;">
+                  <div style="width: 10px; height: 10px; border-radius: 50%; background: #94A3B8;"></div>
+                </div>
+                <span class="fw-semibold" style="font-size: 14px; color: #64748B;">Admin review</span>
+              </div>
+
+              <!-- Step 3: Account activated (neutral) -->
+              <div class="d-flex align-items-center gap-3 px-4 py-3"
+                style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;">
+                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                  style="width: 28px; height: 28px; border-radius: 50%; background: #E2E8F0;">
+                  <div style="width: 10px; height: 10px; border-radius: 50%; background: #94A3B8;"></div>
+                </div>
+                <span class="fw-semibold" style="font-size: 14px; color: #64748B;">Account activated</span>
+              </div>
+            </div>
+
+            <!-- Back to Login button -->
+            <button type="button" class="btn btn-primary w-100 fw-bold mb-3"
+              style="background: #0284C7; border: none; border-radius: 12px; font-size: 15px; height: 48px;"
+              (click)="closeDoctorRegisterModal()">
+              Back to Login
+            </button>
+
+            <!-- Refresh Status link -->
+            <div class="text-center">
+              <button type="button"
+                class="btn btn-link p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+                style="font-size: 13.5px; color: #0284C7;" (click)="checkDoctorApprovalStatusInModal()"
+                [disabled]="isRefreshingModalApproval">
+                <svg *ngIf="isRefreshingModalApproval" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                  class="spin-animation">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                </svg>
+                {{ isRefreshingModalApproval ? 'Checking...' : 'Refresh Status' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- APPROVED STATE -->
+          <div *ngIf="docApprovalStatusInModal === 'APPROVED'" class="animate-fade-in">
+            <div class="d-inline-flex align-items-center justify-content-center mb-3"
+              style="width: 60px; height: 60px; border-radius: 50%; background: #DCFCE7; color: #16A34A; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.25);">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+
+            <h4 class="fw-bold mb-1" style="font-size: 19px; color: #15803D;">Doctor Account Approved!</h4>
+            <p class="text-secondary mb-3" style="font-size: 13.5px; line-height: 1.45;">
+              Your registration has been accepted and approved by the Administrator. You can now sign in to your Doctor
+              Portal.
+            </p>
+
+            <div class="btn-login-custom-wrap mt-3">
+              <button type="button" class="btn doc-modal-submit-btn w-100 py-2.5 fw-bold"
+                (click)="proceedToSignInFromModal()" style="font-size: 14.5px;">
+                Sign In to Doctor Portal &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- REJECTED STATE -->
+          <div *ngIf="docApprovalStatusInModal === 'REJECTED'" class="animate-fade-in">
+            <div class="d-inline-flex align-items-center justify-content-center mb-3"
+              style="width: 60px; height: 60px; border-radius: 50%; background: #FEE2E2; color: #DC2626; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.2);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+              </svg>
+            </div>
+
+            <h4 class="fw-bold mb-1 text-danger" style="font-size: 19px;">Profile Review Not Approved</h4>
+            <p class="text-secondary mb-3" style="font-size: 13.5px; line-height: 1.45;">
+              {{ docApprovalStatusMsg || 'Your profile was rejected by the Administrator.' }}
+            </p>
+
+            <div class="d-flex flex-column gap-2 mt-2">
+              <button type="button" class="btn btn-primary w-100 py-2.5 fw-bold"
+                style="background: #0284C7; border: none; border-radius: 10px; font-size: 14px;"
+                (click)="openDoctorProfileStep(doctorPhone)">
+                Update & Resubmit Profile
+              </button>
+              <button type="button" class="btn btn-outline-secondary w-100 py-2 fw-semibold"
+                style="border-radius: 10px; font-size: 13.5px;" (click)="closeDoctorRegisterModal()">
+                Back to Sign In
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /doctor-modal-card -->
+</div><!-- /doctor-modal-backdrop -->
