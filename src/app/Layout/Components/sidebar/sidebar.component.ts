@@ -658,6 +658,13 @@ export class SidebarComponent implements OnInit {
           },
           {
             type: 'link',
+            title: 'Consultations',
+            route: '/hospital/consultations',
+            icon: 'pe-7s-call',
+            activeMenu: 'hospitalConsultationsMenu'
+          },
+          {
+            type: 'link',
             title: 'Patients',
             route: '/hospital/patients',
             icon: 'pe-7s-users',

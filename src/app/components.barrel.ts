@@ -26,6 +26,7 @@ export { HospitalPortalComponent } from './Pages/HospitalPortal/hospital-portal.
 export { HospitalRegisterComponent } from './Pages/HospitalPortal/hospital-register.component';
 export { HospitalDoctorsComponent } from './Pages/HospitalPortal/hospital-doctors.component';
 export { HospitalBlockDatesComponent } from './Pages/HospitalPortal/hospital-block-dates.component';
+export { HospitalConsultationsComponent } from './Pages/HospitalPortal/hospital-consultations.component';
 export { HospitalPatientsComponent } from './Pages/HospitalPortal/hospital-patients.component';
 
 // User pages components

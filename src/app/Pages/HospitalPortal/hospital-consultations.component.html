@@ -1,0 +1,193 @@
+<div class="hc-page">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #0F172A;">Hospital Consultations</h1>
+      <p style="font-size: 13.5px; color: #64748B; margin: 2px 0 0 0;">
+        Today's consultation summary, upcoming &amp; completed appointments across hospital doctors
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <select class="form-select form-select-sm" style="min-width: 220px; border-radius: 10px; padding: 7px 12px;"
+        [(ngModel)]="selectedDoctorId" (ngModelChange)="onDoctorChange()">
+        <option value="">All Hospital Doctors ({{ hospitalDoctors.length }})</option>
+        @for (doc of hospitalDoctors; track doc.id) {
+          <option [value]="doc.id">{{ doc.fullName }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (errorMsg) {
+    <div class="alert alert-warning border-0 rounded-3 mb-3 py-2 px-3 fw-semibold" style="font-size: 13.5px;">
+      {{ errorMsg }}
+    </div>
+  }
+
+  <!-- Summary KPI Row -->
+  <div class="hc-card mb-4">
+    <div class="row g-3">
+      <div class="col-md col-6">
+        <div class="hc-stat-box">
+          <div class="hc-stat-label">Today Appointments</div>
+          <div class="hc-stat-val">{{ dashboardData?.todayAppointments ?? 0 }}</div>
+        </div>
+      </div>
+      <div class="col-md col-6">
+        <div class="hc-stat-box">
+          <div class="hc-stat-label">Patients Today</div>
+          <div class="hc-stat-val" style="color: #0284C7;">{{ dashboardData?.patientsToday ?? 0 }}</div>
+        </div>
+      </div>
+      <div class="col-md col-6">
+        <div class="hc-stat-box" style="background: #FFFBEB; border-color: #FEF3C7;">
+          <div class="hc-stat-label" style="color: #B45309;">Pending</div>
+          <div class="hc-stat-val" style="color: #B45309;">{{ dashboardData?.pendingAppointments ?? 0 }}</div>
+        </div>
+      </div>
+      <div class="col-md col-6">
+        <div class="hc-stat-box" style="background: #ECFDF5; border-color: #D1FAE5;">
+          <div class="hc-stat-label" style="color: #047857;">Completed</div>
+          <div class="hc-stat-val" style="color: #047857;">{{ dashboardData?.completedAppointments ?? 0 }}</div>
+        </div>
+      </div>
+      <div class="col-md col-12">
+        <div class="hc-stat-box" style="background: #EFF6FF; border-color: #DBEAFE;">
+          <div class="hc-stat-label" style="color: #1D4ED8;">Appointment Load</div>
+          <div class="hc-stat-val" style="color: #1D4ED8; font-size: 22px; line-height: 28px;">{{ dashboardData?.appointmentLoad || 'LOW' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming & Completed Split -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="hc-card he-100 mb-0">
+        <h2 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; color: #0F172A;">
+          Upcoming Consultations ({{ dashboardData?.upcoming?.length || 0 }})
+        </h2>
+        @if (!dashboardData?.upcoming?.length) {
+          <div style="font-size: 13px; color: #94A3B8;">No upcoming appointments scheduled today.</div>
+        } @else {
+          <div class="d-flex flex-column gap-2">
+            @for (item of dashboardData!.upcoming!; track (item.appointmentId || $index)) {
+              <div class="p-2 px-3 rounded-3 border d-flex justify-content-between align-items-center gap-2" style="background: #F8FAFC;">
+                <div>
+                  <strong style="font-size: 13.5px;">{{ item.patientName || 'Patient' }}</strong>
+                  <div style="font-size: 12px; color: #64748B;">
+                    {{ item.doctorName || 'Doctor' }} &bull; {{ item.appointmentTime }} &bull; {{ item.consultationLabel || item.consultationMode }}
+                  </div>
+                </div>
+                <span class="badge bg-primary-subtle text-primary-emphasis" style="font-size: 11px;">
+                  {{ item.scheduleStatus || item.status }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="hc-card he-100 mb-0">
+        <h2 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; color: #0F172A;">
+          Completed Consultations ({{ dashboardData?.completed?.length || 0 }})
+        </h2>
+        @if (!dashboardData?.completed?.length) {
+          <div style="font-size: 13px; color: #94A3B8;">No completed appointments yet today.</div>
+        } @else {
+          <div class="d-flex flex-column gap-2">
+            @for (item of dashboardData!.completed!; track (item.appointmentId || $index)) {
+              <div class="p-2 px-3 rounded-3 border d-flex justify-content-between align-items-center gap-2" style="background: #F8FAFC;">
+                <div>
+                  <strong style="font-size: 13.5px;">{{ item.patientName || 'Patient' }}</strong>
+                  <div style="font-size: 12px; color: #64748B;">
+                    {{ item.doctorName || 'Doctor' }} &bull; {{ item.appointmentTime }} &bull; {{ item.consultationLabel || item.consultationMode }}
+                  </div>
+                </div>
+                <span class="badge bg-success-subtle text-success-emphasis" style="font-size: 11px;">
+                  {{ item.scheduleStatus || item.status }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Queue -->
+  <div class="hc-card">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+      <h2 style="font-size: 16.5px; font-weight: 700; margin: 0; color: #0F172A;">
+        Today's Appointments Queue ({{ filteredAppointments.length }})
+      </h2>
+      <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2">
+        <input type="text" class="form-control form-control-sm"
+          style="width: 240px; height: 34px; border-radius: 10px; padding: 6px 12px;"
+          [(ngModel)]="searchQuery" placeholder="Search patient or doctor..." />
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          @for (tab of [
+            { key: 'ALL', label: 'All' },
+            { key: 'SCHEDULED', label: 'Scheduled' },
+            { key: 'COMPLETED', label: 'Completed' }
+          ]; track tab.key) {
+            <button type="button" class="btn btn-sm fw-semibold"
+              [ngClass]="statusFilter === tab.key ? 'btn-primary' : 'btn-light'"
+              style="height: 34px; border-radius: 8px; padding: 0 12px;"
+              (click)="statusFilter = $any(tab.key)">
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (isLoading) {
+      <div class="text-center py-4 text-muted">
+        <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+        Loading today's consultations...
+      </div>
+    } @else if (filteredAppointments.length === 0) {
+      <div class="text-center py-4" style="font-size: 13.5px; color: #94A3B8;">
+        No active appointments in today's consultation queue.
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" style="font-size: 13.5px;">
+          <thead class="table-light">
+            <tr>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Mode</th>
+              <th>Time</th>
+              <th>Chief Complaint</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (appt of filteredAppointments; track (appt.appointmentId || $index)) {
+              <tr>
+                <td>
+                  <strong>{{ appt.patientName || 'Patient' }}</strong>
+                  @if (appt.age) { <span class="text-muted"> ({{ appt.age }} yrs)</span> }
+                </td>
+                <td>{{ appt.doctorName || 'Doctor' }}</td>
+                <td>{{ appt.consultationLabel || appt.consultationMode }}</td>
+                <td>{{ appt.appointmentTime }}</td>
+                <td>{{ appt.chiefComplaint || appt.appointmentType || '—' }}</td>
+                <td>
+                  <span class="badge border"
+                    [ngClass]="(appt.status || '').toUpperCase() === 'COMPLETED' ? 'bg-success-subtle text-success-emphasis' : 'bg-primary-subtle text-primary-emphasis'">
+                    {{ appt.status }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

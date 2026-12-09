@@ -30,6 +30,7 @@ import {
   HospitalRegisterComponent,
   HospitalDoctorsComponent,
   HospitalBlockDatesComponent,
+  HospitalConsultationsComponent,
   HospitalPatientsComponent,
   ForgotPasswordBoxedComponent,
   LoginBoxedComponent
@@ -83,6 +84,7 @@ const routes: Routes = [
       { path: 'hospital/dashboard', component: HospitalPortalComponent, data: { extraParameter: 'hospitalDashboardMenu', mode: 'overview' } },
       { path: 'hospital/doctors', component: HospitalDoctorsComponent, data: { extraParameter: 'hospitalDoctorsMenu' } },
       { path: 'hospital/block-dates', component: HospitalBlockDatesComponent, data: { extraParameter: 'hospitalBlockDatesMenu' } },
+      { path: 'hospital/consultations', component: HospitalConsultationsComponent, data: { extraParameter: 'hospitalConsultationsMenu' } },
       { path: 'hospital/patients', component: HospitalPatientsComponent, data: { extraParameter: 'hospitalPatientsMenu' } },
       { path: 'hospital/profile', component: HospitalPortalComponent, data: { extraParameter: 'hospitalProfileMenu', mode: 'edit' } },
       { path: 'hospital', redirectTo: '/hospital/dashboard', pathMatch: 'full' }

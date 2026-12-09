@@ -884,7 +884,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
   public loadApprovals(): void {
     this.isLoading = true;
     this.cdr.markForCheck();
-    const payload: any = { page: 0, size: 50 };
+    const payload: any = { page: 0, size: 500 };
 
     this.webApiService.GetDoctorApprovals(payload).subscribe({
       next: (res: any) => {
@@ -1041,7 +1041,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
   private loadDoctorsFromLiveApi(): void {
     this.isLoading = true;
-    this.webApiService.GetDoctors({ page: 0, size: 50 }).subscribe({
+    this.webApiService.GetDoctors({ page: 0, size: 500 }).subscribe({
       next: (docRes: any) => {
         let liveDoctors: any[] = [];
         const dd = docRes?.data || docRes || {};

@@ -2084,12 +2084,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       this.openHospitalForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
       return;
     }
-    if (rawLoginId && rawLoginId.includes('@')) {
-      this.router.navigate(['/pages/forgot-password-boxed']);
+    const parsedPhone = this.parseDoctorPhone(rawLoginId);
+    if (parsedPhone && !rawLoginId.includes('@')) {
+      this.openDoctorForgotPasswordModal(parsedPhone.mobileNumber);
       return;
     }
-    const parsedPhone = this.parseDoctorPhone(rawLoginId);
-    this.openDoctorForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
+    this.router.navigate(['/pages/forgot-password-boxed']);
+  }
+
+  openAdminForgotPasswordPage(): void {
+    this.router.navigate(['/pages/forgot-password-boxed']);
   }
 
   openHospitalRegisterPage(): void {
@@ -2289,7 +2293,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             if (isUserNotFound) {
               this.docRegError = this.doctorRole === 'HOSPITAL_ADMIN'
                 ? 'This mobile number is not registered as an active Hospital Admin.'
-                : 'This mobile number is not registered. Only registered doctors can reset their password.';
+                : 'No password account is set up in UserService for this number yet. If this doctor exists in Doctor Management without a password, click "Register as a Doctor" below to set a password via OTP.';
             } else {
               this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number.';
             }
@@ -2369,7 +2373,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
         if (this.doctorModalMode === 'forgot_password') {
           if (isUserNotFound) {
-            this.docRegError = 'This mobile number is not registered. Only registered doctors can reset their password.';
+            this.docRegError = this.doctorRole === 'HOSPITAL_ADMIN'
+              ? 'This mobile number is not registered as an active Hospital Admin.'
+              : 'No password account is set up in UserService for this number yet. If this doctor exists in Doctor Management without a password, click "Register as a Doctor" below to set a password via OTP.';
           } else {
             this.docRegError = this.getDoctorAuthErrorMessage(
               err,

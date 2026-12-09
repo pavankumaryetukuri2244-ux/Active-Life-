@@ -352,7 +352,71 @@ export class HospitalDoctorsComponent implements OnInit {
       return;
     }
 
-    this.doctors = Array.isArray(listRes.data) ? listRes.data : [];
+    const rawList = Array.isArray(listRes.data) ? listRes.data : [];
+    this.doctors = this.syncDoctorApprovalStatuses(rawList);
+  }
+
+  private syncDoctorApprovalStatuses(list: DoctorProfileData[]): DoctorProfileData[] {
+    return list.map(doc => {
+      const anyDoc = doc as any;
+      const digits = (doc.mobileNumber || '').replace(/\D/g, '');
+      const last10 = digits.slice(-10);
+      const docId = doc.id != null ? String(doc.id) : '';
+
+      const localApproved =
+        (digits && localStorage.getItem(`doctor_approved_${digits}`) === 'APPROVED') ||
+        (last10 && localStorage.getItem(`doctor_approved_${last10}`) === 'APPROVED') ||
+        (last10 && localStorage.getItem(`doctor_approved_91${last10}`) === 'APPROVED') ||
+        (docId && localStorage.getItem(`doctor_approved_${docId}`) === 'APPROVED');
+
+      const localRejected =
+        (digits && localStorage.getItem(`doctor_rejected_${digits}`) === 'REJECTED') ||
+        (last10 && localStorage.getItem(`doctor_rejected_${last10}`) === 'REJECTED') ||
+        (last10 && localStorage.getItem(`doctor_rejected_91${last10}`) === 'REJECTED') ||
+        (docId && localStorage.getItem(`doctor_rejected_${docId}`) === 'REJECTED');
+
+      const rawStatus = (
+        doc.registrationStatus ||
+        anyDoc.approvalStatus ||
+        anyDoc.approval ||
+        anyDoc.status ||
+        ''
+      ).toString().trim().toUpperCase();
+
+      let finalStatus = rawStatus || 'PENDING';
+      if (finalStatus !== 'APPROVED' && finalStatus !== 'REJECTED') {
+        if (doc.isProfileVerified === true || localApproved) {
+          finalStatus = 'APPROVED';
+        } else if (localRejected) {
+          finalStatus = 'REJECTED';
+        }
+      }
+
+      let finalLabel = doc.registrationStatusLabel || '';
+      if (finalStatus === 'APPROVED') {
+        finalLabel = 'Approved';
+      } else if (finalStatus === 'REJECTED') {
+        finalLabel = 'Profile not approved';
+      } else if (finalStatus === 'UNDER_REVIEW') {
+        finalLabel = finalLabel || 'Under admin review';
+      } else if (!finalLabel) {
+        finalLabel = 'Profile Submitted!';
+      }
+
+      const steps = Array.isArray(doc.steps) ? [...doc.steps] : [];
+      if (finalStatus === 'APPROVED' && steps.length > 0) {
+        for (const s of steps) {
+          s.completed = true;
+        }
+      }
+
+      return {
+        ...doc,
+        registrationStatus: finalStatus,
+        registrationStatusLabel: finalLabel,
+        steps
+      };
+    });
   }
 
   get filteredDoctors(): DoctorProfileData[] {
