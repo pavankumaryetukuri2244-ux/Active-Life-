@@ -17,6 +17,7 @@ export class AnalyticsComponent implements OnInit {
   hasRealActiveDoctorsCount: boolean = false;
 
   private readonly monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  private readonly dashboardCountsStorageKey = 'activeLife_dashboardCounts_v1';
 
   constructor(
     private webApiService: WebapiService,
@@ -24,8 +25,43 @@ export class AnalyticsComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    this.restoreCachedCounts();
     this.initEmptyDynamicCharts();
     this.loadStatistics();
+  }
+
+  /** Keep the last known API counts visible while refreshed requests are in flight. */
+  private restoreCachedCounts(): void {
+    try {
+      const cached = JSON.parse(localStorage.getItem(this.dashboardCountsStorageKey) || '{}');
+      if (Number.isFinite(Number(cached.totalUsers))) this.totalUsers = Number(cached.totalUsers);
+      if (Number.isFinite(Number(cached.activeDoctorsCount))) {
+        this.activeDoctorsCount = Number(cached.activeDoctorsCount);
+        this.hasRealActiveDoctorsCount = true;
+      }
+      if (cached.appointmentsDate === this.getLocalDateKey(new Date()) && Number.isFinite(Number(cached.appointmentsTodayCount))) {
+        this.appointmentsTodayCount = Number(cached.appointmentsTodayCount);
+      }
+    } catch { }
+  }
+
+  private applyCount(key: 'totalUsers' | 'activeDoctorsCount' | 'appointmentsTodayCount', value: any): void {
+    const count = Number(value);
+    if (!Number.isFinite(count) || count < 0) return;
+
+    // Some dashboard endpoints briefly return zero while their data is still syncing.
+    // Keep a previously loaded positive count instead of replacing it with that transient value.
+    if (count === 0 && this[key] > 0) return;
+
+    this[key] = count;
+    try {
+      localStorage.setItem(this.dashboardCountsStorageKey, JSON.stringify({
+        totalUsers: this.totalUsers,
+        activeDoctorsCount: this.activeDoctorsCount,
+        appointmentsTodayCount: this.appointmentsTodayCount,
+        appointmentsDate: this.getLocalDateKey(new Date())
+      }));
+    } catch { }
   }
 
   private getLocalDateKey(date: Date): string {
@@ -83,19 +119,19 @@ export class AnalyticsComponent implements OnInit {
         if (response && response.success && response.data) {
           const d = response.data;
           if (d.totalUsers !== undefined && d.totalUsers !== null) {
-            this.totalUsers = Number(d.totalUsers) || 0;
+            this.applyCount('totalUsers', d.totalUsers);
           }
           if (!this.hasRealActiveDoctorsCount && Number(d.activeDoctors) !== 55) {
             if (d.activeDoctors !== undefined && d.activeDoctors !== null) {
-              this.activeDoctorsCount = Number(d.activeDoctors) || 0;
+              this.applyCount('activeDoctorsCount', d.activeDoctors);
             } else if (d.activeDoctorsCount !== undefined && d.activeDoctorsCount !== null) {
-              this.activeDoctorsCount = Number(d.activeDoctorsCount) || 0;
+              this.applyCount('activeDoctorsCount', d.activeDoctorsCount);
             }
           }
           if (d.todaysAppointments !== undefined && d.todaysAppointments !== null && this.appointmentsTodayCount === 0) {
-            this.appointmentsTodayCount = Number(d.todaysAppointments) || 0;
+            this.applyCount('appointmentsTodayCount', d.todaysAppointments);
           } else if (d.todayAppointments !== undefined && d.todayAppointments !== null && this.appointmentsTodayCount === 0) {
-            this.appointmentsTodayCount = Number(d.todayAppointments) || 0;
+            this.applyCount('appointmentsTodayCount', d.todayAppointments);
           }
 
           if (Array.isArray(d.userRegistrations) && d.userRegistrations.length > 0) {
@@ -117,7 +153,7 @@ export class AnalyticsComponent implements OnInit {
         const d = res?.data;
         if (!d) return;
         if ((d.totalUsers !== undefined && d.totalUsers !== null) && this.totalUsers === 0) {
-          this.totalUsers = Number(d.totalUsers) || 0;
+          this.applyCount('totalUsers', d.totalUsers);
         }
         if (Array.isArray(d.userEngagementTrends) && d.userEngagementTrends.length > 0) {
           const hasNonZero = this.userRegData.datasets[0].data.some(v => Number(v) > 0);
@@ -133,6 +169,7 @@ export class AnalyticsComponent implements OnInit {
     });
 
     this.loadActiveDoctorsCount();
+    this.loadTotalUsersCount();
     this.loadAppointmentsMetrics();
     this.loadModuleUsageFromApi();
     this.loadRecentActivities();
@@ -160,6 +197,28 @@ export class AnalyticsComponent implements OnInit {
     };
   }
 
+  private loadTotalUsersCount(): void {
+    this.webApiService.GetUsersFiltered({ page: 0, size: 500 }).subscribe({
+      next: (res: any) => {
+        const d = res?.data ?? res;
+        const list = Array.isArray(d) ? d
+          : Array.isArray(d?.content) ? d.content
+          : Array.isArray(d?.data) ? d.data
+          : Array.isArray(d?.users) ? d.users
+          : Array.isArray(d?.items) ? d.items
+          : null;
+        const count = Number(d?.totalElements ?? d?.totalCount ?? d?.count);
+        if (Number.isFinite(count) && count >= 0) {
+          this.applyCount('totalUsers', count);
+        } else if (list) {
+          this.applyCount('totalUsers', list.length);
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => { }
+    });
+  }
+
 
   loadActiveDoctorsCount(): void {
     this.webApiService.GetDoctors({ page: 0, size: 200 }).subscribe({
@@ -174,7 +233,7 @@ export class AnalyticsComponent implements OnInit {
         else if (Array.isArray(res?.doctors)) rawList = res.doctors;
 
         if (rawList && rawList.length > 0) {
-          this.activeDoctorsCount = rawList.filter((doc: any) => {
+          this.applyCount('activeDoctorsCount', rawList.filter((doc: any) => {
             const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().toUpperCase();
             let isApproved = false;
             if (regStatus === 'APPROVED') {
@@ -192,7 +251,7 @@ export class AnalyticsComponent implements OnInit {
             const rawStatus = (doc.status || '').toString().trim().toUpperCase();
             const isActive = rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || doc.isActive === true || doc.status === 'Active' || !doc.status;
             return isApproved && isActive && regStatus !== 'PENDING' && regStatus !== 'REJECTED';
-          }).length;
+          }).length);
           this.hasRealActiveDoctorsCount = true;
           this.cdr.detectChanges();
         } else {
@@ -223,7 +282,7 @@ export class AnalyticsComponent implements OnInit {
         else if (Array.isArray(res)) rawList = res;
 
         if (rawList && rawList.length > 0) {
-          this.activeDoctorsCount = rawList.filter((doc: any) => {
+          this.applyCount('activeDoctorsCount', rawList.filter((doc: any) => {
             const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().toUpperCase();
             let isApproved = false;
             if (regStatus === 'APPROVED') {
@@ -241,11 +300,11 @@ export class AnalyticsComponent implements OnInit {
             const rawStatus = (doc.status || '').toString().trim().toUpperCase();
             const isActive = rawStatus === 'ACTIVE' || rawStatus === 'TRUE' || doc.isActive === true || doc.status === 'Active' || !doc.status;
             return isApproved && isActive && regStatus !== 'PENDING' && regStatus !== 'REJECTED';
-          }).length;
+          }).length);
           this.hasRealActiveDoctorsCount = true;
           this.cdr.detectChanges();
         } else if (d.stats && d.stats.approved !== undefined) {
-          this.activeDoctorsCount = Number(d.stats.approved) || 0;
+          this.applyCount('activeDoctorsCount', d.stats.approved);
           this.hasRealActiveDoctorsCount = true;
           this.cdr.detectChanges();
         }
@@ -268,12 +327,12 @@ export class AnalyticsComponent implements OnInit {
         const todayKey = this.getLocalDateKey(now);
 
         // Compute dynamic Appointments Today strictly matching current local date
-        this.appointmentsTodayCount = rawList.filter((item: any) => {
+        this.applyCount('appointmentsTodayCount', rawList.filter((item: any) => {
           const itemKey = this.normalizeDateKey(
             item.appointmentDate || item.date || item.consultationDate || item.slotDate || item.createdAt
           );
           return itemKey === todayKey;
-        }).length;
+        }).length);
 
         // Compute dynamic Mon-Sun of the current week anchored on today
         const jsDay = now.getDay();
