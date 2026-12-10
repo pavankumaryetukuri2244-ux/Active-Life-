@@ -422,6 +422,7 @@ export class HospitalRegisterComponent implements OnInit {
             localStorage.setItem(`hospital_profile_${data.hospitalId}`, JSON.stringify(cachedProfile));
           }
           localStorage.setItem(`hospital_profile_${payload.admin.phone}`, JSON.stringify(cachedProfile));
+          localStorage.setItem(`hospital_profile_+91${payload.admin.phone}`, JSON.stringify(cachedProfile));
         } catch {}
 
         this.registrationSuccessData = {

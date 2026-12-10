@@ -23,6 +23,16 @@
       {{ errorMsg }}
     </div>
   }
+  @if (prescriptionNotice) {
+    <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold" style="font-size: 13.5px;">
+      {{ prescriptionNotice }}
+    </div>
+  }
+  @if (prescriptionError && !prescriptionModalOpen) {
+    <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3 fw-semibold" style="font-size: 13.5px;">
+      {{ prescriptionError }}
+    </div>
+  }
 
   <!-- Summary KPI Row -->
   <div class="hc-card mb-4">
@@ -164,6 +174,7 @@
               <th>Time</th>
               <th>Chief Complaint</th>
               <th>Status</th>
+              <th>Prescription</th>
             </tr>
           </thead>
           <tbody>
@@ -183,6 +194,13 @@
                     {{ appt.status }}
                   </span>
                 </td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-outline-primary"
+                    [disabled]="!appt.appointmentId || !(appt.doctorId || selectedDoctorId)"
+                    (click)="openPrescription(appt)">
+                    Write Prescription
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
@@ -190,4 +208,114 @@
       </div>
     }
   </div>
+
+  @if (prescriptionModalOpen && prescriptionAppointment) {
+    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+      style="z-index: 1060; background: rgba(15, 23, 42, 0.55); overflow-y: auto;">
+      <div class="bg-white rounded-4 shadow-lg w-100" style="max-width: 780px; max-height: 92vh; overflow-y: auto;">
+        <div class="d-flex justify-content-between align-items-start p-4 border-bottom">
+          <div>
+            <h2 class="h5 fw-bold mb-1">Create Hospital Prescription</h2>
+            <div class="text-muted small">
+              {{ prescriptionAppointment.patientName || prescriptionAppointment.fullName }}
+              · Appointment #{{ prescriptionAppointment.appointmentId }}
+              · Doctor ID {{ prescriptionDoctorId }}
+            </div>
+          </div>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closePrescription()"
+            [disabled]="prescriptionSubmitting"></button>
+        </div>
+
+        <div class="p-4">
+          @if (prescriptionError) {
+            <div class="alert alert-danger py-2">{{ prescriptionError }}</div>
+          }
+          @if (!frequencyOptions.length) {
+            <div class="alert alert-warning py-2">Prescription frequency options could not be loaded from the backend.</div>
+          }
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Category</label>
+              <input class="form-control" maxlength="100" [(ngModel)]="prescriptionCategory" placeholder="e.g. Cardiology">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Report name</label>
+              <input class="form-control" maxlength="255" [(ngModel)]="prescriptionReportName">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Hospital name</label>
+              <input class="form-control" maxlength="255" [(ngModel)]="prescriptionHospitalName">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Description</label>
+              <textarea class="form-control" rows="2" maxlength="2000" [(ngModel)]="prescriptionDescription"></textarea>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h6 fw-bold m-0">Medicines</h3>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addPrescriptionMedicine()">Add medicine</button>
+          </div>
+          @for (medicine of prescriptionMedicines; track $index) {
+            <div class="border rounded-3 p-3 mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong class="small">Medicine {{ $index + 1 }}</strong>
+                @if (prescriptionMedicines.length > 1) {
+                  <button type="button" class="btn btn-sm btn-link text-danger" (click)="removePrescriptionMedicine($index)">Remove</button>
+                }
+              </div>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label small">Medicine name *</label>
+                  <input class="form-control" [(ngModel)]="medicine.medicineName" [ngModelOptions]="{standalone: true}" maxlength="255">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Frequency *</label>
+                  <select class="form-select" [(ngModel)]="medicine.frequency" [ngModelOptions]="{standalone: true}">
+                    <option value="">Select frequency</option>
+                    @for (frequency of frequencyOptions; track frequency) {
+                      <option [value]="frequency">{{ frequency }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small">Dosage</label>
+                  <input class="form-control" [(ngModel)]="medicine.dosage" [ngModelOptions]="{standalone: true}" placeholder="e.g. 500mg">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small">Duration (days) *</label>
+                  <input type="number" class="form-control" min="1" step="1" [(ngModel)]="medicine.durationDays" [ngModelOptions]="{standalone: true}">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small">Medication form</label>
+                  <input class="form-control" [(ngModel)]="medicine.medicationForm" [ngModelOptions]="{standalone: true}" placeholder="e.g. Tablet">
+                </div>
+              </div>
+            </div>
+          }
+
+          <div class="mt-3">
+            <label class="form-label fw-semibold">Upload files * (1–4 PDF, PNG, or JPEG; max 10 MB each)</label>
+            <input type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+              multiple (change)="onPrescriptionFilesSelected($event)">
+            @if (prescriptionFiles.length) {
+              <ul class="small mt-2 mb-0">
+                @for (file of prescriptionFiles; track file.name + file.size) {
+                  <li>{{ file.name }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 p-3 border-top">
+          <button type="button" class="btn btn-light" (click)="closePrescription()" [disabled]="prescriptionSubmitting">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="submitHospitalPrescription()" [disabled]="prescriptionSubmitting">
+            @if (prescriptionSubmitting) { Saving... } @else { Save prescription }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

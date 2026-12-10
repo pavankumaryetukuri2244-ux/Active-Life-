@@ -1163,6 +1163,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
   isDoctorPasswordError = false;
+  passwordResetRequiresManualLogin = false;
   loginPortalMode: 'default' | 'hospital' = 'default';
 
   // Doctor Registration & Forgot Password Flow State: Phone -> OTP -> Password -> Profile -> Submitted
@@ -1519,7 +1520,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     try {
       const token = localStorage.getItem('accessToken');
       const hasToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
-      if (localStorage.getItem('isLoggedIn') === 'true' || hasToken) {
+      const queryAction = this.route.snapshot.queryParams['action'];
+      const isPasswordResetRoute = ['hospital-forgot-password', 'doctor-forgot-password', 'forgot-password'].includes(queryAction);
+      if (!isPasswordResetRoute && (localStorage.getItem('isLoggedIn') === 'true' || hasToken)) {
         const email = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();
         const savedRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
         let hasDoctorJwtRole = false;
@@ -1764,10 +1767,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           Boolean(accessToken);
 
         if (!isApiSuccess) {
-          this.errorMessage =
-            data?.message ||
-            response?.message ||
-            'Doctor login failed. Please verify your phone number and password.';
+          this.errorMessage = data?.message || response?.message || '';
           this.cdr.detectChanges();
           return;
         }
@@ -1922,17 +1922,14 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.CF.refreshLogin$.next(true);
         this.CF.showAuth = false;
 
+        this.passwordResetRequiresManualLogin = false;
         this.navigateAfterLogin('/doctor/dashboard');
         this.cdr.detectChanges();
       },
       error: (error: any) => {
         this.success = false;
         console.error('Doctor Login API error:', error);
-        this.errorMessage = this.getDoctorAuthErrorMessage(
-          error,
-          'Invalid phone number or password. Please verify your credentials.',
-          'DOCTOR login'
-        );
+        this.errorMessage = this.getBackendErrorMessage(error);
         const errMsg = (this.errorMessage || '').toLowerCase();
         if (
           errMsg.includes('incorrect password') ||
@@ -2016,15 +2013,53 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         if (hospitalId) localStorage.setItem('hospitalId', hospitalId);
         if (employeeId) localStorage.setItem('employeeId', employeeId);
 
-        let cachedHospName = '';
+        let cachedHospName = (data?.hospitalName || '').trim();
+        let cachedHospitalProfile: any = {};
         try {
           const cachedRaw =
             (hospitalId ? localStorage.getItem(`hospital_profile_${hospitalId}`) : null) ||
-            localStorage.getItem(`hospital_profile_${tenDigitMobile}`);
+            localStorage.getItem(`hospital_profile_${tenDigitMobile}`) ||
+            localStorage.getItem(`hospital_profile_+${payload.countryCode}${tenDigitMobile}`) ||
+            localStorage.getItem(`hospital_profile_${payload.countryCode}${tenDigitMobile}`);
           if (cachedRaw) {
             const parsed = JSON.parse(cachedRaw);
-            cachedHospName = parsed?.hospitalDetails?.name || '';
+            cachedHospitalProfile = parsed?.hospitalProfile || parsed?.profile || parsed?.data?.hospitalProfile || parsed?.data || parsed;
           }
+        } catch { }
+
+        const responseProfile =
+          data?.hospitalProfile || data?.profile || data?.hospital || data?.registrationDetails ||
+          (data?.hospitalDetails || data?.address || data?.contact ? data : {});
+        const mergedHospitalProfile = {
+          ...cachedHospitalProfile,
+          ...responseProfile,
+          hospitalDetails: {
+            ...(cachedHospitalProfile?.hospitalDetails || {}),
+            ...(responseProfile?.hospitalDetails || {}),
+            ...(data?.hospitalName ? { name: data.hospitalName } : {}),
+            ...(data?.registrationNumber ? { registrationNumber: data.registrationNumber } : {})
+          },
+          address: { ...(cachedHospitalProfile?.address || {}), ...(responseProfile?.address || {}) },
+          contact: { ...(cachedHospitalProfile?.contact || {}), ...(responseProfile?.contact || {}) },
+          license: { ...(cachedHospitalProfile?.license || {}), ...(responseProfile?.license || {}) },
+          statutory: { ...(cachedHospitalProfile?.statutory || {}), ...(responseProfile?.statutory || {}) },
+          admin: {
+            ...(cachedHospitalProfile?.admin || {}),
+            ...(responseProfile?.admin || {}),
+            ...(data?.name ? { name: data.name } : {}),
+            ...(data?.employeeCode || data?.employeeId ? { employeeCode: data.employeeCode || employeeId } : {})
+          },
+          hospitalId: hospitalId || cachedHospitalProfile?.hospitalId,
+          employeeId: employeeId || cachedHospitalProfile?.employeeId
+        };
+        cachedHospName = mergedHospitalProfile?.hospitalDetails?.name || cachedHospName;
+        if (cachedHospName) {
+          localStorage.setItem('hospitalName', cachedHospName);
+        }
+        try {
+          if (hospitalId) localStorage.setItem(`hospital_profile_${hospitalId}`, JSON.stringify(mergedHospitalProfile));
+          localStorage.setItem(`hospital_profile_${tenDigitMobile}`, JSON.stringify(mergedHospitalProfile));
+          localStorage.setItem(`hospital_profile_+${payload.countryCode}${tenDigitMobile}`, JSON.stringify(mergedHospitalProfile));
         } catch { }
         if (cachedHospName) {
           localStorage.setItem('hospitalName', cachedHospName);
@@ -2032,9 +2067,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
         localStorage.setItem('hospitalPortalState', JSON.stringify({
           success: true,
-          hospitalId: data?.hospitalId,
-          employeeId: data?.employeeId,
+          hospitalId,
+          employeeId,
           hospitalName: cachedHospName,
+          hospitalProfile: mergedHospitalProfile,
           operationalStatus: 'ACTIVE',
           name: adminName,
           role: 'HOSPITAL_ADMIN'
@@ -2272,15 +2308,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           const resCode = res?.errorCode;
           const resType = res?.errorType || '';
           const resMsg = (res?.data?.message || res?.message || '').toLowerCase();
-          const isUserNotFound =
-            res?.responseCode === 404 ||
-            resCode === 4002 ||
-            resType === 'USER_NOT_FOUND' ||
-            resMsg.includes('account not found') ||
-            resMsg.includes('user not found') ||
-            resMsg.includes('not registered') ||
-            resMsg.includes('register first');
-
           const isPasswordAlreadySet =
             resCode === 3014 ||
             resType === 'PASSWORD_ALREADY_SET' ||
@@ -2290,13 +2317,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             resMsg.includes('already exist');
 
           if (this.doctorModalMode === 'forgot_password') {
-            if (isUserNotFound) {
-              this.docRegError = this.doctorRole === 'HOSPITAL_ADMIN'
-                ? 'This mobile number is not registered as an active Hospital Admin.'
-                : 'No password account is set up in UserService for this number yet. If this doctor exists in Doctor Management without a password, click "Register as a Doctor" below to set a password via OTP.';
-            } else {
-              this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number.';
-            }
+            this.docRegError = res?.data?.message || res?.message || '';
           } else {
             if (isPasswordAlreadySet) {
               this.docRegError = 'This account is already existing, please set the password to login.';
@@ -2352,15 +2373,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const status = err?.status || errBody?.responseCode || 0;
         const errorMsg = (typeof errBody === 'string' ? errBody : (errBody?.message || err?.message || '')).toLowerCase();
 
-        const isUserNotFound =
-          status === 404 ||
-          errorCode === 4002 ||
-          errorType === 'USER_NOT_FOUND' ||
-          errorMsg.includes('account not found') ||
-          errorMsg.includes('user not found') ||
-          errorMsg.includes('not registered') ||
-          errorMsg.includes('register first');
-
         const isPasswordAlreadySet =
           errorCode === 3014 ||
           errorType === 'PASSWORD_ALREADY_SET' ||
@@ -2372,17 +2384,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           errorMsg.includes('user already exists');
 
         if (this.doctorModalMode === 'forgot_password') {
-          if (isUserNotFound) {
-            this.docRegError = this.doctorRole === 'HOSPITAL_ADMIN'
-              ? 'This mobile number is not registered as an active Hospital Admin.'
-              : 'No password account is set up in UserService for this number yet. If this doctor exists in Doctor Management without a password, click "Register as a Doctor" below to set a password via OTP.';
-          } else {
-            this.docRegError = this.getDoctorAuthErrorMessage(
-              err,
-              'Failed to send OTP. Please check your mobile number and try again.',
-              'Doctor password reset'
-            );
-          }
+          this.docRegError = this.getBackendErrorMessage(err);
         } else {
           if (isPasswordAlreadySet) {
             this.docRegError = 'This account is already existing, please set the password to login.';
@@ -2413,6 +2415,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       return 'Request timed out. Please try again.';
     }
     return err?.error?.data?.message || err?.error?.message || err?.message || fallback;
+  }
+
+  private getBackendErrorMessage(err: any): string {
+    let body = err?.error;
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return body;
+      }
+    }
+
+    return body?.data?.message || body?.message || body?.error?.message ||
+      (typeof body?.error === 'string' ? body.error : '') || body?.errors?.message || '';
   }
 
   startResendTimer(expiresInSeconds: number = 180): void {
@@ -2590,10 +2606,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const isOtpVerified = data.otpVerified !== false && data.isMobileVerified !== false;
 
         if (!isApiSuccess || !isOtpVerified) {
-          this.docRegError =
-            data?.message ||
-            res?.message ||
-            'Invalid OTP code. Please enter the correct 6-digit verification code.';
+          this.docRegError = this.doctorModalMode === 'forgot_password'
+            ? (data?.message || res?.message || '')
+            : (data?.message || res?.message || 'Invalid OTP code. Please enter the correct 6-digit verification code.');
           this.cdr.detectChanges();
           return;
         }
@@ -2616,11 +2631,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Verify OTP API error:', err);
-        this.docRegError = this.getDoctorAuthErrorMessage(
-          err,
-          'Invalid OTP code. Please verify and try again.',
-          this.doctorModalMode === 'forgot_password' ? 'doctor password reset verification' : 'DOCTOR verification'
-        );
+        this.docRegError = this.doctorModalMode === 'forgot_password'
+          ? this.getBackendErrorMessage(err)
+          : this.getDoctorAuthErrorMessage(err, 'Invalid OTP code. Please verify and try again.', 'DOCTOR verification');
         this.cdr.detectChanges();
       }
     });
@@ -2713,18 +2726,52 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
         if (!isApiSuccess) {
           this.docRegLoading = false;
-          this.docRegError =
-            data?.message ||
-            res?.message ||
-            'Failed to register password. Please try again.';
+          this.docRegError = isReset
+            ? (data?.message || res?.message || '')
+            : (data?.message || res?.message || 'Failed to register password. Please try again.');
           this.cdr.detectChanges();
           return;
         }
 
         const roleUsed = this.doctorRole || 'DOCTOR';
         this.docRegLoading = false;
-        // Flow: Set Password -> Direct to Login Screen with newly created credentials
         this.closeDoctorRegisterModal();
+        this.errorMessage = '';
+
+        if (roleUsed === 'HOSPITAL_ADMIN' && isReset) {
+          // A reset must end at the sign-in form, even if this browser had a stale session.
+          [
+            'isLoggedIn', 'accessToken', 'hospitalAccessToken', 'refreshToken', 'tokenType',
+            'expiresIn', 'refreshExpiresIn', 'userRole', 'hospitalPortalState', 'hospitalId',
+            'employeeId', 'hospitalName', 'hospitalAdminName', 'hospitalAdminMobile', 'hospitalCountryCode'
+          ].forEach(key => localStorage.removeItem(key));
+          this.loginPortalMode = 'hospital';
+          this.submitted = false;
+          this.Form.patchValue({
+            loginid: '',
+            password: ''
+          });
+          this.successMessage = 'Hospital Admin password reset successfully! Please sign in with your credentials.';
+          this.cdr.detectChanges();
+          return;
+        }
+
+        if (roleUsed === 'DOCTOR' && isReset) {
+          // A doctor must authenticate manually with the newly reset password.
+          [
+            'isLoggedIn', 'accessToken', 'refreshToken', 'tokenType', 'expiresIn', 'refreshExpiresIn',
+            'userRole', 'doctorPortalState', 'doctorMobile', 'doctorCountryCode', 'doctorLoginExpiresIn',
+            'tempDoctorToken', 'doctor_token', 'hospitalAccessToken'
+          ].forEach(key => localStorage.removeItem(key));
+          localStorage.removeItem('lastKnownPassword');
+          this.passwordResetRequiresManualLogin = true;
+          this.Form.patchValue({ loginid: rawPhone, password: '' });
+          this.successMessage = 'Doctor password reset successfully! Please sign in with your new password.';
+          this.cdr.detectChanges();
+          return;
+        }
+
+        // Flow: Doctor Set Password / Reset -> Direct to Login Screen with newly created credentials
         if (roleUsed === 'HOSPITAL_ADMIN') {
           this.loginPortalMode = 'hospital';
         }
@@ -2733,13 +2780,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           password: cleanPwd
         });
         if (isReset) {
-          this.successMessage = roleUsed === 'HOSPITAL_ADMIN'
-            ? 'Hospital Admin password reset successfully! Signing in with your new password...'
-            : 'Doctor password reset successfully! Signing in with your new password...';
+          this.successMessage = 'Doctor password reset successfully! Signing in with your new password...';
         } else {
           this.successMessage = 'Password set successfully! Signing in with your new password...';
         }
-        this.errorMessage = '';
         this.cdr.detectChanges();
 
         // Automatically sign in with newly set password to authenticate and update browser saved password
@@ -2750,11 +2794,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Register Password API error:', err);
-        this.docRegError = this.getDoctorAuthErrorMessage(
-          err,
-          'Failed to save password. Please try again.',
-          this.doctorModalMode === 'forgot_password' ? 'doctor password reset' : 'DOCTOR registration'
-        );
+        this.docRegError = isReset
+          ? this.getBackendErrorMessage(err)
+          : this.getDoctorAuthErrorMessage(err, 'Failed to save password. Please try again.', 'DOCTOR registration');
         this.cdr.detectChanges();
       }
     });
@@ -2866,10 +2908,28 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       this.docProfileFormError = 'Please select your Gender.';
       return;
     }
-    if (!this.docProfileEmail || !this.docProfileEmail.includes('@')) {
+    const normalizedEmail = (this.docProfileEmail || '').trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
       this.docProfileFormError = 'Please enter a valid Email ID.';
       return;
     }
+    this.docProfileEmail = normalizedEmail;
+    try {
+      const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
+      const pendingRaw = localStorage.getItem('pending_doctor_registrations');
+      if (pendingRaw) {
+        const list: any[] = JSON.parse(pendingRaw);
+        const dup = list.find(d => {
+          const dEmail = (d?.email || '').trim().toLowerCase();
+          const dPhone = (d?.phone || d?.mobileNumber || '').replace(/\D/g, '').slice(-10);
+          return dEmail === normalizedEmail && dPhone && dPhone !== cleanMobile;
+        });
+        if (dup) {
+          this.docProfileFormError = 'This email address is already registered with another doctor. Please use a different email.';
+          return;
+        }
+      }
+    } catch { }
     if (!this.docProfileSpecialization || !this.docProfileSpecialization.trim()) {
       this.docProfileFormError = 'Please select your Specialization.';
       return;
@@ -3197,28 +3257,43 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             }
           }
           if (res && !res.success) {
-            const isAlreadyExists =
-              res.errorCode === 11005 ||
-              (res.message && res.message.toLowerCase().includes('already exists')) ||
-              (res.errors && JSON.stringify(res.errors).toLowerCase().includes('already exists'));
+            const errCombined = [
+              res.message || '',
+              res.errors ? JSON.stringify(res.errors) : ''
+            ].join(' ').toLowerCase();
 
-            if (isAlreadyExists) {
-              // Doctor profile already exists in backend. Attempt updateProfile to resubmit details!
+            const isConflictDuplicateField =
+              res.status === 409 ||
+              errCombined.includes('email') ||
+              errCombined.includes('registrationnumber') ||
+              errCombined.includes('registration number');
+
+            const isProfileAlreadyExists =
+              !isConflictDuplicateField &&
+              (res.errorCode === 11005 || errCombined.includes('already exists'));
+
+            if (isProfileAlreadyExists) {
+              // Doctor profile already exists for this mobile in backend. Attempt updateProfile to resubmit details!
               console.log('Doctor profile already exists. Resubmitting profile with updated details...');
               try {
                 const updateRes = await this.doctorService.updateProfile(formData);
-                if (updateRes?.data) {
-                  const remoteDocId = updateRes.data.id || updateRes.data.doctorId || updateRes.data.doctor?.id;
-                  if (remoteDocId) {
-                    pendingDoc.id = String(remoteDocId);
-                    pendingDoc.numericId = Number(remoteDocId);
+                if (updateRes?.success) {
+                  if (updateRes?.data) {
+                    const remoteDocId = updateRes.data.id || updateRes.data.doctorId || updateRes.data.doctor?.id;
+                    if (remoteDocId) {
+                      pendingDoc.id = String(remoteDocId);
+                      pendingDoc.numericId = Number(remoteDocId);
+                    }
                   }
+                  backendValidationErrors = null;
+                } else {
+                  backendValidationErrors =
+                    updateRes?.message ||
+                    'Failed to update existing doctor profile. Please verify your email and registration number.';
                 }
-              } catch (updErr) {
-                console.warn('updateProfile attempt notice:', updErr);
+              } catch (updErr: any) {
+                backendValidationErrors = updErr?.message || 'Failed to update existing doctor profile.';
               }
-              // Clear any validation error so resubmitted profile successfully transitions to submitted state
-              backendValidationErrors = null;
             } else {
               if (res.errors && typeof res.errors === 'object') {
                 const errList: string[] = [];
@@ -3234,6 +3309,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
               }
               if (!backendValidationErrors && res.message && res.message !== 'Doctor profile registration failed.') {
                 backendValidationErrors = res.message;
+              }
+              if (!backendValidationErrors && res.status === 409) {
+                backendValidationErrors = 'Email, mobile number, or registration number already exists for another doctor.';
               }
             }
           }

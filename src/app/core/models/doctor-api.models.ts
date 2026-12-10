@@ -172,7 +172,7 @@ export interface DoctorDashboardResponse {
 
 export interface PrescriptionMedicineInput {
   medicineName: string;
-  dosage: string;
+  dosage?: string;
   days?: number;
   durationDays?: number;
   timing?: string;
@@ -189,6 +189,7 @@ export interface PrescriptionFileItem {
 
 export interface PrescriptionSubmissionPayload {
   appointmentId: number;
+  doctorId?: number;
   medicines: PrescriptionMedicineInput[];
   uploadDocuments?: Array<PrescriptionFileItem | string>;
   category?: string;

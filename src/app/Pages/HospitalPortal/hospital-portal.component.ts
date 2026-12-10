@@ -297,15 +297,30 @@ export class HospitalPortalComponent implements OnInit {
       if (stateObj?.operationalStatus) this.operationalStatus = stateObj.operationalStatus;
     } catch {}
 
-    let profile: any = {};
-    try {
-      const byId = this.hospitalId ? localStorage.getItem(`hospital_profile_${this.hospitalId}`) : null;
-      const byPhone = this.adminMobile ? localStorage.getItem(`hospital_profile_${this.adminMobile}`) : null;
-      const raw = byId || byPhone;
-      if (raw) {
-        profile = JSON.parse(raw);
+    const readProfile = (key: string): any => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed?.hospitalProfile || parsed?.profile || parsed?.data?.hospitalProfile || parsed?.data || parsed;
+      } catch {
+        return {};
       }
-    } catch {}
+    };
+    const phoneDigits = this.adminMobile.replace(/\D/g, '').slice(-10);
+    const stateProfile = stateObj?.hospitalProfile || stateObj?.profile || {};
+    const phoneKeys = phoneDigits
+      ? [`hospital_profile_${phoneDigits}`, `hospital_profile_+${this.adminCountryCode}${phoneDigits}`, `hospital_profile_${this.adminCountryCode}${phoneDigits}`]
+      : [];
+    const byPhone = phoneKeys.reduce((profile, key) => ({ ...profile, ...readProfile(key) }), {} as any);
+    const byId = this.hospitalId ? readProfile(`hospital_profile_${this.hospitalId}`) : {};
+    const profile = [byPhone, stateProfile, byId].reduce((merged: any, next: any) => {
+      const result = { ...merged, ...next };
+      for (const section of ['hospitalDetails', 'address', 'contact', 'license', 'statutory', 'admin']) {
+        result[section] = { ...(merged?.[section] || {}), ...(next?.[section] || {}) };
+      }
+      return result;
+    }, {});
 
     this.cachedProfile = profile;
     if (profile?.hospitalDetails?.name) this.hospitalName = profile.hospitalDetails.name;
@@ -371,9 +386,15 @@ export class HospitalPortalComponent implements OnInit {
   getFormattedAddress(): string {
     const addr = this.cachedProfile?.address;
     if (!addr) return '';
-    return [addr.line1, addr.line2, addr.city, addr.state, addr.postalCode]
+    return [addr.line1, addr.line2, addr.landmark, addr.city, addr.district, addr.state, addr.postalCode, addr.country]
       .filter((v: any) => Boolean(v && String(v).trim()))
       .join(', ');
+  }
+
+  getHospitalTypeName(): string {
+    const type = this.cachedProfile?.hospitalDetails?.typeId ?? this.cachedProfile?.hospitalDetails?.type;
+    if (type === null || type === undefined || type === '') return '';
+    return this.hospitalTypes.find(item => String(item.id) === String(type))?.name || String(type);
   }
 
   private buildPartialPayload(): any {
@@ -478,6 +499,7 @@ export class HospitalPortalComponent implements OnInit {
             hospitalId: this.hospitalId,
             employeeId: this.employeeId,
             hospitalName: this.hospitalName,
+            hospitalProfile: mergedProfile,
             operationalStatus: this.operationalStatus,
             role: 'HOSPITAL_ADMIN'
           }));

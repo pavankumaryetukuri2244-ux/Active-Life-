@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CommonService } from '../../services/common.service';
@@ -122,28 +122,15 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
   selectedPatient: PatientDirectoryItem | null = null;
   isLoading = true;
   errorMessage = '';
-  private consultationPool: any[] = [];
-
   private searchSubject = new Subject<string>();
   private searchSub?: Subscription;
 
   constructor(
-    private router: Router,
     private doctorService: DoctorService,
     public commonService: CommonService
   ) {}
 
   ngOnInit(): void {
-    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
-    const localApproval =
-      localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
-      localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
-      localStorage.getItem(`doctor_approved_+91${cleanMobile}`);
-
-    let rawState: any = null;
-    try { rawState = JSON.parse(localStorage.getItem('doctorPortalState') || '{}'); } catch {}
-    const isApproved = (rawState?.registrationStatus || '').toUpperCase() === 'APPROVED' || rawState?.isProfileVerified || localApproval === 'APPROVED';
-
     this.searchSub = this.searchSubject
       .pipe(debounceTime(300), distinctUntilChanged())
       .subscribe(query => this.fetchPatients(query));
@@ -162,45 +149,28 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
   async fetchPatients(search: string): Promise<void> {
     this.isLoading = true;
     this.errorMessage = '';
+    try {
+      const res = await this.doctorService.getConsultationPatients(search);
+      this.isLoading = false;
+      if (!res.success) {
+        this.patients = [];
+        this.selectedPatient = null;
+        this.errorMessage = res.message || '';
+        return;
+      }
 
-    const [res, dashRes, todayRes] = await Promise.all([
-      this.doctorService.getConsultationPatients(search),
-      this.doctorService.getConsultationsDashboard(),
-      this.doctorService.getTodayConsultations()
-    ]);
-    this.isLoading = false;
-
-    const dashItems = [
-      ...(Array.isArray(dashRes?.data?.upcoming) ? dashRes.data!.upcoming : []),
-      ...(Array.isArray(dashRes?.data?.completed) ? dashRes.data!.completed : []),
-      ...(Array.isArray(todayRes?.data) ? todayRes.data : [])
-    ];
-    this.consultationPool = dashItems;
-
-    if (!res.success && dashItems.length === 0) {
-      this.patients = [];
-      this.selectedPatient = null;
-      this.errorMessage = res.message || 'Failed to load patients directory.';
-      return;
-    }
-
-    const rawPatients: PatientDirectoryItem[] = Array.isArray(res.data) ? res.data : [];
-    const enriched = rawPatients.map(p => this.enrichPatientRecord(p, dashItems));
-
-    // If patients directory API returned empty, fallback to unique patients from consultations
-    const finalPatients = enriched.length > 0 ? enriched : this.derivePatientsFromConsultations(dashItems, search);
-    this.patients = finalPatients;
-
-    if (this.patients.length > 0) {
+      this.patients = Array.isArray(res.data) ? res.data : [];
       if (this.selectedPatient) {
         const selectedKey = this.getPatientKey(this.selectedPatient);
-        const stillExists = this.patients.find(p => this.getPatientKey(p) === selectedKey);
-        this.selectedPatient = stillExists || this.patients[0];
+        this.selectedPatient = this.patients.find(p => this.getPatientKey(p) === selectedKey) || this.patients[0] || null;
       } else {
-        this.selectedPatient = this.patients[0];
+        this.selectedPatient = this.patients[0] || null;
       }
-    } else {
+    } catch (error: any) {
+      this.isLoading = false;
+      this.patients = [];
       this.selectedPatient = null;
+      this.errorMessage = error?.error?.data?.message || error?.error?.message || '';
     }
   }
 
@@ -248,122 +218,24 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
     return items;
   }
 
-  private matchesPatient(patient: PatientDirectoryItem, consult: any): boolean {
-    if (!patient || !consult) return false;
-    const pId = patient.patientId ?? patient.id ?? patient.userId ?? patient.memberId;
-    const cId = consult.patientId ?? consult.userId ?? consult.memberId ?? consult.patient?.id;
-    if (pId != null && cId != null && String(pId) === String(cId)) return true;
-
-    const pCode = (patient.patientCode || '').trim().toLowerCase();
-    const cCode = (consult.patientCode || '').trim().toLowerCase();
-    if (pCode && cCode && pCode === cCode) return true;
-
-    const pMobile = String(patient.mobileNumber || patient.phone || '').replace(/\D/g, '').slice(-10);
-    const cMobile = String(consult.mobileNumber || consult.phone || consult.patientPhone || '').replace(/\D/g, '').slice(-10);
-    if (pMobile && cMobile && pMobile === cMobile) return true;
-
-    const pName = this.extractRawName(patient).toLowerCase();
-    const cName = this.extractRawName(consult).toLowerCase();
-    if (pName && cName && pName === cName) return true;
-
-    return false;
-  }
-
-  private enrichPatientRecord(patient: PatientDirectoryItem, dashItems: any[]): PatientDirectoryItem {
-    const matchingConsults = dashItems.filter(c => this.matchesPatient(patient, c));
-    const firstMatch = matchingConsults[0];
-
-    let resolvedName = this.extractRawName(patient);
-    if (!resolvedName) {
-      const fromNestedVisits = this.collectArrays(patient, [
-        'consultations', 'visits', 'records', 'medicalRecords', 'consultationHistory', 'history', 'visitHistory', 'appointments', 'prescriptions'
-      ]);
-      for (const v of fromNestedVisits) {
-        const vn = this.extractRawName(v);
-        if (vn) {
-          resolvedName = vn;
-          break;
-        }
-      }
-    }
-    if (!resolvedName && firstMatch) {
-      resolvedName = this.extractRawName(firstMatch);
-    }
-
-    const nestedObj = patient['patient'] || patient['user'] || patient['member'] || patient['profile'] || {};
-    const mergedPatientId = patient.patientId ?? patient.id ?? patient.userId ?? patient.memberId ?? firstMatch?.patientId ?? nestedObj.id;
-
-    return {
-      ...patient,
-      patientId: mergedPatientId,
-      patientCode: patient.patientCode || firstMatch?.patientCode || nestedObj.patientCode,
-      fullName: resolvedName || patient.fullName || patient.name || '',
-      mobileNumber: patient.mobileNumber || patient.phone || nestedObj.mobileNumber || nestedObj.phone || firstMatch?.mobileNumber,
-      email: patient.email || nestedObj.email || firstMatch?.email,
-      age: patient.age ?? nestedObj.age ?? firstMatch?.age,
-      gender: patient.gender || nestedObj.gender || firstMatch?.gender,
-      bloodGroup: patient.bloodGroup || nestedObj.bloodGroup || firstMatch?.bloodGroup,
-      _matchedConsultations: matchingConsults
-    };
-  }
-
-  private derivePatientsFromConsultations(consults: any[], search: string): PatientDirectoryItem[] {
-    const map = new Map<string, PatientDirectoryItem>();
-    for (const c of consults) {
-      const name = this.extractRawName(c);
-      const id = c.patientId ?? c.userId ?? c.memberId ?? c.id;
-      const key = id != null ? `id_${id}` : `name_${name || Math.random()}`;
-      if (!map.has(key)) {
-        map.set(key, {
-          id,
-          patientId: c.patientId ?? id,
-          patientCode: c.patientCode,
-          fullName: name || 'Patient',
-          patientName: name || 'Patient',
-          age: c.age,
-          gender: c.gender,
-          bloodGroup: c.bloodGroup,
-          chronicConditions: c.chronicConditions,
-          allergies: c.allergies,
-          lastVisitDate: c.appointmentDate,
-          consultations: [c],
-          documents: Array.isArray(c.documents) ? [...c.documents] : []
-        });
-      } else {
-        const existing = map.get(key)!;
-        existing.consultations!.push(c);
-        if (Array.isArray(c.documents)) {
-          existing.documents = [...(existing.documents || []), ...c.documents];
-        }
-      }
-    }
-    let list = Array.from(map.values());
-    const q = (search || '').trim().toLowerCase();
-    if (q) {
-      list = list.filter(p => this.getPatientName(p).toLowerCase().includes(q));
-    }
-    return list;
-  }
-
   getPatientName(patient: PatientDirectoryItem): string {
-    return this.extractRawName(patient) || 'Patient';
+    return this.extractRawName(patient);
   }
 
   getPatientCode(patient: PatientDirectoryItem): string {
     if (!patient) return '';
     if (patient.patientCode) return String(patient.patientCode);
-    const idVal = patient.patientId ?? patient.id ?? patient.userId ?? patient.memberId;
-    return idVal != null && String(idVal).trim() !== '' ? `PAT-${idVal}` : '';
+    return '';
   }
 
   getConditionsText(patient: PatientDirectoryItem): string {
     const raw = patient?.chronicConditions ?? patient?.conditions ?? patient?.medicalConditions ?? patient?.['diagnosis'];
     if (Array.isArray(raw)) {
       const filtered = raw.map(x => String(x || '').trim()).filter(Boolean);
-      return filtered.length > 0 ? filtered.join(', ') : 'None recorded';
+      return filtered.join(', ');
     }
     const str = raw ? String(raw).trim() : '';
-    return str || 'None recorded';
+    return str;
   }
 
   getAllergiesText(patient: PatientDirectoryItem): string {
@@ -379,7 +251,7 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
     const seen = new Set<string>();
     const combined: any[] = [];
 
-    const pushItem = (entry: any, defaultType: string) => {
+    const pushItem = (entry: any) => {
       if (!entry || typeof entry !== 'object') return;
       const dedupeKey = String(
         entry.id ??
@@ -389,21 +261,18 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
       );
       if (dedupeKey && seen.has(dedupeKey)) return;
       if (dedupeKey) seen.add(dedupeKey);
-      combined.push({
-        ...entry,
-        _recordType: entry.recordType || entry.type || defaultType
-      });
+      combined.push(entry);
     };
 
     const consultationArrays = this.collectArrays(patient, [
-      'consultations', 'visits', 'consultationHistory', 'history', 'visitHistory', 'recentConsultations', 'appointments', '_matchedConsultations'
+      'consultations', 'visits', 'consultationHistory', 'history', 'visitHistory', 'recentConsultations', 'appointments'
     ]);
-    consultationArrays.forEach(item => pushItem(item, 'Consultation'));
+    consultationArrays.forEach(pushItem);
 
     const recordArrays = this.collectArrays(patient, [
       'records', 'medicalRecords', 'prescriptions', 'reports', 'labReports'
     ]);
-    recordArrays.forEach(item => pushItem(item, 'Medical Record'));
+    recordArrays.forEach(pushItem);
 
     return combined;
   }
@@ -418,12 +287,13 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
       if (typeof doc === 'string') {
         if (!seen.has(doc)) {
           seen.add(doc);
-          docs.push({ name: 'Medical Document', url: doc });
+          docs.push({ name: '', url: doc });
         }
         return;
       }
-      const url = doc.url || doc.fileUrl || doc.documentUrl || doc.reportUrl || doc.filePath || '';
-      const label = doc.reportName || doc.title || doc.name || doc.fileName || doc.category || 'Document';
+      const url = doc.url || doc.fileUrl || doc.documentUrl || doc.reportUrl || doc.filePath ||
+        doc.documentPath || doc.downloadUrl || doc.path || doc.docUrl || doc.src || '';
+      const label = doc.reportName || doc.title || doc.name || doc.fileName || doc.category || '';
       const key = url || `${label}_${docs.length}`;
       if (url && !seen.has(key)) {
         seen.add(key);
@@ -438,8 +308,10 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
 
     this.getVisitsList(patient).forEach(v => {
       if (Array.isArray(v.documents)) v.documents.forEach(addDoc);
+      if (Array.isArray(v.files)) v.files.forEach(addDoc);
+      if (Array.isArray(v.medicalDocuments)) v.medicalDocuments.forEach(addDoc);
       if (Array.isArray(v.uploadDocuments)) v.uploadDocuments.forEach(addDoc);
-      if (v.url || v.fileUrl || v.documentUrl || v.reportUrl) addDoc(v);
+      if (v.url || v.fileUrl || v.documentUrl || v.reportUrl || v.filePath || v.documentPath || v.downloadUrl || v.path || v.docUrl || v.src) addDoc(v);
     });
 
     return docs;
@@ -451,9 +323,8 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
       visit?.title ||
       visit?.category ||
       visit?.recordType ||
-      visit?._recordType ||
-      (visit?.consultationMode ? `${visit.consultationMode} Consultation` : '') ||
-      'Consultation Record'
+      visit?.type ||
+      ''
     );
   }
 
@@ -497,8 +368,8 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
     const visitsLen = this.getVisitsList(patient).length;
     const docsLen = this.getDocumentsList(patient).length;
     const derivedCount = visitsLen || docsLen;
-    if (typeof patient.recordCount === 'number') return Math.max(patient.recordCount, derivedCount);
-    if (typeof patient.totalVisits === 'number') return Math.max(patient.totalVisits, derivedCount);
+    if (typeof patient.recordCount === 'number') return patient.recordCount;
+    if (typeof patient.totalVisits === 'number') return patient.totalVisits;
     return derivedCount;
   }
 

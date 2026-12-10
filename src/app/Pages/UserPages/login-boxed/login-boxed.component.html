@@ -125,7 +125,8 @@
             <div class="position-relative">
               <input id="passwordInput" [type]="showPassword ? 'text' : 'password'"
                 class="form-control custom-input-field pe-5" placeholder="Enter your password"
-                formControlName="password" autocomplete="current-password" required>
+                formControlName="password"
+                [attr.autocomplete]="passwordResetRequiresManualLogin ? 'new-password' : 'current-password'" required>
               <!-- Eye toggle -->
               <button type="button" class="password-toggle-btn-custom" (click)="togglePasswordVisibility()"
                 tabindex="-1" aria-label="Toggle password visibility">

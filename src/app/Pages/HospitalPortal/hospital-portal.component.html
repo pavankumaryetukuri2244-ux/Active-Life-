@@ -35,7 +35,7 @@
         <div class="col-md-3 col-6">
           <div class="hp-kpi-tile">
             <p class="hp-kpi-label">Registration No.</p>
-            <p class="hp-kpi-val" style="font-size: 15px;">{{ registrationNumber || 'Active Record' }}</p>
+            <p class="hp-kpi-val" style="font-size: 15px;">{{ registrationNumber || '—' }}</p>
           </div>
         </div>
         <div class="col-md-3 col-6">
@@ -260,12 +260,15 @@
           <hr class="mt-2 mb-3" style="border-color: #F1F5F9;">
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">Hospital Name:</span> <strong>{{ hospitalName || '—' }}</strong></div>
+            <div><span class="text-muted">Hospital ID:</span> <strong>{{ hospitalId || '—' }}</strong></div>
             <div><span class="text-muted">Registration No:</span> <strong>{{ registrationNumber || '—' }}</strong></div>
+            <div><span class="text-muted">Hospital Type:</span> <strong>{{ getHospitalTypeName() || '—' }}</strong></div>
             <div><span class="text-muted">Established:</span> <strong>{{ cachedProfile?.hospitalDetails?.yearOfEstablishment || '—' }}</strong></div>
+            <div><span class="text-muted">Operational Status:</span> <strong>{{ operationalStatus || '—' }}</strong></div>
             <div>
               <span class="text-muted">Address:</span>
               <strong>
-                {{ getFormattedAddress() || 'Update via Edit Details' }}
+                {{ getFormattedAddress() || '—' }}
               </strong>
             </div>
           </div>
@@ -277,10 +280,14 @@
           <h2 class="hp-sec-title">Contact &amp; License</h2>
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">Primary Phone:</span> <strong>{{ cachedProfile?.contact?.primaryPhone || ('+' + adminCountryCode + adminMobile) }}</strong></div>
+            <div><span class="text-muted">Secondary Phone:</span> <strong>{{ cachedProfile?.contact?.secondaryPhone || '—' }}</strong></div>
             <div><span class="text-muted">Official Email:</span> <strong>{{ cachedProfile?.contact?.email || '—' }}</strong></div>
             <div><span class="text-muted">Website:</span> <strong>{{ cachedProfile?.contact?.website || '—' }}</strong></div>
+            <div><span class="text-muted">Emergency Contact:</span> <strong>{{ cachedProfile?.contact?.emergencyContact || '—' }}</strong></div>
             <div><span class="text-muted">License Number:</span> <strong>{{ cachedProfile?.license?.licenseNumber || '—' }}</strong></div>
+            <div><span class="text-muted">License Valid From:</span> <strong>{{ cachedProfile?.license?.validFrom || '—' }}</strong></div>
             <div><span class="text-muted">License Expiry:</span> <strong>{{ cachedProfile?.license?.licenseExpiry || '—' }}</strong></div>
+            <div><span class="text-muted">License Document:</span> <strong>{{ cachedProfile?.license?.documentPath || '—' }}</strong></div>
           </div>
         </div>
       </div>
@@ -292,6 +299,7 @@
             <div><span class="text-muted">GSTIN:</span> <strong>{{ cachedProfile?.statutory?.gstin || '—' }}</strong></div>
             <div><span class="text-muted">PAN:</span> <strong>{{ cachedProfile?.statutory?.pan || '—' }}</strong></div>
             <div><span class="text-muted">Account Holder:</span> <strong>{{ cachedProfile?.statutory?.bankAccountHolder || '—' }}</strong></div>
+            <div><span class="text-muted">Bank Account Number:</span> <strong>{{ cachedProfile?.statutory?.bankAccountNumber || '—' }}</strong></div>
             <div><span class="text-muted">IFSC:</span> <strong>{{ cachedProfile?.statutory?.ifsc || '—' }}</strong></div>
           </div>
         </div>
@@ -302,8 +310,8 @@
           <h2 class="hp-sec-title">Hospital Admin Account</h2>
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">Admin Name:</span> <strong>{{ adminName }}</strong></div>
-            <div><span class="text-muted">Employee Code:</span> <strong>{{ cachedProfile?.admin?.employeeCode || ('EMP-' + (employeeId || '1')) }}</strong></div>
-            <div><span class="text-muted">Designation:</span> <strong>{{ cachedProfile?.admin?.designation || 'Hospital Administrator' }}</strong></div>
+            <div><span class="text-muted">Employee Code:</span> <strong>{{ cachedProfile?.admin?.employeeCode || employeeId || '—' }}</strong></div>
+            <div><span class="text-muted">Designation:</span> <strong>{{ cachedProfile?.admin?.designation || '—' }}</strong></div>
             <div><span class="text-muted">Login Mobile:</span> <strong>+{{ adminCountryCode }} {{ adminMobile }}</strong></div>
             <div><span class="text-muted">Admin Email:</span> <strong>{{ cachedProfile?.admin?.email || '—' }}</strong></div>
           </div>

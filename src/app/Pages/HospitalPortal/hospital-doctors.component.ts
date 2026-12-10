@@ -239,12 +239,25 @@ export class HospitalDoctorsComponent implements OnInit {
     };
   }
 
+  private duplicateEmailValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const normalized = (control.value || '').toString().trim().toLowerCase();
+      if (!normalized) return null;
+      const editingId = this.modalMode === 'edit' ? Number(this.editingDoctor?.id || 0) : 0;
+      const duplicate = this.doctors.some(d => {
+        if (editingId && Number(d.id) === editingId) return false;
+        return (d.email || '').trim().toLowerCase() === normalized;
+      });
+      return duplicate ? { duplicateEmail: true } : null;
+    };
+  }
+
   private initDoctorForm(): void {
     this.doctorForm = this.fb.group({
       fullName: ['', [this.trimmedRequiredLengthValidator(3, 100)]],
       mobileNumber: ['', [Validators.required, Validators.pattern(/^\+91[6-9][0-9]{9}$/)]],
       gender: ['MALE', [Validators.required]],
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(100), this.duplicateEmailValidator()]],
       qualification: ['MBBS', [Validators.required]],
       specializationId: ['', [Validators.required]],
       departmentId: [''],
@@ -289,6 +302,12 @@ export class HospitalDoctorsComponent implements OnInit {
     }
     if (e['email']) {
       return 'Enter a valid email address.';
+    }
+    if (e['duplicateEmail']) {
+      return 'This email address is already registered to another doctor.';
+    }
+    if (e['serverDuplicateEmail']) {
+      return String(e['serverDuplicateEmail']);
     }
     if (e['futureDate']) {
       return 'Experience date cannot be in the future.';
@@ -739,6 +758,12 @@ export class HospitalDoctorsComponent implements OnInit {
           field,
           message: String(msg)
         }));
+      }
+      const errText = `${res.message || ''} ${JSON.stringify(res.errors || '')}`.toLowerCase();
+      if (res.status === 409 || (errText.includes('email') && (errText.includes('already') || errText.includes('exist') || errText.includes('duplicate')))) {
+        const dupMsg = res.message || 'This email address is already registered to another doctor.';
+        this.modalErrorMsg = dupMsg;
+        this.doctorForm.get('email')?.setErrors({ serverDuplicateEmail: dupMsg });
       }
       return;
     }

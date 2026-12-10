@@ -372,7 +372,7 @@ export class DoctorProfileComponent implements OnInit {
     public commonService: CommonService,
     private router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     const savedMobile = (localStorage.getItem('doctorMobile') || '').trim();

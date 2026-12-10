@@ -5,8 +5,17 @@ import { DoctorService } from '../../services/doctor.service';
 import {
   ConsultationRecord,
   DoctorDashboardResponse,
-  DoctorProfileData
+  DoctorProfileData,
+  PrescriptionMedicineInput
 } from '../../core/models/doctor-api.models';
+
+interface HospitalPrescriptionMedicine {
+  medicineName: string;
+  dosage: string;
+  frequency: string;
+  durationDays: number;
+  medicationForm: string;
+}
 
 @Component({
   selector: 'app-hospital-consultations',
@@ -65,11 +74,175 @@ export class HospitalConsultationsComponent implements OnInit {
   todayAppointments: ConsultationRecord[] = [];
   isLoading = true;
   errorMsg = '';
+  prescriptionNotice = '';
+  prescriptionModalOpen = false;
+  prescriptionSubmitting = false;
+  prescriptionError = '';
+  frequencyOptions: string[] = [];
+  prescriptionAppointment: ConsultationRecord | null = null;
+  prescriptionDoctorId = 0;
+  prescriptionCategory = '';
+  prescriptionReportName = 'Prescription';
+  prescriptionDescription = '';
+  prescriptionHospitalName = localStorage.getItem('hospitalName') || '';
+  prescriptionMedicines: HospitalPrescriptionMedicine[] = [this.newPrescriptionMedicine()];
+  prescriptionFiles: File[] = [];
 
   constructor(private doctorService: DoctorService) {}
 
   ngOnInit(): void {
     this.loadConsultations();
+    this.loadPrescriptionFrequencies();
+  }
+
+  private newPrescriptionMedicine(): HospitalPrescriptionMedicine {
+    return { medicineName: '', dosage: '', frequency: '', durationDays: 1, medicationForm: '' };
+  }
+
+  async loadPrescriptionFrequencies(): Promise<void> {
+    const result = await this.doctorService.getPrescriptionFrequencyOptions();
+    const values = Array.isArray(result.data) ? result.data : [];
+    this.frequencyOptions = values
+      .map(item => typeof item === 'string' ? item : item?.name || '')
+      .map(value => value.trim())
+      .filter(Boolean);
+  }
+
+  openPrescription(appt: ConsultationRecord): void {
+    this.prescriptionNotice = '';
+    this.prescriptionError = '';
+    const appointmentId = Number(appt.appointmentId);
+    const doctorId = Number(appt.doctorId || this.selectedDoctorId);
+    if (!Number.isInteger(appointmentId) || appointmentId <= 0) {
+      this.prescriptionError = 'This appointment does not include a valid appointment ID from the backend.';
+      return;
+    }
+    if (!Number.isInteger(doctorId) || doctorId <= 0) {
+      this.prescriptionError = 'A hospital doctor ID is required. Select the doctor before writing a prescription.';
+      return;
+    }
+
+    this.prescriptionAppointment = appt;
+    this.prescriptionDoctorId = doctorId;
+    this.prescriptionCategory = '';
+    this.prescriptionReportName = 'Prescription';
+    this.prescriptionDescription = '';
+    this.prescriptionMedicines = [this.newPrescriptionMedicine()];
+    this.prescriptionFiles = [];
+    this.prescriptionModalOpen = true;
+  }
+
+  closePrescription(): void {
+    if (this.prescriptionSubmitting) return;
+    this.prescriptionModalOpen = false;
+    this.prescriptionAppointment = null;
+    this.prescriptionFiles = [];
+    this.prescriptionError = '';
+  }
+
+  addPrescriptionMedicine(): void {
+    this.prescriptionMedicines.push(this.newPrescriptionMedicine());
+  }
+
+  removePrescriptionMedicine(index: number): void {
+    if (this.prescriptionMedicines.length > 1) this.prescriptionMedicines.splice(index, 1);
+  }
+
+  onPrescriptionFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    this.prescriptionError = '';
+
+    if (files.length < 1 || files.length > 4) {
+      this.prescriptionFiles = [];
+      this.prescriptionError = 'Attach between 1 and 4 PDF, PNG, or JPEG files.';
+      return;
+    }
+
+    const allowedTypes = new Set(['application/pdf', 'image/png', 'image/jpeg']);
+    const allowedExtensions = /\.(pdf|png|jpe?g)$/i;
+    const invalidFile = files.find(file =>
+      (!allowedTypes.has(file.type) && !allowedExtensions.test(file.name)) || file.size > 10 * 1024 * 1024
+    );
+    if (invalidFile) {
+      this.prescriptionFiles = [];
+      this.prescriptionError = `${invalidFile.name} must be a PDF, PNG, or JPEG file no larger than 10 MB.`;
+      return;
+    }
+    this.prescriptionFiles = files;
+  }
+
+  private fileToDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Unable to read file.'));
+      reader.onerror = () => reject(new Error('Unable to read file.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async submitHospitalPrescription(): Promise<void> {
+    this.prescriptionError = '';
+    const appointmentId = Number(this.prescriptionAppointment?.appointmentId);
+    if (!Number.isInteger(appointmentId) || appointmentId <= 0 || this.prescriptionDoctorId <= 0) {
+      this.prescriptionError = 'A valid appointment and hospital doctor are required.';
+      return;
+    }
+    if (!this.frequencyOptions.length) {
+      this.prescriptionError = 'Prescription frequency master data is unavailable. Please try again later.';
+      return;
+    }
+    const validMedicines = this.prescriptionMedicines.length > 0 && this.prescriptionMedicines.every(medicine =>
+      medicine.medicineName.trim().length > 0 &&
+      Number.isInteger(Number(medicine.durationDays)) && Number(medicine.durationDays) >= 1 &&
+      this.frequencyOptions.includes(medicine.frequency)
+    );
+    if (!validMedicines) {
+      this.prescriptionError = 'Enter each medicine name, select a master frequency, and provide a duration of at least 1 day.';
+      return;
+    }
+    if (this.prescriptionFiles.length < 1 || this.prescriptionFiles.length > 4) {
+      this.prescriptionError = 'Attach between 1 and 4 PDF, PNG, or JPEG files.';
+      return;
+    }
+
+    this.prescriptionSubmitting = true;
+    try {
+      const uploadDocuments = await Promise.all(this.prescriptionFiles.map(async file => ({
+        fileName: file.name,
+        dataUrl: await this.fileToDataUrl(file)
+      })));
+      const medicines: PrescriptionMedicineInput[] = this.prescriptionMedicines.map(medicine => ({
+        medicineName: medicine.medicineName.trim(),
+        frequency: medicine.frequency,
+        dosage: medicine.dosage.trim() || undefined,
+        durationDays: Number(medicine.durationDays),
+        medicationForm: medicine.medicationForm.trim() || undefined
+      }));
+      const result = await this.doctorService.addPrescription({
+        appointmentId,
+        doctorId: this.prescriptionDoctorId,
+        category: this.prescriptionCategory.trim() || undefined,
+        reportName: this.prescriptionReportName.trim() || undefined,
+        hospitalName: this.prescriptionHospitalName.trim() || undefined,
+        description: this.prescriptionDescription.trim() || undefined,
+        medicines,
+        uploadDocuments
+      });
+
+      if (!result.success) {
+        this.prescriptionError = result.message || '';
+        return;
+      }
+      this.prescriptionNotice = result.message || 'Prescription saved.';
+      this.prescriptionModalOpen = false;
+      await this.loadConsultations();
+    } catch (error: any) {
+      this.prescriptionError = error?.error?.data?.message || error?.error?.message || error?.message || '';
+    } finally {
+      this.prescriptionSubmitting = false;
+    }
   }
 
   async loadConsultations(): Promise<void> {

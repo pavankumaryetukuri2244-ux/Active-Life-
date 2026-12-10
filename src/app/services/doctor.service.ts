@@ -416,6 +416,27 @@ export class DoctorService {
     }
   }
 
+  async getPrescriptionFrequencyOptions(): Promise<ServiceResult<Array<{ id?: number; name: string } | string>>> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<ApiResponse<MasterDataResponse>>(
+          `${this.baseUrl}/master-data/all`,
+          {},
+          { headers: this.getAuthHeaders() }
+        )
+      );
+      const frequencies = Array.isArray(res?.data?.frequencies) ? res.data.frequencies : [];
+      return {
+        success: this.isApiSuccess(res) && frequencies.length > 0,
+        data: frequencies,
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to load prescription frequencies.');
+    }
+  }
+
   // 2. DOCTOR ONBOARDING & PROFILE
   async registerDoctor(formData: FormData): Promise<ServiceResult<any>> {
     try {
@@ -778,19 +799,6 @@ export class DoctorService {
     }
   }
 
-  private mapMasterFrequency(freq?: string): string {
-    if (!freq) return 'Once Daily';
-    const trimmed = freq.trim();
-    const lower = trimmed.toLowerCase();
-    if (lower.includes('thrice') || lower.includes('three') || lower === '1-1-1') return 'Thrice Daily';
-    if (lower.includes('twice') || lower.includes('two') || lower === '1-0-1' || lower === '0-1-1' || lower === '1-1-0') return 'Twice Daily';
-    if (lower.includes('as needed') || lower.includes('sos') || lower.includes('prn')) return 'As Needed';
-    if (lower.includes('once') || lower.includes('one') || lower === '1-0-0' || lower === '0-0-1' || lower === '0-1-0') return 'Once Daily';
-    const valid = ['Once Daily', 'Twice Daily', 'Thrice Daily', 'As Needed'];
-    if (valid.includes(trimmed)) return trimmed;
-    return 'Once Daily';
-  }
-
   // 6. PRESCRIPTIONS
   async addPrescription(payload: PrescriptionSubmissionPayload): Promise<ServiceResult<any>> {
     try {
@@ -829,7 +837,7 @@ export class DoctorService {
           medicineName: (m.medicineName || '').trim(),
           dosage: (m.dosage || '').trim(),
           durationDays: Math.max(1, Number(m.durationDays || m.days) || 1),
-          frequency: this.mapMasterFrequency(m.frequency || 'Twice Daily')
+          frequency: (m.frequency || '').trim()
         };
         if (m.medicationForm) {
           medObj['medicationForm'] = m.medicationForm.trim();
@@ -851,6 +859,9 @@ export class DoctorService {
         uploadDocuments: normalizedDocs.slice(0, 4)
       };
 
+      if (payload.doctorId != null && Number(payload.doctorId) > 0) {
+        body['doctorId'] = Number(payload.doctorId);
+      }
       if (payload.category) body['category'] = payload.category.trim();
       if (payload.reportName) body['reportName'] = payload.reportName.trim();
       if (payload.description) body['description'] = payload.description.trim();

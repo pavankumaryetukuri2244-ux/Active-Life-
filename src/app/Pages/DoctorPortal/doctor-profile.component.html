@@ -6,28 +6,33 @@
           Doctor Profile
         </h1>
         <p style="font-size: 14px; opacity: 0.92; margin: 0;">
-          {{ isApprovedDoctor ? 'Update your personal, professional, and hospital profile details' : 'Complete all sections to submit for approval' }}
+          {{ isApprovedDoctor ? 'Update your personal, professional, and hospital profile details' : 'Complete all
+          sections to submit for approval' }}
         </p>
       </div>
 
       @if (isEditMode || isApprovedDoctor) {
-        <button type="button" class="btn btn-sm fw-semibold d-inline-flex align-items-center gap-1"
-          style="background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); color: #FFFFFF; border-radius: 10px; padding: 8px 14px;"
-          (click)="goBackToAppointments()">
-          <span>&larr; Back to Appointments</span>
-        </button>
+      <button type="button" class="btn btn-sm fw-semibold d-inline-flex align-items-center gap-1"
+        style="background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); color: #FFFFFF; border-radius: 10px; padding: 8px 14px;"
+        (click)="goBackToAppointments()">
+        <span>&larr; Back to Appointments</span>
+      </button>
       }
     </div>
 
     <!-- Figma Header Doctor Card Preview with Upload -->
-    <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25);">
+    <div class="d-flex align-items-center gap-3 p-3 rounded-3"
+      style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25);">
       <label class="dpr-upload-box mb-0" style="cursor: pointer;" title="Upload profile photo">
         <input type="file" class="d-none" accept="image/png,image/jpeg,image/jpg" (change)="onPhotoSelected($event)">
         <div *ngIf="photoPreviewUrl" class="d-flex align-items-center justify-content-center w-100 h-100">
-          <img [src]="photoPreviewUrl" alt="Profile" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
+          <img [src]="photoPreviewUrl" alt="Profile"
+            style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
         </div>
-        <div *ngIf="!photoPreviewUrl" class="d-flex flex-column align-items-center justify-content-center text-white" style="font-size: 11px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mb-1">
+        <div *ngIf="!photoPreviewUrl" class="d-flex flex-column align-items-center justify-content-center text-white"
+          style="font-size: 11px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            class="mb-1">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
             <circle cx="12" cy="13" r="4"></circle>
           </svg>
@@ -42,416 +47,445 @@
           {{ getSpecializationLabel() !== 'Select Specialization' ? getSpecializationLabel() : 'Specialization' }}
         </div>
         <div style="font-size: 12px; opacity: 0.85; color: #BAE6FD;">
-          {{ (profileForm.get('registrationNumber')?.value || 'Reg No') + ' • ' + (profileForm.get('professionalExperienceDate')?.value || 'Experience') }}
+          {{ (profileForm.get('registrationNumber')?.value || 'Reg No') + ' • ' +
+          (profileForm.get('professionalExperienceDate')?.value || 'Experience') }}
         </div>
       </div>
     </div>
   </div>
 
   @if (isLoading) {
-    <div class="dpr-card text-center py-5">
-      <div class="spinner-border text-primary mb-2" role="status"></div>
-      <div style="font-size: 14px; color: #64748B;">Loading master registration options and profile...</div>
-    </div>
+  <div class="dpr-card text-center py-5">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <div style="font-size: 14px; color: #64748B;">Loading master registration options and profile...</div>
+  </div>
   } @else {
-    @if (errorMessage) {
-      <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13.5px; font-weight: 600;">
-        {{ errorMessage }}
-      </div>
-    }
+  @if (errorMessage) {
+  <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13.5px; font-weight: 600;">
+    {{ errorMessage }}
+  </div>
+  }
 
-    @if (successMessage) {
-      <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 d-flex align-items-center gap-2"
-        style="background: #ECFDF5; color: #047857; font-size: 13.5px; font-weight: 600;">
-        <i class="pe-7s-check" style="font-size: 18px;"></i>
-        <span>{{ successMessage }}</span>
-      </div>
-    }
+  @if (successMessage) {
+  <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 d-flex align-items-center gap-2"
+    style="background: #ECFDF5; color: #047857; font-size: 13.5px; font-weight: 600;">
+    <i class="pe-7s-check" style="font-size: 18px;"></i>
+    <span>{{ successMessage }}</span>
+  </div>
+  }
 
-    <form [formGroup]="profileForm" (ngSubmit)="submitProfile()">
-      <!-- Personal & Contact Info -->
-      <div class="dpr-card">
-        <h2 class="dpr-section-header">&mdash; PERSONAL INFORMATION</h2>
+  <form [formGroup]="profileForm" (ngSubmit)="submitProfile()">
+    <!-- Personal & Contact Info -->
+    <div class="dpr-card">
+      <h2 class="dpr-section-header">&mdash; PERSONAL INFORMATION</h2>
 
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="dpr-label">Full Name *</label>
-            <input type="text" class="dpr-input" formControlName="fullName" placeholder="Dr. Full Name" />
-          </div>
-
-          <div class="col-md-6">
-            <label class="dpr-label">Mobile Number *</label>
-            <input type="tel" class="dpr-input" formControlName="mobileNumber" placeholder="10-digit mobile number" maxlength="13" />
-            @if (fieldErrors['mobileNumber']) {
-              <div class="text-danger mt-1" style="font-size: 12px;">{{ fieldErrors['mobileNumber'] }}</div>
-            }
-          </div>
-
-          <div class="col-md-6">
-            <label class="dpr-label">Email Address *</label>
-            <input type="email" class="dpr-input" formControlName="email" placeholder="doctor@clinic.com" />
-          </div>
-
-          <div class="col-md-6">
-            <label class="dpr-label">Gender *</label>
-            <div class="custom-select-wrapper">
-              <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
-                   (click)="toggleDropdown('gender', $event)"
-                   [class.active]="activeDropdown === 'gender'">
-                <span>{{ getGenderLabel() }}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [class.rotated]="activeDropdown === 'gender'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </div>
-
-              @if (activeDropdown === 'gender') {
-                <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
-                  <div class="custom-dropdown-item" [class.selected]="profileForm.get('gender')?.value === 'MALE'" (click)="selectGender('MALE')">
-                    Male
-                  </div>
-                  <div class="custom-dropdown-item" [class.selected]="profileForm.get('gender')?.value === 'FEMALE'" (click)="selectGender('FEMALE')">
-                    Female
-                  </div>
-                  <div class="custom-dropdown-item" [class.selected]="profileForm.get('gender')?.value === 'OTHER'" (click)="selectGender('OTHER')">
-                    Other
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Medical Credentials -->
-      <div class="dpr-card">
-        <h2 class="dpr-section-header">&mdash; PROFESSIONAL INFORMATION</h2>
-
-        <div class="row g-3">
-          <div class="col-md-4">
-            <label class="dpr-label">Qualification *</label>
-            <div class="custom-select-wrapper">
-              <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
-                   (click)="toggleDropdown('qualification', $event)"
-                   [class.active]="activeDropdown === 'qualification'">
-                <span [class.placeholder-text]="!profileForm.get('qualification')?.value">
-                  {{ getQualificationLabel() }}
-                </span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [class.rotated]="activeDropdown === 'qualification'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </div>
-
-              @if (activeDropdown === 'qualification') {
-                <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
-                  <div class="custom-dropdown-item" [class.selected]="!profileForm.get('qualification')?.value" (click)="selectQualification('')">
-                    Select Qualification
-                  </div>
-                  @for (qual of masterData.qualifications; track qual) {
-                    <div class="custom-dropdown-item" [class.selected]="profileForm.get('qualification')?.value === qual" (click)="selectQualification(qual)">
-                      {{ qual }}
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="col-md-4">
-            <label class="dpr-label">Specialization *</label>
-            <div class="custom-select-wrapper">
-              <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
-                   (click)="toggleDropdown('specialization', $event)"
-                   [class.active]="activeDropdown === 'specialization'">
-                <span [class.placeholder-text]="!profileForm.get('specializationId')?.value">
-                  {{ getSpecializationLabel() }}
-                </span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [class.rotated]="activeDropdown === 'specialization'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </div>
-
-              @if (activeDropdown === 'specialization') {
-                <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
-                  <div class="custom-dropdown-item" [class.selected]="!profileForm.get('specializationId')?.value" (click)="selectSpecialization({ id: 0, categoryName: '' })">
-                    Select Specialization
-                  </div>
-                  @for (spec of masterData.specializations; track spec.id) {
-                    <div class="custom-dropdown-item" [class.selected]="profileForm.get('specializationId')?.value === spec.id" (click)="selectSpecialization(spec)">
-                      {{ spec.categoryName }}
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="col-md-4">
-            <label class="dpr-label">Department (Optional)</label>
-            <div class="custom-select-wrapper">
-              <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
-                   (click)="toggleDropdown('department', $event)"
-                   [class.active]="activeDropdown === 'department'">
-                <span [class.placeholder-text]="!profileForm.get('departmentId')?.value">
-                  {{ getDepartmentLabel() }}
-                </span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [class.rotated]="activeDropdown === 'department'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </div>
-
-              @if (activeDropdown === 'department') {
-                <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
-                  <div class="custom-dropdown-item" [class.selected]="!profileForm.get('departmentId')?.value" (click)="selectDepartment({ id: 0, categoryName: '' })">
-                    Select Department
-                  </div>
-                  @for (dept of masterData.departments; track dept.id) {
-                    <div class="custom-dropdown-item" [class.selected]="profileForm.get('departmentId')?.value === dept.id" (click)="selectDepartment(dept)">
-                      {{ dept.categoryName }}
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="col-md-4">
-            <label class="dpr-label">Medical Council Reg. Number *</label>
-            <input type="text" class="dpr-input" formControlName="registrationNumber" placeholder="e.g., MCI-19482" />
-            @if (fieldErrors['registrationNumber']) {
-              <div class="text-danger mt-1" style="font-size: 12px;">{{ fieldErrors['registrationNumber'] }}</div>
-            }
-          </div>
-
-          <div class="col-md-4">
-            <label class="dpr-label">Registration Council *</label>
-            <div class="custom-select-wrapper">
-              <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
-                   (click)="toggleDropdown('council', $event)"
-                   [class.active]="activeDropdown === 'council'">
-                <span [class.placeholder-text]="!profileForm.get('registrationCouncil')?.value">
-                  {{ getCouncilLabel() }}
-                </span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [class.rotated]="activeDropdown === 'council'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </div>
-
-              @if (activeDropdown === 'council') {
-                <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
-                  <div class="custom-dropdown-item" [class.selected]="!profileForm.get('registrationCouncil')?.value" (click)="selectCouncil('')">
-                    Select Council
-                  </div>
-                  @for (council of masterData.registrationCouncils; track council) {
-                    <div class="custom-dropdown-item" [class.selected]="profileForm.get('registrationCouncil')?.value === council" (click)="selectCouncil(council)">
-                      {{ council }}
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="col-md-4">
-            <label class="dpr-label">Practice Start / Experience Date *</label>
-            <input type="date" class="dpr-input" formControlName="professionalExperienceDate" [max]="todayDate" />
-            @if (fieldErrors['professionalExperienceDate']) {
-              <div class="text-danger mt-1" style="font-size: 12px;">{{ fieldErrors['professionalExperienceDate'] }}</div>
-            }
-          </div>
-        </div>
-      </div>
-
-      <!-- Clinic Details & Consultation Modes -->
-      <div class="dpr-card">
-        <h2 class="dpr-section-header">&mdash; HOSPITAL INFORMATION</h2>
-
-        <div class="row g-3 mb-3">
-          <div class="col-md-6">
-            <label class="dpr-label">Hospital / Clinic Name *</label>
-            <input type="text" class="dpr-input" formControlName="hospitalName" list="doctorHospitalSuggestions" placeholder="Select or enter clinic / hospital name" />
-            <datalist id="doctorHospitalSuggestions">
-              @for (hosp of defaultHospitalsList; track hosp) {
-                <option [value]="hosp"></option>
-              }
-            </datalist>
-            @if (profileForm.get('hospitalName')?.touched && profileForm.get('hospitalName')?.invalid) {
-              <div class="text-danger mt-1" style="font-size: 12px;">Hospital or clinic name is required.</div>
-            }
-          </div>
-
-          <div class="col-md-6">
-            <label class="dpr-label">PIN Code *</label>
-            <input type="text" class="dpr-input" formControlName="pinCode" maxlength="6" placeholder="6-digit PIN code" />
-            @if (profileForm.get('pinCode')?.touched && profileForm.get('pinCode')?.invalid) {
-              <div class="text-danger mt-1" style="font-size: 12px;">Valid 6-digit PIN code is required.</div>
-            }
-          </div>
-
-          <div class="col-12">
-            <label class="dpr-label">Clinic Address *</label>
-            <input type="text" class="dpr-input" formControlName="address" placeholder="Full clinic address" />
-            @if (profileForm.get('address')?.touched && profileForm.get('address')?.invalid) {
-              <div class="text-danger mt-1" style="font-size: 12px;">Clinic address is required.</div>
-            }
-          </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="dpr-label">Full Name *</label>
+          <input type="text" class="dpr-input" formControlName="fullName" placeholder="Dr. Full Name" />
         </div>
 
-        @if (masterData.consultationModes.length) {
-          <div>
-            <label class="dpr-label">Consultation Modes</label>
-            <div class="d-flex flex-wrap gap-2">
-              @for (mode of masterData!.consultationModes; track mode.id) {
-                <button
-                  type="button"
-                  class="dpr-mode-chip"
-                  [class.selected]="isModeSelected(mode.modeCode)"
-                  (click)="toggleConsultationMode(mode.modeCode)">
-                  <span>{{ isModeSelected(mode.modeCode) ? '✓' : '+' }}</span>
-                  <span>{{ mode.displayName }}</span>
-                </button>
-              }
-            </div>
-            @if (fieldErrors['consultationModeIds'] || fieldErrors['consultationModes']) {
-              <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">
-                {{ fieldErrors['consultationModeIds'] || fieldErrors['consultationModes'] }}
-              </div>
-            }
-          </div>
-        }
-      </div>
-
-      <!-- Documents & Photo Upload -->
-      <div class="dpr-card">
-        <h2 class="dpr-section-header">&mdash; UPLOAD FILES</h2>
-        <p style="font-size: 13px; color: #64748B; margin-top: -8px; margin-bottom: 16px;">
-          Upload your degree certificate, registration proof, or any supporting documents.
-        </p>
-
-        <div class="row g-4">
-          <div class="col-md-5">
-            <label class="dpr-label">Profile Photo (Max 2MB · JPG/PNG)</label>
-            <div class="d-flex align-items-center gap-3">
-              @if (photoPreviewUrl) {
-                <img [src]="photoPreviewUrl" alt="Doctor profile preview" class="dpr-photo-preview" />
-              } @else {
-                <div class="dpr-photo-preview d-flex align-items-center justify-content-center" style="color: #94A3B8; font-size: 12px;">
-                  No photo
-                </div>
-              }
-              <input type="file" class="form-control" accept="image/png,image/jpeg,image/jpg" (change)="onPhotoSelected($event)" />
-            </div>
-            @if (photoError) {
-              <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">{{ photoError }}</div>
-            }
-            @if (fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo']) {
-              <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">
-                {{ fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo'] }}
-              </div>
-            }
-          </div>
-
-          <div class="col-md-7">
-            <label class="dpr-label">Degree & Medical Council Certificates (Max 5MB per file · PDF/JPG/PNG)</label>
-            <label class="d-flex align-items-center justify-content-center p-3 rounded-3 mb-2" style="border: 1.5px dashed #0284C7; background: #F0F9FF; cursor: pointer; color: #0284C7; font-weight: 600; font-size: 14px;">
-              <input type="file" class="d-none" multiple accept=".pdf,image/png,image/jpeg,image/jpg"
-                (change)="onCertificatesSelected($event)" />
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-              <span>+ Upload Files</span>
-            </label>
-            @if (certError) {
-              <div class="text-danger mb-2" style="font-size: 12.5px; font-weight: 500;">{{ certError }}</div>
-            }
-            @if (fieldErrors['uploadFiles'] || fieldErrors['documents']) {
-              <div class="text-danger mb-2" style="font-size: 12.5px; font-weight: 500;">
-                {{ fieldErrors['uploadFiles'] || fieldErrors['documents'] }}
-              </div>
-            }
-
-            @if (selectedCertFiles.length > 0) {
-              <div class="d-flex flex-column gap-1 mt-2">
-                @for (file of selectedCertFiles; track $index) {
-                  <div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3"
-                    style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 13px;">
-                    <span>{{ file.name }} ({{ (file.size / 1024 / 1024).toFixed(2) }} MB)</span>
-                    <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none"
-                      (click)="removeSelectedCert($index)">Remove</button>
-                  </div>
-                }
-              </div>
-            }
-
-            @if (existingDocUrls.length > 0) {
-              <div class="mt-2">
-                <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 4px;">Uploaded Certificates:</div>
-                <div class="d-flex flex-wrap gap-2">
-                  @for (docUrl of existingDocUrls; track $index) {
-                    <a [href]="docUrl" target="_blank" rel="noopener" class="badge text-decoration-none"
-                      style="background: #EFF6FF; color: #1D4ED8; padding: 6px 10px; font-size: 12px;">
-                      Document {{ $index + 1 }} ↗
-                    </a>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-
-      <div class="d-flex justify-content-center gap-3 mb-4">
-        @if (isEditMode || isApprovedDoctor) {
-          <button type="button" class="btn btn-light fw-semibold px-4"
-            style="border-radius: 14px; border: 1px solid #E2E8F0; padding: 14px 24px;"
-            (click)="goBackToAppointments()" [disabled]="isSubmitting">
-            Cancel
-          </button>
-        }
-        <button type="submit" class="dpr-submit-btn w-100" style="max-width: 480px; padding: 14px 28px; font-size: 16px;" [disabled]="isSubmitting">
-          @if (isSubmitting) {
-            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-            <span>{{ isApprovedDoctor ? 'Saving Changes...' : 'Submitting Profile...' }}</span>
-          } @else {
-            <span>{{ isApprovedDoctor ? 'Save Changes' : (isEditMode ? 'Update Profile' : 'Submit Profile') }}</span>
+        <div class="col-md-6">
+          <label class="dpr-label">Mobile Number *</label>
+          <input type="tel" class="dpr-input" formControlName="mobileNumber" placeholder="10-digit mobile number"
+            maxlength="13" />
+          @if (fieldErrors['mobileNumber']) {
+          <div class="text-danger mt-1" style="font-size: 12px;">{{ fieldErrors['mobileNumber'] }}</div>
           }
-        </button>
+        </div>
+
+        <div class="col-md-6">
+          <label class="dpr-label">Email Address *</label>
+          <input type="email" class="dpr-input" formControlName="email" placeholder="doctor@clinic.com" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="dpr-label">Gender *</label>
+          <div class="custom-select-wrapper">
+            <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
+              (click)="toggleDropdown('gender', $event)" [class.active]="activeDropdown === 'gender'">
+              <span>{{ getGenderLabel() }}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" class="chevron-icon"
+                [class.rotated]="activeDropdown === 'gender'">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+
+            @if (activeDropdown === 'gender') {
+            <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="custom-dropdown-item" [class.selected]="profileForm.get('gender')?.value === 'MALE'"
+                (click)="selectGender('MALE')">
+                Male
+              </div>
+              <div class="custom-dropdown-item" [class.selected]="profileForm.get('gender')?.value === 'FEMALE'"
+                (click)="selectGender('FEMALE')">
+                Female
+              </div>
+              <div class="custom-dropdown-item" [class.selected]="profileForm.get('gender')?.value === 'OTHER'"
+                (click)="selectGender('OTHER')">
+                Other
+              </div>
+            </div>
+            }
+          </div>
+        </div>
       </div>
-    </form>
+    </div>
+
+    <!-- Medical Credentials -->
+    <div class="dpr-card">
+      <h2 class="dpr-section-header">&mdash; PROFESSIONAL INFORMATION</h2>
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="dpr-label">Qualification *</label>
+          <div class="custom-select-wrapper">
+            <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
+              (click)="toggleDropdown('qualification', $event)" [class.active]="activeDropdown === 'qualification'">
+              <span [class.placeholder-text]="!profileForm.get('qualification')?.value">
+                {{ getQualificationLabel() }}
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" class="chevron-icon"
+                [class.rotated]="activeDropdown === 'qualification'">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+
+            @if (activeDropdown === 'qualification') {
+            <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="custom-dropdown-item" [class.selected]="!profileForm.get('qualification')?.value"
+                (click)="selectQualification('')">
+                Select Qualification
+              </div>
+              @for (qual of masterData.qualifications; track qual) {
+              <div class="custom-dropdown-item" [class.selected]="profileForm.get('qualification')?.value === qual"
+                (click)="selectQualification(qual)">
+                {{ qual }}
+              </div>
+              }
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="dpr-label">Specialization *</label>
+          <div class="custom-select-wrapper">
+            <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
+              (click)="toggleDropdown('specialization', $event)" [class.active]="activeDropdown === 'specialization'">
+              <span [class.placeholder-text]="!profileForm.get('specializationId')?.value">
+                {{ getSpecializationLabel() }}
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" class="chevron-icon"
+                [class.rotated]="activeDropdown === 'specialization'">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+
+            @if (activeDropdown === 'specialization') {
+            <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="custom-dropdown-item" [class.selected]="!profileForm.get('specializationId')?.value"
+                (click)="selectSpecialization({ id: 0, categoryName: '' })">
+                Select Specialization
+              </div>
+              @for (spec of masterData.specializations; track spec.id) {
+              <div class="custom-dropdown-item"
+                [class.selected]="profileForm.get('specializationId')?.value === spec.id"
+                (click)="selectSpecialization(spec)">
+                {{ spec.categoryName }}
+              </div>
+              }
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="dpr-label">Department (Optional)</label>
+          <div class="custom-select-wrapper">
+            <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
+              (click)="toggleDropdown('department', $event)" [class.active]="activeDropdown === 'department'">
+              <span [class.placeholder-text]="!profileForm.get('departmentId')?.value">
+                {{ getDepartmentLabel() }}
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" class="chevron-icon"
+                [class.rotated]="activeDropdown === 'department'">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+
+            @if (activeDropdown === 'department') {
+            <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="custom-dropdown-item" [class.selected]="!profileForm.get('departmentId')?.value"
+                (click)="selectDepartment({ id: 0, categoryName: '' })">
+                Select Department
+              </div>
+              @for (dept of masterData.departments; track dept.id) {
+              <div class="custom-dropdown-item" [class.selected]="profileForm.get('departmentId')?.value === dept.id"
+                (click)="selectDepartment(dept)">
+                {{ dept.categoryName }}
+              </div>
+              }
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="dpr-label">Medical Council Reg. Number *</label>
+          <input type="text" class="dpr-input" formControlName="registrationNumber" placeholder="e.g., MCI-19482" />
+          @if (fieldErrors['registrationNumber']) {
+          <div class="text-danger mt-1" style="font-size: 12px;">{{ fieldErrors['registrationNumber'] }}</div>
+          }
+        </div>
+
+        <div class="col-md-4">
+          <label class="dpr-label">Registration Council *</label>
+          <div class="custom-select-wrapper">
+            <div class="custom-select-trigger dpr-input d-flex align-items-center justify-content-between"
+              (click)="toggleDropdown('council', $event)" [class.active]="activeDropdown === 'council'">
+              <span [class.placeholder-text]="!profileForm.get('registrationCouncil')?.value">
+                {{ getCouncilLabel() }}
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" class="chevron-icon"
+                [class.rotated]="activeDropdown === 'council'">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+
+            @if (activeDropdown === 'council') {
+            <div class="custom-dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="custom-dropdown-item" [class.selected]="!profileForm.get('registrationCouncil')?.value"
+                (click)="selectCouncil('')">
+                Select Council
+              </div>
+              @for (council of masterData.registrationCouncils; track council) {
+              <div class="custom-dropdown-item"
+                [class.selected]="profileForm.get('registrationCouncil')?.value === council"
+                (click)="selectCouncil(council)">
+                {{ council }}
+              </div>
+              }
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="dpr-label">Practice Start / Experience Date *</label>
+          <input type="date" class="dpr-input" formControlName="professionalExperienceDate" [max]="todayDate" />
+          @if (fieldErrors['professionalExperienceDate']) {
+          <div class="text-danger mt-1" style="font-size: 12px;">{{ fieldErrors['professionalExperienceDate'] }}</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Clinic Details & Consultation Modes -->
+    <div class="dpr-card">
+      <h2 class="dpr-section-header">&mdash; HOSPITAL INFORMATION</h2>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="dpr-label">Hospital / Clinic Name *</label>
+          <input type="text" class="dpr-input" formControlName="hospitalName" list="doctorHospitalSuggestions"
+            placeholder="Select or enter clinic / hospital name" />
+          <datalist id="doctorHospitalSuggestions">
+            @for (hosp of defaultHospitalsList; track hosp) {
+            <option [value]="hosp"></option>
+            }
+          </datalist>
+          @if (profileForm.get('hospitalName')?.touched && profileForm.get('hospitalName')?.invalid) {
+          <div class="text-danger mt-1" style="font-size: 12px;">Hospital or clinic name is required.</div>
+          }
+        </div>
+
+        <div class="col-md-6">
+          <label class="dpr-label">PIN Code *</label>
+          <input type="text" class="dpr-input" formControlName="pinCode" maxlength="6" placeholder="6-digit PIN code" />
+          @if (profileForm.get('pinCode')?.touched && profileForm.get('pinCode')?.invalid) {
+          <div class="text-danger mt-1" style="font-size: 12px;">Valid 6-digit PIN code is required.</div>
+          }
+        </div>
+
+        <div class="col-12">
+          <label class="dpr-label">Clinic Address *</label>
+          <input type="text" class="dpr-input" formControlName="address" placeholder="Full clinic address" />
+          @if (profileForm.get('address')?.touched && profileForm.get('address')?.invalid) {
+          <div class="text-danger mt-1" style="font-size: 12px;">Clinic address is required.</div>
+          }
+        </div>
+      </div>
+
+      @if (masterData.consultationModes.length) {
+      <div>
+        <label class="dpr-label">Consultation Modes</label>
+        <div class="d-flex flex-wrap gap-2">
+          @for (mode of masterData!.consultationModes; track mode.id) {
+          <button type="button" class="dpr-mode-chip" [class.selected]="isModeSelected(mode.modeCode)"
+            (click)="toggleConsultationMode(mode.modeCode)">
+            <span>{{ isModeSelected(mode.modeCode) ? '✓' : '+' }}</span>
+            <span>{{ mode.displayName }}</span>
+          </button>
+          }
+        </div>
+        @if (fieldErrors['consultationModeIds'] || fieldErrors['consultationModes']) {
+        <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">
+          {{ fieldErrors['consultationModeIds'] || fieldErrors['consultationModes'] }}
+        </div>
+        }
+      </div>
+      }
+    </div>
+
+    <!-- Documents & Photo Upload -->
+    <div class="dpr-card">
+      <h2 class="dpr-section-header">&mdash; UPLOAD FILES</h2>
+      <p style="font-size: 13px; color: #64748B; margin-top: -8px; margin-bottom: 16px;">
+        Upload your degree certificate, registration proof, or any supporting documents.
+      </p>
+
+      <div class="row g-4">
+        <div class="col-md-5">
+          <label class="dpr-label">Profile Photo (Max 2MB · JPG/PNG)</label>
+          <div class="d-flex align-items-center gap-3">
+            @if (photoPreviewUrl) {
+            <img [src]="photoPreviewUrl" alt="Doctor profile preview" class="dpr-photo-preview" />
+            } @else {
+            <div class="dpr-photo-preview d-flex align-items-center justify-content-center"
+              style="color: #94A3B8; font-size: 12px;">
+              No photo
+            </div>
+            }
+            <input type="file" class="form-control" accept="image/png,image/jpeg,image/jpg"
+              (change)="onPhotoSelected($event)" />
+          </div>
+          @if (photoError) {
+          <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">{{ photoError }}</div>
+          }
+          @if (fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo']) {
+          <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">
+            {{ fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo'] }}
+          </div>
+          }
+        </div>
+
+        <div class="col-md-7">
+          <label class="dpr-label">Degree & Medical Council Certificates (Max 5MB per file · PDF/JPG/PNG)</label>
+          <label class="d-flex align-items-center justify-content-center p-3 rounded-3 mb-2"
+            style="border: 1.5px dashed #0284C7; background: #F0F9FF; cursor: pointer; color: #0284C7; font-weight: 600; font-size: 14px;">
+            <input type="file" class="d-none" multiple accept=".pdf,image/png,image/jpeg,image/jpg"
+              (change)="onCertificatesSelected($event)" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              class="me-2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>+ Upload Files</span>
+          </label>
+          @if (certError) {
+          <div class="text-danger mb-2" style="font-size: 12.5px; font-weight: 500;">{{ certError }}</div>
+          }
+          @if (fieldErrors['uploadFiles'] || fieldErrors['documents']) {
+          <div class="text-danger mb-2" style="font-size: 12.5px; font-weight: 500;">
+            {{ fieldErrors['uploadFiles'] || fieldErrors['documents'] }}
+          </div>
+          }
+
+          @if (selectedCertFiles.length > 0) {
+          <div class="d-flex flex-column gap-1 mt-2">
+            @for (file of selectedCertFiles; track $index) {
+            <div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3"
+              style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 13px;">
+              <span>{{ file.name }} ({{ (file.size / 1024 / 1024).toFixed(2) }} MB)</span>
+              <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none"
+                (click)="removeSelectedCert($index)">Remove</button>
+            </div>
+            }
+          </div>
+          }
+
+          @if (existingDocUrls.length > 0) {
+          <div class="mt-2">
+            <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 4px;">Uploaded Certificates:
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              @for (docUrl of existingDocUrls; track $index) {
+              <a [href]="docUrl" target="_blank" rel="noopener" class="badge text-decoration-none"
+                style="background: #EFF6FF; color: #1D4ED8; padding: 6px 10px; font-size: 12px;">
+                Document {{ $index + 1 }} ↗
+              </a>
+              }
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-center gap-3 mb-4">
+      @if (isEditMode || isApprovedDoctor) {
+      <button type="button" class="btn btn-light fw-semibold px-4"
+        style="border-radius: 14px; border: 1px solid #E2E8F0; padding: 14px 24px;" (click)="goBackToAppointments()"
+        [disabled]="isSubmitting">
+        Cancel
+      </button>
+      }
+      <button type="submit" class="dpr-submit-btn w-100" style="max-width: 480px; padding: 14px 28px; font-size: 16px;"
+        [disabled]="isSubmitting">
+        @if (isSubmitting) {
+        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+        <span>{{ isApprovedDoctor ? 'Saving Changes...' : 'Submitting Profile...' }}</span>
+        } @else {
+        <span>{{ isApprovedDoctor ? 'Save Changes' : (isEditMode ? 'Update Profile' : 'Submit Profile') }}</span>
+        }
+      </button>
+    </div>
+  </form>
   }
 
   <!-- Profile Submitted for Approval Modal -->
   @if (isSubmittedModalOpen) {
-    <div class="dpr-modal-backdrop animate-fade-in">
-      <div class="dpr-modal-card animate-scale-up">
-        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-          style="width: 72px; height: 72px; border-radius: 50%; background: #EFF6FF; color: #0284C7; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.2);">
-          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-        </div>
-
-        <h2 style="font-size: 22px; font-weight: 700; color: #0F172A; margin: 0 0 8px 0;">
-          Profile Submitted for Approval!
-        </h2>
-        
-        <div class="badge mb-3 px-3 py-1" style="background: #FEF3C7; color: #B45309; font-size: 13px; font-weight: 700;">
-          Status: Under Review (Pending Admin Approval)
-        </div>
-
-        <p style="font-size: 14px; color: #64748B; line-height: 1.5; margin: 0 0 20px 0;">
-          Thank you, <strong>Dr. {{ profileForm.get('fullName')?.value || 'Doctor' }}</strong>. Your medical credentials, specialization, and certificates have been submitted to the Administrator for verification.
-        </p>
-
-        <div class="p-3 mb-4 rounded-3 text-start" style="background: #FFFBEB; border: 1px solid #FEF3C7; font-size: 12.5px; color: #92400E; line-height: 1.5;">
-          <strong>🔒 Access Rule:</strong> Once the Administrator reviews and accepts your profile, your account will be activated and you will be able to log in to access your Doctor Portal dashboard and clinical workspace.
-        </div>
-
-        <button type="button" class="btn btn-primary w-100 py-3 fw-bold" style="border-radius: 12px; font-size: 15px;" (click)="returnToLogin()">
-          Return to Sign In &rarr;
-        </button>
+  <div class="dpr-modal-backdrop animate-fade-in">
+    <div class="dpr-modal-card animate-scale-up">
+      <div class="d-inline-flex align-items-center justify-content-center mb-3"
+        style="width: 72px; height: 72px; border-radius: 50%; background: #EFF6FF; color: #0284C7; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.2);">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
       </div>
+
+      <h2 style="font-size: 22px; font-weight: 700; color: #0F172A; margin: 0 0 8px 0;">
+        Profile Submitted for Approval!
+      </h2>
+
+      <div class="badge mb-3 px-3 py-1" style="background: #FEF3C7; color: #B45309; font-size: 13px; font-weight: 700;">
+        Status: Under Review (Pending Admin Approval)
+      </div>
+
+      <p style="font-size: 14px; color: #64748B; line-height: 1.5; margin: 0 0 20px 0;">
+        Thank you, <strong>Dr. {{ profileForm.get('fullName')?.value || 'Doctor' }}</strong>. Your medical credentials,
+        specialization, and certificates have been submitted to the Administrator for verification.
+      </p>
+
+      <div class="p-3 mb-4 rounded-3 text-start"
+        style="background: #FFFBEB; border: 1px solid #FEF3C7; font-size: 12.5px; color: #92400E; line-height: 1.5;">
+        <strong>🔒 Access Rule:</strong> Once the Administrator reviews and accepts your profile, your account will be
+        activated and you will be able to log in to access your Doctor Portal dashboard and clinical workspace.
+      </div>
+
+      <button type="button" class="btn btn-primary w-100 py-3 fw-bold" style="border-radius: 12px; font-size: 15px;"
+        (click)="returnToLogin()">
+        Return to Sign In &rarr;
+      </button>
     </div>
+  </div>
   }
 </div>
