@@ -1,7 +1,8 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommonService } from '../../services/common.service';
 import { DoctorService, FALLBACK_MASTER_DATA } from '../../services/doctor.service';
 import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-api.models';
@@ -31,6 +32,12 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
     .dpr-upload-box {
       width: 72px;
       height: 72px;
+      min-width: 72px;
+      min-height: 72px;
+      max-width: 72px;
+      max-height: 72px;
+      box-sizing: border-box;
+      overflow: hidden;
       border: 1.5px dashed rgba(255, 255, 255, 0.7);
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.1);
@@ -43,9 +50,53 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
       flex-shrink: 0;
     }
 
+    .dpr-upload-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: cover;
+    }
+
+    .dpr-header-photo {
+      display: block;
+      width: 72px;
+      height: 72px;
+      max-width: 72px;
+      max-height: 72px;
+      object-fit: cover;
+      border-radius: 12px;
+    }
+
     .dpr-upload-box:hover {
       background: rgba(255, 255, 255, 0.2);
       border-color: #FFFFFF;
+    }
+
+    .dpr-avatar-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex: 0 0 72px;
+    }
+
+    .dpr-photo-remove {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 23px;
+      height: 23px;
+      border: 1px solid #FECACA;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: #DC2626;
+      font-size: 16px;
+      line-height: 18px;
+      font-weight: 700;
+      padding: 0;
+      z-index: 2;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, .2);
     }
 
     .dpr-section-header {
@@ -244,14 +295,53 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
     .dpr-photo-preview {
       width: 78px;
       height: 78px;
+      max-width: 78px;
+      max-height: 78px;
+      flex: 0 0 78px;
       border-radius: 16px;
       object-fit: cover;
       border: 1px solid #E2E8F0;
       background: #F1F5F9;
     }
+
+    .dpr-document-viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 2100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, .72);
+    }
+
+    .dpr-document-viewer-card {
+      width: min(1000px, 96vw);
+      height: min(820px, 92vh);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #FFFFFF;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+
+    .dpr-document-viewer-body {
+      min-height: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F1F5F9;
+    }
+
+    .dpr-document-viewer-body iframe { width: 100%; height: 100%; border: 0; background: #FFFFFF; }
+    .dpr-document-viewer-body img { max-width: 100%; max-height: 100%; object-fit: contain; }
   `]
 })
 export class DoctorProfileComponent implements OnInit {
+  @ViewChild('headerPhotoInput') headerPhotoInput?: ElementRef<HTMLInputElement>;
+
   profileForm!: FormGroup;
   masterData: MasterDataResponse = FALLBACK_MASTER_DATA;
   existingProfile: DoctorProfileData | null = null;
@@ -283,9 +373,15 @@ export class DoctorProfileComponent implements OnInit {
   selectedPhotoFile: File | null = null;
   photoPreviewUrl = '';
   photoError = '';
+  removeExistingPhoto = false;
 
   selectedCertFiles: File[] = [];
   existingDocUrls: string[] = [];
+  previewDocumentUrl: SafeResourceUrl | null = null;
+  previewDocumentImageUrl: string | null = null;
+  previewDocumentTitle = '';
+  previewDocumentIsImage = false;
+  private previewObjectUrl = '';
   certError = '';
 
   activeDropdown: string | null = null;
@@ -370,6 +466,7 @@ export class DoctorProfileComponent implements OnInit {
     private fb: FormBuilder,
     private doctorService: DoctorService,
     public commonService: CommonService,
+    private sanitizer: DomSanitizer,
     private router: Router,
     private route: ActivatedRoute
   ) { }
@@ -490,9 +587,12 @@ export class DoctorProfileComponent implements OnInit {
     if (profile.profilePhotoUrl) {
       this.photoPreviewUrl = this.commonService.formatMediaUrl(profile.profilePhotoUrl);
     }
-    if (Array.isArray(profile.documentUrls)) {
-      this.existingDocUrls = profile.documentUrls.map(u => this.commonService.formatMediaUrl(u));
-    }
+    this.removeExistingPhoto = false;
+    const documentUrls = [
+      ...(Array.isArray(profile.documentUrls) ? profile.documentUrls : []),
+      ...(Array.isArray(profile.documents) ? profile.documents.map((document: any) => document?.documentUrl || document?.url) : [])
+    ].filter((url: any) => typeof url === 'string' && url.trim());
+    this.existingDocUrls = [...new Set(documentUrls.map((url: string) => this.commonService.formatMediaUrl(url)))];
   }
 
   private getStoredPortalState(): any {
@@ -531,11 +631,21 @@ export class DoctorProfileComponent implements OnInit {
     }
 
     this.selectedPhotoFile = file;
+    this.removeExistingPhoto = false;
     const reader = new FileReader();
     reader.onload = () => {
       this.photoPreviewUrl = String(reader.result || '');
     };
     reader.readAsDataURL(file);
+  }
+
+  removeProfilePhotoImage(input?: HTMLInputElement): void {
+    this.photoPreviewUrl = '';
+    this.selectedPhotoFile = null;
+    this.removeExistingPhoto = Boolean(this.existingProfile?.profilePhotoUrl);
+    this.photoError = '';
+    if (input) input.value = '';
+    else if (this.headerPhotoInput) this.headerPhotoInput.nativeElement.value = '';
   }
 
   onCertificatesSelected(event: Event): void {
@@ -559,6 +669,31 @@ export class DoctorProfileComponent implements OnInit {
 
   removeSelectedCert(index: number): void {
     this.selectedCertFiles.splice(index, 1);
+  }
+
+  viewSelectedCert(file: File): void {
+    this.closeDocumentPreview();
+    const objectUrl = URL.createObjectURL(file);
+    this.previewObjectUrl = objectUrl;
+    this.previewDocumentTitle = file.name;
+    this.previewDocumentIsImage = file.type.startsWith('image/');
+    this.previewDocumentImageUrl = this.previewDocumentIsImage ? objectUrl : null;
+    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl);
+  }
+
+  viewExistingDocument(url: string, index: number): void {
+    this.closeDocumentPreview();
+    this.previewDocumentTitle = `Uploaded document ${index + 1}`;
+    this.previewDocumentIsImage = /\.(png|jpe?g|gif|webp)(?:[?#]|$)/i.test(url);
+    this.previewDocumentImageUrl = this.previewDocumentIsImage ? url : null;
+    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  }
+
+  closeDocumentPreview(): void {
+    this.previewDocumentUrl = null;
+    this.previewDocumentImageUrl = null;
+    if (this.previewObjectUrl) URL.revokeObjectURL(this.previewObjectUrl);
+    this.previewObjectUrl = '';
   }
 
   async submitProfile(): Promise<void> {
@@ -646,6 +781,8 @@ export class DoctorProfileComponent implements OnInit {
       formData.append('profilePhoto', this.selectedPhotoFile, this.selectedPhotoFile.name);
       formData.append('photo', this.selectedPhotoFile, this.selectedPhotoFile.name);
       formData.append('profileImage', this.selectedPhotoFile, this.selectedPhotoFile.name);
+    } else if (this.removeExistingPhoto) {
+      formData.append('profilePhoto', 'null');
     }
     this.selectedCertFiles.forEach(file => {
       formData.append('uploadFiles', file, file.name);
@@ -669,6 +806,9 @@ export class DoctorProfileComponent implements OnInit {
     }
 
     if (this.isApprovedDoctor) {
+      if (this.removeExistingPhoto && this.existingProfile) {
+        this.existingProfile = { ...this.existingProfile, profilePhotoUrl: null };
+      }
       const currentState = this.getStoredPortalState() || {};
       localStorage.setItem('doctorPortalState', JSON.stringify({
         ...currentState,
@@ -687,7 +827,8 @@ export class DoctorProfileComponent implements OnInit {
             fullName: String(raw.fullName || '').trim(),
             hospitalName: String(raw.hospitalName || '').trim(),
             address: String(raw.address || '').trim(),
-            pinCode: String(raw.pinCode || '').trim()
+            pinCode: String(raw.pinCode || '').trim(),
+            ...(this.removeExistingPhoto ? { profilePhotoUrl: null } : {})
           }));
         }
       } catch {
@@ -695,6 +836,8 @@ export class DoctorProfileComponent implements OnInit {
       }
 
       this.successMessage = result.message || 'Doctor profile updated successfully.';
+      this.removeExistingPhoto = false;
+      this.selectedPhotoFile = null;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }

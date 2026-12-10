@@ -171,8 +171,8 @@ export class HospitalRegisterComponent implements OnInit {
       hospitalDetails: this.fb.group({
         name: ['', [Validators.required, Validators.maxLength(150)]],
         registrationNumber: ['', [Validators.required, Validators.maxLength(50)]],
-        typeId: [1, [Validators.required, Validators.min(1)]],
-        yearOfEstablishment: [2015, [Validators.required, Validators.min(1800), Validators.max(this.currentYear)]]
+        typeId: [null, [Validators.required, Validators.min(1)]],
+        yearOfEstablishment: ['', [Validators.required, Validators.min(1800), Validators.max(this.currentYear)]]
       }),
       address: this.fb.group({
         line1: ['', [Validators.required, Validators.maxLength(255)]],
@@ -209,7 +209,7 @@ export class HospitalRegisterComponent implements OnInit {
         name: ['', [Validators.required, Validators.maxLength(120)]],
         phone: ['', [Validators.required, Validators.pattern(/^[6-9][0-9]{9}$/)]],
         email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-        designation: ['Medical Director', [Validators.maxLength(100)]],
+        designation: ['', [Validators.maxLength(100)]],
         password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
         confirmPassword: ['', [Validators.required]]
       }),
@@ -361,7 +361,7 @@ export class HospitalRegisterComponent implements OnInit {
       hospitalDetails: {
         name: String(raw.hospitalDetails.name || '').trim(),
         registrationNumber: String(raw.hospitalDetails.registrationNumber || '').trim(),
-        typeId: Number(raw.hospitalDetails.typeId) || 1,
+        typeId: Number(raw.hospitalDetails.typeId),
         yearOfEstablishment: Number(raw.hospitalDetails.yearOfEstablishment)
       },
       address: {

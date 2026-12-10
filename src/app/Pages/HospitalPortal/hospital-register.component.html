@@ -118,10 +118,14 @@
                   <div class="col-md-6">
                     <label class="hr-label">Hospital Type *</label>
                     <select class="hr-input" formControlName="typeId">
+                      <option [ngValue]="null" disabled>Select hospital type</option>
                       @for (t of hospitalTypes; track t.id) {
                         <option [ngValue]="t.id">{{ t.name }} (Type ID: {{ t.id }})</option>
                       }
                     </select>
+                    @if (registerForm.get('hospitalDetails.typeId')?.touched && registerForm.get('hospitalDetails.typeId')?.invalid) {
+                      <div class="hr-err">Select a hospital type.</div>
+                    }
                   </div>
                   <div class="col-md-6">
                     <label class="hr-label">Year of Establishment *</label>

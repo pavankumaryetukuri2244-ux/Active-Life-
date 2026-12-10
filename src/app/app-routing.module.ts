@@ -36,6 +36,7 @@ import {
   LoginBoxedComponent
 } from './components.barrel';
 import { AuthGuard } from './auth.guard';
+import { HospitalWeeklyScheduleComponent } from './Pages/HospitalPortal/hospital-weekly-schedule.component';
 
 const routes: Routes = [
   {
@@ -85,6 +86,7 @@ const routes: Routes = [
       { path: 'hospital/doctors', component: HospitalDoctorsComponent, data: { extraParameter: 'hospitalDoctorsMenu' } },
       { path: 'hospital/block-dates', component: HospitalBlockDatesComponent, data: { extraParameter: 'hospitalBlockDatesMenu' } },
       { path: 'hospital/consultations', component: HospitalConsultationsComponent, data: { extraParameter: 'hospitalConsultationsMenu' } },
+      { path: 'hospital/weekly-schedule', component: HospitalWeeklyScheduleComponent, data: { extraParameter: 'hospitalWeeklyScheduleMenu' } },
       { path: 'hospital/patients', component: HospitalPatientsComponent, data: { extraParameter: 'hospitalPatientsMenu' } },
       { path: 'hospital/profile', component: HospitalPortalComponent, data: { extraParameter: 'hospitalProfileMenu', mode: 'edit' } },
       { path: 'hospital', redirectTo: '/hospital/dashboard', pathMatch: 'full' }

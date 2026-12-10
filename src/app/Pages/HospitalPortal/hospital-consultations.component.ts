@@ -1,9 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
-import { HospitalWeeklyScheduleComponent } from './hospital-weekly-schedule.component';
 import {
   ConsultationRecord,
   DoctorDashboardResponse,
@@ -23,7 +21,7 @@ interface HospitalPrescriptionMedicine {
   selector: 'app-hospital-consultations',
   templateUrl: './hospital-consultations.component.html',
   standalone: true,
-  imports: [CommonModule, FormsModule, HospitalWeeklyScheduleComponent],
+  imports: [CommonModule, FormsModule],
   styles: [`
     .hc-page {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -67,7 +65,6 @@ interface HospitalPrescriptionMedicine {
   `]
 })
 export class HospitalConsultationsComponent implements OnInit {
-  activeView: 'consultations' | 'weekly-schedule' = 'consultations';
   hospitalDoctors: DoctorProfileData[] = [];
   selectedDoctorId = '';
   searchQuery = '';
@@ -91,12 +88,9 @@ export class HospitalConsultationsComponent implements OnInit {
   prescriptionMedicines: HospitalPrescriptionMedicine[] = [this.newPrescriptionMedicine()];
   prescriptionFiles: File[] = [];
 
-  constructor(private doctorService: DoctorService, private route: ActivatedRoute) {}
+  constructor(private doctorService: DoctorService) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      this.activeView = params['view'] === 'weekly-schedule' ? 'weekly-schedule' : 'consultations';
-    });
     this.loadConsultations();
     this.loadPrescriptionFrequencies();
   }

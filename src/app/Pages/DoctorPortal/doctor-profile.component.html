@@ -23,22 +23,23 @@
     <!-- Figma Header Doctor Card Preview with Upload -->
     <div class="d-flex align-items-center gap-3 p-3 rounded-3"
       style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25);">
-      <label class="dpr-upload-box mb-0" style="cursor: pointer;" title="Upload profile photo">
-        <input type="file" class="d-none" accept="image/png,image/jpeg,image/jpg" (change)="onPhotoSelected($event)">
-        <div *ngIf="photoPreviewUrl" class="d-flex align-items-center justify-content-center w-100 h-100">
-          <img [src]="photoPreviewUrl" alt="Profile"
-            style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
-        </div>
-        <div *ngIf="!photoPreviewUrl" class="d-flex flex-column align-items-center justify-content-center text-white"
-          style="font-size: 11px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            class="mb-1">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
-          <span style="font-weight: 600;">Upload</span>
-        </div>
-      </label>
+      <div class="dpr-avatar-wrap">
+        <label class="dpr-upload-box mb-0" style="cursor: pointer;" title="Upload profile photo">
+          <input #headerPhotoInput type="file" class="d-none" accept="image/png,image/jpeg,image/jpg" (change)="onPhotoSelected($event)">
+          <div *ngIf="photoPreviewUrl" class="d-flex align-items-center justify-content-center w-100 h-100">
+            <img [src]="photoPreviewUrl" alt="Profile" class="dpr-header-photo">
+          </div>
+          <div *ngIf="!photoPreviewUrl" class="d-flex flex-column align-items-center justify-content-center text-white"
+            style="font-size: 11px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              class="mb-1">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span style="font-weight: 600;">Upload</span>
+          </div>
+        </label>
+      </div>
       <div>
         <div style="font-size: 18px; font-weight: 700; color: #FFFFFF;">
           {{ profileForm.get('fullName')?.value || 'Dr. Full Name' }}
@@ -50,6 +51,18 @@
           {{ (profileForm.get('registrationNumber')?.value || 'Reg No') + ' • ' +
           (profileForm.get('professionalExperienceDate')?.value || 'Experience') }}
         </div>
+        @if (photoPreviewUrl) {
+          <button type="button" class="btn btn-sm btn-link text-white text-decoration-underline p-0 mt-1"
+            (click)="removeProfilePhotoImage()">Remove photo</button>
+        }
+        @if (photoError) {
+          <div class="text-warning" style="font-size: 12px;">{{ photoError }}</div>
+        }
+        @if (fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo']) {
+          <div class="text-warning" style="font-size: 12px;">
+            {{ fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo'] }}
+          </div>
+        }
       </div>
     </div>
   </div>
@@ -343,39 +356,15 @@
       }
     </div>
 
-    <!-- Documents & Photo Upload -->
+    <!-- Documents Upload -->
     <div class="dpr-card">
       <h2 class="dpr-section-header">&mdash; UPLOAD FILES</h2>
       <p style="font-size: 13px; color: #64748B; margin-top: -8px; margin-bottom: 16px;">
         Upload your degree certificate, registration proof, or any supporting documents.
       </p>
 
-      <div class="row g-4">
-        <div class="col-md-5">
-          <label class="dpr-label">Profile Photo (Max 2MB · JPG/PNG)</label>
-          <div class="d-flex align-items-center gap-3">
-            @if (photoPreviewUrl) {
-            <img [src]="photoPreviewUrl" alt="Doctor profile preview" class="dpr-photo-preview" />
-            } @else {
-            <div class="dpr-photo-preview d-flex align-items-center justify-content-center"
-              style="color: #94A3B8; font-size: 12px;">
-              No photo
-            </div>
-            }
-            <input type="file" class="form-control" accept="image/png,image/jpeg,image/jpg"
-              (change)="onPhotoSelected($event)" />
-          </div>
-          @if (photoError) {
-          <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">{{ photoError }}</div>
-          }
-          @if (fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo']) {
-          <div class="text-danger mt-2" style="font-size: 12.5px; font-weight: 500;">
-            {{ fieldErrors['profilePhoto'] || fieldErrors['uploadPhoto'] || fieldErrors['photo'] }}
-          </div>
-          }
-        </div>
-
-        <div class="col-md-7">
+      <div class="row">
+        <div class="col-12">
           <label class="dpr-label">Degree & Medical Council Certificates (Max 5MB per file · PDF/JPG/PNG)</label>
           <label class="d-flex align-items-center justify-content-center p-3 rounded-3 mb-2"
             style="border: 1.5px dashed #0284C7; background: #F0F9FF; cursor: pointer; color: #0284C7; font-weight: 600; font-size: 14px;">
@@ -404,8 +393,11 @@
             <div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3"
               style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 13px;">
               <span>{{ file.name }} ({{ (file.size / 1024 / 1024).toFixed(2) }} MB)</span>
-              <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none"
-                (click)="removeSelectedCert($index)">Remove</button>
+              <div class="d-flex gap-3">
+                <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" (click)="viewSelectedCert(file)">View</button>
+                <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none"
+                  (click)="removeSelectedCert($index)">Remove</button>
+              </div>
             </div>
             }
           </div>
@@ -417,10 +409,11 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
               @for (docUrl of existingDocUrls; track $index) {
-              <a [href]="docUrl" target="_blank" rel="noopener" class="badge text-decoration-none"
-                style="background: #EFF6FF; color: #1D4ED8; padding: 6px 10px; font-size: 12px;">
-                Document {{ $index + 1 }} ↗
-              </a>
+              <button type="button" class="badge border-0"
+                style="background: #EFF6FF; color: #1D4ED8; padding: 6px 10px; font-size: 12px;"
+                (click)="viewExistingDocument(docUrl, $index)">
+                View document {{ $index + 1 }}
+              </button>
               }
             </div>
           </div>
@@ -448,6 +441,26 @@
       </button>
     </div>
   </form>
+  }
+
+  @if (previewDocumentUrl) {
+  <div class="dpr-document-viewer" role="dialog" aria-modal="true" [attr.aria-label]="previewDocumentTitle"
+    (click)="closeDocumentPreview()">
+    <div class="dpr-document-viewer-card" (click)="$event.stopPropagation()">
+      <div class="d-flex align-items-center justify-content-between gap-3 px-3 py-2 border-bottom">
+        <strong class="text-truncate">{{ previewDocumentTitle }}</strong>
+        <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Close document preview"
+          (click)="closeDocumentPreview()">Close</button>
+      </div>
+      <div class="dpr-document-viewer-body">
+        @if (previewDocumentIsImage) {
+          <img [src]="previewDocumentImageUrl" [alt]="previewDocumentTitle">
+        } @else {
+          <iframe [src]="previewDocumentUrl" [title]="previewDocumentTitle"></iframe>
+        }
+      </div>
+    </div>
+  </div>
   }
 
   <!-- Profile Submitted for Approval Modal -->

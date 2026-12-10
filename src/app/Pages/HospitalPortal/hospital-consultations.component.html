@@ -1,25 +1,4 @@
 <div class="hc-page">
-  <div class="d-flex gap-2 mb-4 border-bottom">
-    <button type="button" class="btn rounded-0 fw-semibold" [class.text-primary]="activeView === 'consultations'"
-      [class.border-bottom]="activeView === 'consultations'" [class.border-primary]="activeView === 'consultations'"
-      (click)="activeView = 'consultations'">Consultations</button>
-    <button type="button" class="btn rounded-0 fw-semibold" [class.text-primary]="activeView === 'weekly-schedule'"
-      [class.border-bottom]="activeView === 'weekly-schedule'" [class.border-primary]="activeView === 'weekly-schedule'"
-      (click)="activeView = 'weekly-schedule'">Weekly Schedule</button>
-  </div>
-  @if (activeView === 'weekly-schedule') {
-    <div class="mb-3">
-      <h1 class="d-flex align-items-center gap-2" style="font-size: 24px; font-weight: 700; margin: 0; color: #0F172A;">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
-          <path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"></path>
-        </svg>
-        <span>Hospital Weekly Schedule</span>
-      </h1>
-      <p style="font-size: 13.5px; color: #64748B; margin: 2px 0 0 0;">Manage each hospital doctor's weekly availability and sessions.</p>
-    </div>
-    <app-hospital-weekly-schedule />
-  } @else {
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div>
       <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #0F172A;">Hospital Consultations</h1>
@@ -338,6 +317,5 @@
         </div>
       </div>
     </div>
-  }
   }
 </div>
