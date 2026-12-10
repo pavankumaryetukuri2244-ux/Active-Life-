@@ -14,7 +14,7 @@ import {
 export interface WeeklySessionForm {
   startTime: string;
   endTime: string;
-  consultationMode: string;
+  consultationMode?: string;
   hospitalId?: number | null;
   hospitalName?: string;
   hospitalNames?: string[];
@@ -29,7 +29,6 @@ export interface WeekdayScheduleRow {
   editingSessionIndex?: number;
   draftStart?: string;
   draftEnd?: string;
-  draftMode?: string;
   draftHospitalName?: string;
   draftHospitalNames?: string[];
   hospitalDropdownOpen?: boolean;
@@ -939,7 +938,6 @@ export class DoctorAppointmentsComponent implements OnInit {
 
     row.draftStart = '00:00';
     row.draftEnd = '00:00';
-    row.draftMode = 'VIDEO';
     row.draftHospitalNames = [];
     row.draftHospitalName = '';
     row.hospitalDropdownOpen = false;
@@ -955,7 +953,6 @@ export class DoctorAppointmentsComponent implements OnInit {
     if (target) {
       row.draftStart = target.startTime || '00:00';
       row.draftEnd = target.endTime || '00:00';
-      row.draftMode = target.consultationMode || 'VIDEO';
       const initialNames = (target.hospitalNames && target.hospitalNames.length)
         ? target.hospitalNames.filter(h => this.isHospitalOnProfile(h))
         : (target.hospitalName ? target.hospitalName.split(',').map(h => h.trim()).filter(h => this.isHospitalOnProfile(h)) : []);
@@ -1010,7 +1007,6 @@ export class DoctorAppointmentsComponent implements OnInit {
       row.sessions[editIdx] = {
         startTime: row.draftStart,
         endTime: row.draftEnd,
-        consultationMode: row.draftMode || 'VIDEO',
         hospitalName,
         hospitalNames: [...selectedHospitals],
         hospitalId: primaryHospId ?? row.sessions[editIdx].hospitalId
@@ -1027,7 +1023,6 @@ export class DoctorAppointmentsComponent implements OnInit {
       row.sessions.push({
         startTime: row.draftStart,
         endTime: row.draftEnd,
-        consultationMode: row.draftMode || 'VIDEO',
         hospitalName,
         hospitalNames: [...selectedHospitals],
         hospitalId: primaryHospId
@@ -1069,8 +1064,7 @@ export class DoctorAppointmentsComponent implements OnInit {
       return row.sessions.map(s => {
         const payload: any = {
           startTime: s.startTime,
-          endTime: s.endTime,
-          consultationMode: s.consultationMode || 'VIDEO'
+          endTime: s.endTime
         };
 
         if (includeHospital) {

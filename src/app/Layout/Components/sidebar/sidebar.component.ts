@@ -665,6 +665,14 @@ export class SidebarComponent implements OnInit {
           },
           {
             type: 'link',
+            title: 'Weekly Schedule',
+            route: '/hospital/consultations',
+            queryParams: { view: 'weekly-schedule' },
+            icon: 'pe-7s-date',
+            activeMenu: 'hospitalConsultationsMenu'
+          },
+          {
+            type: 'link',
             title: 'Patients',
             route: '/hospital/patients',
             icon: 'pe-7s-users',

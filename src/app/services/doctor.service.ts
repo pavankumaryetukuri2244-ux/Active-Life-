@@ -601,11 +601,12 @@ export class DoctorService {
     }
   }
 
-  async getWeeklySchedule(): Promise<ServiceResult<WeeklyScheduleResponse>> {
+  async getWeeklySchedule(doctorId?: number | null): Promise<ServiceResult<WeeklyScheduleResponse>> {
     try {
+      const query = doctorId && Number(doctorId) > 0 ? `?doctorId=${encodeURIComponent(String(doctorId))}` : '';
       const res = await firstValueFrom(
         this.http.post<ApiResponse<WeeklyScheduleResponse>>(
-          `${this.baseUrl}/doctors/schedule/weekly/get`,
+          `${this.baseUrl}/doctors/schedule/weekly/get${query}`,
           {},
           { headers: this.getAuthHeaders() }
         )
@@ -621,12 +622,14 @@ export class DoctorService {
     }
   }
 
-  async updateDaySchedule(day: string, open: boolean, sessions: any[]): Promise<ServiceResult<void>> {
+  async updateDaySchedule(day: string, open: boolean, sessions: any[], doctorId?: number | null): Promise<ServiceResult<void>> {
     try {
+      const payload: Record<string, any> = { day, open, sessions };
+      if (doctorId && Number(doctorId) > 0) payload['doctorId'] = Number(doctorId);
       const res = await firstValueFrom(
         this.http.post<ApiResponse<void>>(
           `${this.baseUrl}/doctors/schedule/weekly/day`,
-          { day, open, sessions },
+          payload,
           { headers: this.getAuthHeaders() }
         )
       );

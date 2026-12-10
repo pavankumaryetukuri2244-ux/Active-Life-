@@ -105,6 +105,7 @@ export interface ScheduleSession {
   startTime: ScheduleTimeObject | string;
   endTime: ScheduleTimeObject | string;
   hospitalId?: number | null;
+  hospitalName?: string;
   consultationMode?: string;
 }
 
@@ -112,11 +113,18 @@ export interface WeeklyScheduleDay {
   day: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY' | string;
   open: boolean;
   sessions: ScheduleSession[];
+  totalSlotsAvailable?: number;
 }
 
 export interface WeeklyScheduleResponse {
   offlineAppointments?: boolean;
   days: WeeklyScheduleDay[];
+  hospitals?: Array<{ id: number; hospitalName: string }>;
+  slotConfig?: {
+    slotDuration?: { durationMinutes?: number };
+    consultationFee?: number;
+    isConfigured?: boolean;
+  };
 }
 
 export interface BlockDateEntry {

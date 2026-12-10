@@ -148,6 +148,8 @@ export class HospitalPortalComponent implements OnInit {
   adminMobile = '';
   adminCountryCode = '91';
   cachedProfile: any = {};
+  isLoadingHospitalProfile = false;
+  hospitalProfileLoadError = '';
 
   editForm!: FormGroup;
   isSaving = false;
@@ -191,9 +193,159 @@ export class HospitalPortalComponent implements OnInit {
 
     this.initEditForm();
     this.loadSessionAndCachedProfile();
+    this.loadHospitalProfile();
     if (!this.isProfilePage) {
       this.loadDoctorsAndDashboardMetrics();
     }
+  }
+
+  private loadHospitalProfile(): void {
+    this.isLoadingHospitalProfile = true;
+    this.hospitalProfileLoadError = '';
+    this.webApiService.GetHospitalAdminProfile().subscribe({
+      next: (res: any) => {
+        this.isLoadingHospitalProfile = false;
+        if (res?.success === false) {
+          this.hospitalProfileLoadError = res?.message || 'Could not load the hospital profile.';
+          return;
+        }
+
+        const responseData = res?.data ?? res;
+        const profile = this.findHospitalProfile(responseData);
+        if (!profile || typeof profile !== 'object') {
+          this.hospitalProfileLoadError = 'The hospital profile response was empty.';
+          return;
+        }
+        this.applyHospitalProfile(profile);
+      },
+      error: (err: any) => {
+        this.isLoadingHospitalProfile = false;
+        this.hospitalProfileLoadError = err?.error?.message || err?.message || 'Could not load the hospital profile.';
+      }
+    });
+  }
+
+  private findHospitalProfile(value: any, depth = 0): any {
+    if (!value || typeof value !== 'object' || depth > 5) return null;
+    const sectionKeys = ['hospitalDetails', 'address', 'contact', 'license', 'statutory', 'admin', 'hospitalName', 'registrationNumber'];
+    if (sectionKeys.some(key => value[key] !== undefined)) return value;
+    const profileKeys = ['hospitalProfile', 'hospitalAdminProfile', 'profile', 'hospital', 'hospitalInfo', 'profileDetails', 'details', 'result', 'data'];
+    for (const key of profileKeys) {
+      const candidate = value[key];
+      if (candidate && typeof candidate === 'object') {
+        if (sectionKeys.some(section => candidate[section] !== undefined)) return candidate;
+        const nested = this.findHospitalProfile(candidate, depth + 1);
+        if (nested) return { ...candidate, ...nested };
+        return candidate;
+      }
+    }
+    return value;
+  }
+
+  private applyHospitalProfile(profile: any): void {
+    const sections = ['hospitalDetails', 'address', 'contact', 'license', 'statutory', 'admin'];
+    const normalized = { ...profile };
+    const hospital = profile.hospitalDetails || profile.hospital || profile.hospitalInfo || profile;
+    const admin = profile.admin || profile.hospitalAdmin || profile.adminDetails || {};
+    const address = profile.address || profile.hospitalAddress || profile.addressDetails || {};
+    const contact = profile.contact || profile.contactDetails || {};
+    const license = profile.license || profile.licenseDetails || {};
+    const statutory = profile.statutory || profile.statutoryDetails || profile.statutoryAndBanking || profile.bankDetails || profile.bankingDetails || {};
+    normalized.hospitalDetails = {
+      ...hospital,
+      name: hospital.name || hospital.hospitalName || profile.hospitalName || profile.name,
+      registrationNumber: hospital.registrationNumber || hospital.registrationNo || hospital.hospitalRegistrationNumber || profile.registrationNumber || profile.registrationNo,
+      typeId: hospital.typeId ?? hospital.hospitalTypeId ?? profile.hospitalTypeId,
+      yearOfEstablishment: hospital.yearOfEstablishment ?? hospital.establishedYear ?? profile.yearOfEstablishment
+    };
+    normalized.address = {
+      ...address,
+      line1: address.line1 || address.addressLine1 || address.address1 || profile.addressLine1,
+      line2: address.line2 || address.addressLine2 || address.address2 || profile.addressLine2,
+      landmark: address.landmark || profile.landmark,
+      city: address.city || profile.city,
+      district: address.district || profile.district,
+      state: address.state || profile.state,
+      country: address.country || profile.country,
+      postalCode: address.postalCode || address.zipCode || address.pincode || profile.postalCode || profile.pincode
+    };
+    normalized.contact = {
+      ...contact,
+      primaryPhone: contact.primaryPhone || contact.phone || profile.primaryPhone || profile.phone,
+      secondaryPhone: contact.secondaryPhone || profile.secondaryPhone,
+      email: contact.email || contact.officialEmail || profile.email || profile.officialEmail,
+      website: contact.website || profile.website,
+      emergencyContact: contact.emergencyContact || profile.emergencyContact
+    };
+    normalized.license = {
+      ...license,
+      licenseNumber: license.licenseNumber || license.number || profile.licenseNumber,
+      validFrom: license.validFrom || profile.validFrom,
+      licenseExpiry: license.licenseExpiry || license.expiryDate || profile.licenseExpiry || profile.licenseExpiryDate,
+      documentPath: license.documentPath || profile.documentPath
+    };
+    const pickValue = (...values: any[]) => values.find(value => value !== null && value !== undefined && String(value).trim() !== '');
+    const normalizedStatutory = { ...statutory, ...(profile.statutory || {}) };
+    const gstin = pickValue(statutory.gstin, statutory.GSTIN, statutory.gstIn, statutory.gstinNumber, statutory.gstNumber, statutory.gstinNo, profile.gstin, profile.gstNumber);
+    const pan = pickValue(statutory.pan, statutory.PAN, statutory.panNumber, statutory.panNo, profile.pan, profile.panNumber);
+    const accountHolder = pickValue(statutory.bankAccountHolder, statutory.bankAccountHolderName, statutory.accountHolderName, statutory.accountHolder, statutory.bankHolderName, profile.bankAccountHolder);
+    const accountNumber = pickValue(statutory.bankAccountNumber, statutory.accountNumber, statutory.accountNo, statutory.bankAccountNo, profile.bankAccountNumber, profile.accountNumber);
+    const ifsc = pickValue(statutory.ifsc, statutory.IFSC, statutory.ifscCode, statutory.ifscNumber, profile.ifsc, profile.ifscCode);
+    if (gstin !== undefined) normalizedStatutory.gstin = gstin;
+    if (pan !== undefined) normalizedStatutory.pan = pan;
+    if (accountHolder !== undefined) normalizedStatutory.bankAccountHolder = accountHolder;
+    if (accountNumber !== undefined) normalizedStatutory.bankAccountNumber = accountNumber;
+    if (ifsc !== undefined) normalizedStatutory.ifsc = ifsc;
+    normalized.statutory = normalizedStatutory;
+    normalized.admin = {
+      ...admin,
+      name: admin.name || admin.adminName || profile.adminName,
+      employeeCode: admin.employeeCode || admin.employeeId || profile.employeeCode || profile.employeeId,
+      phone: admin.phone || admin.mobileNumber || profile.adminMobile,
+      email: admin.email || profile.adminEmail,
+      designation: admin.designation || profile.designation
+    };
+    const merged: any = { ...this.cachedProfile, ...normalized };
+    for (const section of sections) {
+      merged[section] = { ...(this.cachedProfile?.[section] || {}), ...(normalized?.[section] || {}) };
+    }
+    this.cachedProfile = merged;
+
+    this.hospitalId = profile.hospitalId ?? merged.hospitalId ?? this.hospitalId;
+    this.employeeId = profile.employeeId ?? merged.employeeId ?? this.employeeId;
+    this.operationalStatus = profile.operationalStatus ?? merged.operationalStatus ?? this.operationalStatus;
+    this.hospitalName = merged.hospitalDetails?.name || merged.hospitalDetails?.hospitalName || this.hospitalName;
+    this.registrationNumber = merged.hospitalDetails?.registrationNumber || this.registrationNumber;
+    this.adminName = merged.admin?.name || this.adminName;
+    this.editForm.patchValue({
+      hospitalDetails: {
+        name: merged.hospitalDetails?.name || merged.hospitalDetails?.hospitalName || '',
+        registrationNumber: merged.hospitalDetails?.registrationNumber || '',
+        typeId: merged.hospitalDetails?.typeId ?? merged.hospitalDetails?.hospitalTypeId ?? '',
+        yearOfEstablishment: merged.hospitalDetails?.yearOfEstablishment ?? ''
+      },
+      address: merged.address || {},
+      contact: merged.contact || {},
+      license: merged.license || {},
+      statutory: merged.statutory || {},
+      admin: merged.admin || {}
+    });
+
+    try {
+      if (this.hospitalId) localStorage.setItem('hospitalId', String(this.hospitalId));
+      if (this.employeeId) localStorage.setItem('employeeId', String(this.employeeId));
+      if (this.hospitalName) localStorage.setItem('hospitalName', this.hospitalName);
+      if (this.adminName) localStorage.setItem('hospitalAdminName', this.adminName);
+      if (this.hospitalId) localStorage.setItem(`hospital_profile_${this.hospitalId}`, JSON.stringify(merged));
+      localStorage.setItem('hospitalPortalState', JSON.stringify({
+        hospitalId: this.hospitalId,
+        employeeId: this.employeeId,
+        hospitalName: this.hospitalName,
+        hospitalProfile: merged,
+        operationalStatus: this.operationalStatus,
+        role: 'HOSPITAL_ADMIN'
+      }));
+    } catch {}
   }
 
   async loadDoctorsAndDashboardMetrics(): Promise<void> {

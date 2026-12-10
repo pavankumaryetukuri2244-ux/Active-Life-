@@ -192,15 +192,6 @@
                   <input type="time" class="form-control form-control-sm" style="width: 120px;" [(ngModel)]="row.draftStart" />
                   <span style="font-size: 13px; color: #64748B;">to</span>
                   <input type="time" class="form-control form-control-sm" style="width: 120px;" [(ngModel)]="row.draftEnd" />
-                  <select class="form-select form-select-sm" style="width: 125px;" [(ngModel)]="row.draftMode">
-                    @for (mode of masterData?.consultationModes || []; track mode.id) {
-                      <option [value]="mode.modeCode">{{ mode.displayName }}</option>
-                    }
-                    @if (!masterData?.consultationModes?.length) {
-                      <option value="VIDEO">Video</option>
-                      <option value="OFFLINE">In-person</option>
-                    }
-                  </select>
                   <div class="da-hosp-multiselect" (click)="$event.stopPropagation()">
                     <div class="da-hosp-trigger" (click)="toggleSessionHospitalDropdown(row, $event)">
                       <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"

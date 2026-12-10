@@ -462,6 +462,16 @@ export class WebapiService {
     );
   }
 
+  /** Fetch the signed-in hospital admin's bound hospital profile. */
+  public GetHospitalAdminProfile() {
+    const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
+    const url = `${baseUserService}/v1/auth/hospital-admin/profile`;
+    const headers = this.getAuthHeaders();
+    return this.Http.post<any>(url, {}, { headers }).pipe(
+      timeout(15000)
+    );
+  }
+
   /**
    * Step 3: Edit / Update Hospital Details (Partial update)
    * Targets POST /userservice/v1/auth/register-hospital/update (Bearer JWT)
