@@ -94,7 +94,7 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
   async loadDoctors(): Promise<void> {
     const res = await this.doctorService.getDoctorsList();
     if (res.success && Array.isArray(res.data)) {
-      this.doctors = res.data;
+      this.doctors = this.doctorService.filterApprovedDoctors(res.data);
     }
   }
 

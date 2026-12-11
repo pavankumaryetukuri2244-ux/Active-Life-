@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DoctorService } from '../../services/doctor.service';
@@ -37,13 +37,21 @@ const WEEK_DAYS = [
   styles: [`
     .hws-page { color: #0F172A; }
     .hws-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px 22px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
-    .hws-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
-    .hws-doctor-field { flex: 1 1 420px; max-width: 640px; }
-    .hws-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hws-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    .hws-doctor-field { flex: 1 1 340px; max-width: 520px; }
+    .hws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .hws-actions .btn { height: 42px; padding: 0 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
     .hws-empty { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
     .hws-day { border: 1px solid #E2E8F0; border-radius: 14px; padding: 18px; background: #FFF; }
-    .hws-input { width: 100%; border: 1px solid #CBD5E1; border-radius: 9px; background: #F8FAFC; padding: 8px 10px; color: #0F172A; }
+    .hws-input { width: 100%; height: 42px; border: 1px solid #CBD5E1; border-radius: 10px; background: #F8FAFC; padding: 0 14px; font-size: 14px; color: #0F172A; }
     .hws-input:focus { outline: 0; border-color: #0284C7; background: #FFF; }
+    .hws-select-wrap { position: relative; width: 100%; }
+    .hws-select-btn { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+    .hws-select-btn:disabled { cursor: not-allowed; opacity: 0.65; }
+    .hws-select-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40; background: #FFF; border: 1px solid #CBD5E1; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,.10); padding: 4px 0; max-height: 240px; overflow-y: auto; }
+    .hws-select-option { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border: 0; background: transparent; text-align: left; font-size: 14px; color: #0F172A; cursor: pointer; }
+    .hws-select-option:hover { background: #F1F5F9; }
+    .hws-select-option.active { background: #EFF6FF; color: #0284C7; font-weight: 600; }
     @media (max-width: 575px) { .hws-card { padding: 16px; } .hws-actions { width: 100%; } .hws-actions button { flex: 1 1 auto; } }
   `]
 })
@@ -67,7 +75,37 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   errorMessage = '';
   successMessage = '';
 
-  constructor(private doctorService: DoctorService) {}
+  isDoctorDropdownOpen = false;
+
+  constructor(
+    private doctorService: DoctorService,
+    private elRef: ElementRef
+  ) {}
+
+  get doctorPlaceholderLabel(): string {
+    if (this.isLoadingDoctors) return 'Loading doctors…';
+    const found = this.doctors.find(doctor => String(doctor.id) === String(this.selectedDoctorId));
+    return found ? found.fullName : 'Choose a doctor';
+  }
+
+  toggleDoctorDropdown(event: Event): void {
+    event.stopPropagation();
+    if (this.isLoadingDoctors || this.doctors.length === 0) return;
+    this.isDoctorDropdownOpen = !this.isDoctorDropdownOpen;
+  }
+
+  async selectDoctor(doctorId: string | number): Promise<void> {
+    this.selectedDoctorId = String(doctorId);
+    this.isDoctorDropdownOpen = false;
+    await this.onDoctorChange();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (!this.elRef.nativeElement.contains(event.target)) {
+      this.isDoctorDropdownOpen = false;
+    }
+  }
 
   get selectedDoctorName(): string {
     return this.doctors.find(doctor => String(doctor.id) === this.selectedDoctorId)?.fullName || 'selected doctor';
@@ -82,15 +120,12 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     this.isLoadingDoctors = true;
     this.errorMessage = '';
     const result = await this.doctorService.getDoctorsList();
-    this.doctors = result.success && Array.isArray(result.data) ? result.data : [];
+    const rawDoctors = result.success && Array.isArray(result.data) ? result.data : [];
+    this.doctors = this.doctorService.filterApprovedDoctors(rawDoctors);
     this.isLoadingDoctors = false;
     if (!result.success) {
       this.errorMessage = result.message || 'Could not load hospital doctors.';
       return;
-    }
-    if (this.doctors.length === 1) {
-      this.selectedDoctorId = String(this.doctors[0].id);
-      await Promise.all([this.loadSchedule(), this.loadSlotConfiguration()]);
     }
   }
 

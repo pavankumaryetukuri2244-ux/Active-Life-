@@ -18,12 +18,27 @@
             <span class="small text-muted">{{ doctors.length }} {{ doctors.length === 1 ? 'doctor' : 'doctors' }}</span>
           }
         </div>
-        <select id="weeklyDoctor" class="hws-input" [(ngModel)]="selectedDoctorId" (ngModelChange)="onDoctorChange()" [disabled]="isLoadingDoctors || doctors.length === 0">
-          <option value="">{{ isLoadingDoctors ? 'Loading doctors…' : 'Choose a doctor' }}</option>
-          @for (doctor of doctors; track doctor.id) {
-            <option [value]="doctor.id">{{ doctor.fullName }}</option>
+        <div class="hws-select-wrap">
+          <button id="weeklyDoctor" type="button" class="hws-input hws-select-btn"
+            [disabled]="isLoadingDoctors || doctors.length === 0"
+            (click)="toggleDoctorDropdown($event)">
+            <span [class.text-muted]="!selectedDoctorId">{{ doctorPlaceholderLabel }}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          @if (isDoctorDropdownOpen && doctors.length > 0) {
+            <div class="hws-select-menu" role="listbox">
+              @for (doctor of doctors; track doctor.id) {
+                <button type="button" class="hws-select-option" role="option"
+                  [class.active]="selectedDoctorId === ('' + doctor.id)"
+                  (click)="selectDoctor(doctor.id!)">
+                  <span>{{ doctor.fullName }}</span>
+                </button>
+              }
+            </div>
           }
-        </select>
+        </div>
       </div>
       <div class="hws-actions">
         <button type="button" class="btn btn-outline-primary" (click)="loadDoctors()" [disabled]="isLoadingDoctors">Refresh doctors</button>

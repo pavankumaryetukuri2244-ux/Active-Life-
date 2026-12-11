@@ -98,8 +98,9 @@ export class HospitalBlockDatesComponent implements OnInit {
       this.doctorService.getBlockDates()
     ]);
 
-    const mergedDoctors: DoctorProfileData[] =
+    const rawDoctors: DoctorProfileData[] =
       docRes.success && Array.isArray(docRes.data) ? [...docRes.data] : [];
+    const mergedDoctors: DoctorProfileData[] = this.doctorService.filterApprovedDoctors(rawDoctors);
 
     if (blockRes.success && Array.isArray(blockRes.data)) {
       this.blockedDates = blockRes.data;
@@ -111,8 +112,8 @@ export class HospitalBlockDatesComponent implements OnInit {
       this.errorMsg = docRes.message;
     }
 
-    // Supplement from blocked dates / consultation patients or hospital-scoped admin list if /doctors/list returned empty
-    if (mergedDoctors.length === 0) {
+    // Supplement only when /doctors/list returned no doctors at all
+    if (rawDoctors.length === 0) {
       this.appendUniqueDoctors(mergedDoctors, this.blockedDates.map(b => ({
         id: b.doctorId,
         fullName: b.doctorName || (b.doctorId ? `Doctor #${b.doctorId}` : '')
@@ -143,9 +144,6 @@ export class HospitalBlockDatesComponent implements OnInit {
     }
 
     this.doctors = mergedDoctors;
-    if (this.doctors.length === 1 && !this.selectedDoctorId) {
-      this.selectedDoctorId = String(this.doctors[0].id);
-    }
     this.isLoading = false;
   }
 
@@ -191,10 +189,15 @@ export class HospitalBlockDatesComponent implements OnInit {
         return Boolean(currentHospName && docHospName && docHospName === currentHospName);
       });
 
-      this.appendUniqueDoctors(target, matched.map((d: any) => ({
-        id: d?.id ?? d?.doctorId,
-        fullName: d?.fullName || d?.doctorName || d?.name
-      })));
+      this.appendUniqueDoctors(
+        target,
+        matched
+          .filter((d: any) => this.doctorService.isDoctorApproved(d))
+          .map((d: any) => ({
+            id: d?.id ?? d?.doctorId,
+            fullName: d?.fullName || d?.doctorName || d?.name
+          }))
+      );
     } catch {
       // Optional fallback; ignore if endpoint restricts HOSPITAL_ADMIN role
     }

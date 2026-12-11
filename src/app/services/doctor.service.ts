@@ -479,6 +479,42 @@ export class DoctorService {
     }
   }
 
+  isDoctorApproved(doc: DoctorProfileData): boolean {
+    if (!doc) return false;
+    const anyDoc = doc as any;
+    const digits = (doc.mobileNumber || '').replace(/\D/g, '');
+    const last10 = digits.slice(-10);
+    const docId = doc.id != null ? String(doc.id) : '';
+
+    const localApproved =
+      (digits && localStorage.getItem(`doctor_approved_${digits}`) === 'APPROVED') ||
+      (last10 && localStorage.getItem(`doctor_approved_${last10}`) === 'APPROVED') ||
+      (last10 && localStorage.getItem(`doctor_approved_91${last10}`) === 'APPROVED') ||
+      (docId && localStorage.getItem(`doctor_approved_${docId}`) === 'APPROVED');
+
+    const localRejected =
+      (digits && localStorage.getItem(`doctor_rejected_${digits}`) === 'REJECTED') ||
+      (last10 && localStorage.getItem(`doctor_rejected_${last10}`) === 'REJECTED') ||
+      (last10 && localStorage.getItem(`doctor_rejected_91${last10}`) === 'REJECTED') ||
+      (docId && localStorage.getItem(`doctor_rejected_${docId}`) === 'REJECTED');
+
+    const rawStatus = (
+      doc.registrationStatus ||
+      anyDoc.approvalStatus ||
+      anyDoc.approval ||
+      anyDoc.status ||
+      ''
+    ).toString().trim().toUpperCase();
+
+    if (rawStatus === 'REJECTED' || localRejected) return false;
+    if (rawStatus === 'APPROVED' || doc.isProfileVerified === true || localApproved) return true;
+    return false;
+  }
+
+  filterApprovedDoctors(list: DoctorProfileData[]): DoctorProfileData[] {
+    return (list || []).filter(doc => this.isDoctorApproved(doc));
+  }
+
   async getDoctorsList(): Promise<ServiceResult<DoctorProfileData[]>> {
     try {
       const res = await this.postJsonWithFallback<ApiResponse<DoctorProfileData[]>>('/doctors/list', {});

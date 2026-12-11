@@ -31,7 +31,7 @@
         <div class="mb-3">
           <label class="hb-label">Select Hospital Doctor *</label>
           <select class="hb-input" [(ngModel)]="selectedDoctorId" [disabled]="isLoading || doctors.length === 0">
-            <option value="">{{ isLoading ? 'Loading doctors...' : (doctors.length ? 'Choose a Doctor' : 'No linked doctors available') }}</option>
+            <option value="" disabled hidden>{{ isLoading ? 'Loading doctors...' : (doctors.length ? 'Choose a Doctor' : 'No linked doctors available') }}</option>
             @for (doc of doctors; track doc.id) {
               <option [value]="doc.id">{{ doc.fullName }}</option>
             }

@@ -390,7 +390,7 @@ export class HospitalPortalComponent implements OnInit {
     ]);
 
     if (docsRes.success && Array.isArray(docsRes.data)) {
-      this.hospitalDoctors = docsRes.data;
+      this.hospitalDoctors = this.doctorService.filterApprovedDoctors(docsRes.data);
     }
 
     if (dashRes.success && dashRes.data) {
