@@ -252,10 +252,23 @@ export class HospitalDoctorsComponent implements OnInit {
     };
   }
 
+  private duplicateMobileValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const normalized = (control.value || '').toString().replace(/\D/g, '').slice(-10);
+      if (normalized.length !== 10) return null;
+      const editingId = this.modalMode === 'edit' ? Number(this.editingDoctor?.id || 0) : 0;
+      const duplicate = this.doctors.some(d => {
+        if (editingId && Number(d.id) === editingId) return false;
+        return (d.mobileNumber || '').replace(/\D/g, '').slice(-10) === normalized;
+      });
+      return duplicate ? { duplicateMobile: true } : null;
+    };
+  }
+
   private initDoctorForm(): void {
     this.doctorForm = this.fb.group({
       fullName: ['', [this.trimmedRequiredLengthValidator(3, 100)]],
-      mobileNumber: ['', [Validators.required, Validators.pattern(/^\+91[6-9][0-9]{9}$/)]],
+      mobileNumber: ['', [Validators.required, Validators.pattern(/^\+91[6-9][0-9]{9}$/), this.duplicateMobileValidator()]],
       gender: ['MALE', [Validators.required]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(100), this.duplicateEmailValidator()]],
       qualification: ['MBBS', [Validators.required]],
@@ -306,8 +319,17 @@ export class HospitalDoctorsComponent implements OnInit {
     if (e['duplicateEmail']) {
       return 'This email address is already registered to another doctor.';
     }
+    if (e['duplicateMobile']) {
+      return 'This mobile number is already registered to another doctor.';
+    }
     if (e['serverDuplicateEmail']) {
       return String(e['serverDuplicateEmail']);
+    }
+    if (e['serverDuplicateMobile']) {
+      return String(e['serverDuplicateMobile']);
+    }
+    if (e['serverValidation']) {
+      return String(e['serverValidation']);
     }
     if (e['futureDate']) {
       return 'Experience date cannot be in the future.';
@@ -321,6 +343,81 @@ export class HospitalDoctorsComponent implements OnInit {
       }
     }
     return 'Invalid value.';
+  }
+
+  private canonicalServerField(field: unknown): 'email' | 'mobileNumber' | null {
+    const normalized = String(field || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normalized.includes('email')) return 'email';
+    if (normalized.includes('mobile') || normalized.includes('phone') || normalized.includes('contactnumber')) {
+      return 'mobileNumber';
+    }
+    return null;
+  }
+
+  private parseServerFieldErrors(errors: any): Array<{ field: string; message: string }> {
+    if (!errors) return [];
+    const entries: Array<{ field: unknown; message: unknown }> = [];
+    if (Array.isArray(errors)) {
+      errors.forEach(item => {
+        if (item && typeof item === 'object') {
+          entries.push({
+            field: item.field || item.property || item.name || item.parameter,
+            message: item.message || item.defaultMessage || item.error
+          });
+        } else if (typeof item === 'string') {
+          entries.push({ field: this.canonicalServerField(item), message: item });
+        }
+      });
+    } else if (typeof errors === 'object') {
+      if (errors.field || errors.property || errors.parameter) {
+        entries.push({
+          field: errors.field || errors.property || errors.parameter,
+          message: errors.message || errors.defaultMessage || errors.error
+        });
+      } else {
+        Object.entries(errors).forEach(([field, value]: [string, any]) => {
+          entries.push({
+            field: value && typeof value === 'object' ? (value.field || value.property || field) : field,
+            message: value && typeof value === 'object'
+              ? (Array.isArray(value) ? value.join(', ') : (value.message || value.defaultMessage || value.error))
+              : value
+          });
+        });
+      }
+    }
+
+    return entries
+      .map(entry => ({
+        field: this.canonicalServerField(entry.field) || String(entry.field || 'request'),
+        message: String(entry.message || 'The submitted value is invalid.')
+      }))
+      .filter(item => item.message !== '[object Object]');
+  }
+
+  private applyServerFieldErrors(errors: Array<{ field: string; message: string }>, responseMessage: string, status?: number): void {
+    const mapped = [...errors];
+    if (!mapped.some(item => this.canonicalServerField(item.field))) {
+      const text = responseMessage || '';
+      const lower = text.toLowerCase();
+      if (lower.includes('email') && /(already|exist|duplicate|taken)/.test(lower)) {
+        mapped.push({ field: 'email', message: text });
+      } else if (/(mobile|phone|contact number)/.test(lower) && /(already|exist|duplicate|taken)/.test(lower)) {
+        mapped.push({ field: 'mobileNumber', message: text });
+      }
+    }
+
+    for (const item of mapped) {
+      const field = this.canonicalServerField(item.field);
+      if (!field) continue;
+      const control = this.doctorForm.get(field);
+      if (!control) continue;
+      const duplicate = /(already|exist|duplicate|taken)/i.test(item.message) || status === 409;
+      const errorKey = duplicate
+        ? (field === 'email' ? 'serverDuplicateEmail' : 'serverDuplicateMobile')
+        : 'serverValidation';
+      control.setErrors({ ...(control.errors || {}), [errorKey]: item.message });
+      control.markAsTouched();
+    }
   }
 
   onMobileInput(event: Event): void {
@@ -753,18 +850,8 @@ export class HospitalDoctorsComponent implements OnInit {
 
     if (!res.success) {
       this.modalErrorMsg = res.message || `Request failed (${res.status || 'error'}).`;
-      if (res.errors && typeof res.errors === 'object') {
-        this.modalFieldErrors = Object.entries(res.errors).map(([field, msg]) => ({
-          field,
-          message: String(msg)
-        }));
-      }
-      const errText = `${res.message || ''} ${JSON.stringify(res.errors || '')}`.toLowerCase();
-      if (res.status === 409 || (errText.includes('email') && (errText.includes('already') || errText.includes('exist') || errText.includes('duplicate')))) {
-        const dupMsg = res.message || 'This email address is already registered to another doctor.';
-        this.modalErrorMsg = dupMsg;
-        this.doctorForm.get('email')?.setErrors({ serverDuplicateEmail: dupMsg });
-      }
+      this.modalFieldErrors = this.parseServerFieldErrors(res.errors);
+      this.applyServerFieldErrors(this.modalFieldErrors, res.message || '', res.status);
       return;
     }
 

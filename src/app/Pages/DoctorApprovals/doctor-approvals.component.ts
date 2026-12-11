@@ -1267,31 +1267,56 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
   }
 
   private readApiApprovalCounts(response: any): void {
-    const root = response?.data ?? response ?? {};
-    const sources = [
-      root?.stats, root?.statistics, root?.counts, root?.summary,
-      response?.stats, response?.statistics, response?.counts, response?.summary,
-      root?.data?.stats, root?.data?.statistics, root?.data?.counts, root?.data?.summary,
-      root, response
-    ].filter(value => value && typeof value === 'object');
+    const keyAliases: Record<'pending' | 'approved' | 'rejected' | 'total', string[]> = {
+      pending: ['pending', 'pendingcount', 'pendingreview', 'pendingreviewcount', 'pendingdoctorscount', 'totalpending', 'pendingtotal', 'pendingrequests', 'pendingrequestcount', 'pendingregistrations'],
+      approved: ['approved', 'approvedcount', 'approveddoctorscount', 'totalapproved', 'approvedtotal', 'approvedrequests', 'approvedrequestcount', 'approvedregistrations'],
+      rejected: ['rejected', 'rejectedcount', 'rejecteddoctorscount', 'totalrejected', 'rejectedtotal', 'rejectedrequests', 'rejectedrequestcount', 'rejectedregistrations'],
+      total: ['total', 'totalcount', 'totaldoctors', 'totalelements', 'totalrequests', 'totalregistrations']
+    };
+    const normalizeKey = (key: string): string => key.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    const readCount = (keys: string[]): number | null => {
-      for (const source of sources) {
-        for (const key of keys) {
-          const value = source[key];
-          if (value !== undefined && value !== null && value !== '') {
-            const count = Number(value);
-            if (Number.isFinite(count)) return count;
-          }
+    // Prefer explicit summary/statistics objects, then search only nested metadata
+    // objects. Doctor arrays are intentionally excluded; their page length is not a total.
+    const preferred = [
+      response?.data?.stats, response?.data?.statistics, response?.data?.counts, response?.data?.summary,
+      response?.stats, response?.statistics, response?.counts, response?.summary,
+      response?.data?.pagination, response?.data?.page, response?.pagination, response?.page,
+      response?.data, response
+    ].filter(value => value && typeof value === 'object' && !Array.isArray(value));
+    const objects: any[] = [];
+    const visited = new Set<any>();
+    const queue = preferred.map(value => ({ value, depth: 0 }));
+    while (queue.length) {
+      const { value, depth } = queue.shift()!;
+      if (!value || typeof value !== 'object' || Array.isArray(value) || visited.has(value)) continue;
+      visited.add(value);
+      objects.push(value);
+      if (depth >= 3) continue;
+      for (const [key, child] of Object.entries(value)) {
+        if (Array.isArray(child) || !child || typeof child !== 'object') continue;
+        const normalizedKey = normalizeKey(key);
+        if (/^(data|stats|statistics|counts|summary|pagination|page|metadata|meta|approvalcounts|statuscounts)$/.test(normalizedKey)) {
+          queue.push({ value: child, depth: depth + 1 });
+        }
+      }
+    }
+
+    const readCount = (kind: 'pending' | 'approved' | 'rejected' | 'total'): number | null => {
+      for (const source of objects) {
+        for (const [key, value] of Object.entries(source)) {
+          if (!keyAliases[kind].includes(normalizeKey(key)) || (typeof value !== 'number' && typeof value !== 'string')) continue;
+          if (String(value).trim() === '') continue;
+          const count = Number(value);
+          if (Number.isFinite(count) && count >= 0) return count;
         }
       }
       return null;
     };
 
-    this.serverPendingCount = readCount(['pending', 'pendingCount', 'pendingReview', 'pendingReviewCount', 'pendingDoctorsCount', 'totalPending']);
-    this.serverApprovedCount = readCount(['approved', 'approvedCount', 'approvedDoctorsCount', 'totalApproved']);
-    this.serverRejectedCount = readCount(['rejected', 'rejectedCount', 'rejectedDoctorsCount', 'totalRejected']);
-    this.serverTotalCount = readCount(['total', 'totalCount', 'totalDoctors', 'totalElements']);
+    this.serverPendingCount = readCount('pending');
+    this.serverApprovedCount = readCount('approved');
+    this.serverRejectedCount = readCount('rejected');
+    this.serverTotalCount = readCount('total');
   }
 
   public applyFilters(): void {
