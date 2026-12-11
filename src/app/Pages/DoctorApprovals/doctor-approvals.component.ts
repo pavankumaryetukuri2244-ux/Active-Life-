@@ -922,8 +922,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
             }
           }).filter((item): item is DoctorApprovalItem => item !== null);
 
-          const merged = this.mergePendingDoctorRegistrations(mapped);
-          this.requests = merged.length > 0 ? this.sortApprovalsAscending(merged) : [];
+          this.requests = mapped.length > 0 ? this.sortApprovalsAscending(mapped) : [];
 
           this.updateStats();
 
@@ -1001,6 +1000,9 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.webApiService.GetDoctors({ page: 0, size: 500 }).subscribe({
       next: (docRes: any) => {
+        if (this.serverPendingCount === null && this.serverApprovedCount === null && this.serverRejectedCount === null) {
+          this.readApiApprovalCounts(docRes);
+        }
         let liveDoctors: any[] = [];
         const dd = docRes?.data || docRes || {};
         if (Array.isArray(dd.content)) liveDoctors = dd.content;
@@ -1020,11 +1022,9 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
             }
           }).filter((item): item is DoctorApprovalItem => item !== null);
 
-          const merged = this.mergePendingDoctorRegistrations(mapped);
-          this.requests = merged.length > 0 ? this.sortApprovalsAscending(merged) : [];
+          this.requests = mapped.length > 0 ? this.sortApprovalsAscending(mapped) : [];
         } else {
-          const merged = this.mergePendingDoctorRegistrations([]);
-          this.requests = merged.length > 0 ? this.sortApprovalsAscending(merged) : [];
+          this.requests = [];
         }
         this.isLoading = false;
         this.updateStats();
