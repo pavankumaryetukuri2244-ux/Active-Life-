@@ -320,7 +320,7 @@
           <h2 class="hp-sec-title">Hospital Admin Account</h2>
           <div class="d-flex flex-column gap-2" style="font-size: 13.5px;">
             <div><span class="text-muted">Admin Name:</span> <strong>{{ adminName }}</strong></div>
-            <div><span class="text-muted">Employee Code:</span> <strong>{{ cachedProfile?.admin?.employeeCode || employeeId || '—' }}</strong></div>
+            <div><span class="text-muted">Employee ID:</span> <strong>{{ employeeId || cachedProfile?.admin?.employeeCode || '—' }}</strong></div>
             <div><span class="text-muted">Designation:</span> <strong>{{ cachedProfile?.admin?.designation || '—' }}</strong></div>
             <div><span class="text-muted">Login Mobile:</span> <strong>+{{ adminCountryCode }} {{ adminMobile }}</strong></div>
             <div><span class="text-muted">Admin Email:</span> <strong>{{ cachedProfile?.admin?.email || '—' }}</strong></div>
@@ -347,7 +347,7 @@
               <select class="hp-input" formControlName="typeId">
                 <option value="">Leave Unchanged</option>
                 @for (t of hospitalTypes; track t.id) {
-                  <option [value]="t.id">{{ t.name }} (Type ID: {{ t.id }})</option>
+                  <option [value]="t.id">{{ t.name }}</option>
                 }
               </select>
             </div>
@@ -474,8 +474,8 @@
           <h3 class="hp-sec-title">Hospital Admin Profile</h3>
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="hp-label">Employee Code</label>
-              <input type="text" class="hp-input" formControlName="employeeCode" maxlength="50" />
+              <label class="hp-label">Employee ID</label>
+              <input type="text" class="hp-input" formControlName="employeeCode" maxlength="50" readonly style="background: #F8FAFC; color: #64748B; cursor: not-allowed;" />
             </div>
             <div class="col-md-4">
               <label class="hp-label">Admin Name</label>
@@ -487,7 +487,7 @@
             </div>
             <div class="col-md-6">
               <label class="hp-label">Mobile Number</label>
-              <input type="tel" class="hp-input" formControlName="phone" maxlength="10" />
+              <input type="tel" class="hp-input" formControlName="phone" maxlength="10" readonly style="background: #F8FAFC; color: #64748B; cursor: not-allowed;" />
             </div>
             <div class="col-md-6">
               <label class="hp-label">Email</label>

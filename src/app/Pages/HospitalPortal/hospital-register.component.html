@@ -120,7 +120,7 @@
                     <select class="hr-input" formControlName="typeId">
                       <option [ngValue]="null" disabled>Select hospital type</option>
                       @for (t of hospitalTypes; track t.id) {
-                        <option [ngValue]="t.id">{{ t.name }} (Type ID: {{ t.id }})</option>
+                        <option [ngValue]="t.id">{{ t.name }}</option>
                       }
                     </select>
                     @if (registerForm.get('hospitalDetails.typeId')?.touched && registerForm.get('hospitalDetails.typeId')?.invalid) {

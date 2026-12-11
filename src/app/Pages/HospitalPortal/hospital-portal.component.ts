@@ -251,9 +251,19 @@ export class HospitalPortalComponent implements OnInit {
     const contact = profile.contact || profile.contactDetails || {};
     const license = profile.license || profile.licenseDetails || {};
     const statutory = profile.statutory || profile.statutoryDetails || profile.statutoryAndBanking || profile.bankDetails || profile.bankingDetails || {};
+    const pickValue = (...values: any[]) => values.find(value => value !== null && value !== undefined && String(value).trim() !== '');
+    const rawHospitalName = pickValue(
+      profile.hospitalDetails?.name,
+      profile.hospitalDetails?.hospitalName,
+      profile.hospital?.name,
+      profile.hospital?.hospitalName,
+      profile.hospitalInfo?.name,
+      profile.hospitalInfo?.hospitalName,
+      profile.hospitalName
+    );
     normalized.hospitalDetails = {
       ...hospital,
-      name: hospital.name || hospital.hospitalName || profile.hospitalName || profile.name,
+      name: rawHospitalName !== undefined ? rawHospitalName : (hospital !== profile ? hospital.name : undefined),
       registrationNumber: hospital.registrationNumber || hospital.registrationNo || hospital.hospitalRegistrationNumber || profile.registrationNumber || profile.registrationNo,
       typeId: hospital.typeId ?? hospital.hospitalTypeId ?? profile.hospitalTypeId,
       yearOfEstablishment: hospital.yearOfEstablishment ?? hospital.establishedYear ?? profile.yearOfEstablishment
@@ -284,7 +294,6 @@ export class HospitalPortalComponent implements OnInit {
       licenseExpiry: license.licenseExpiry || license.expiryDate || profile.licenseExpiry || profile.licenseExpiryDate,
       documentPath: license.documentPath || profile.documentPath
     };
-    const pickValue = (...values: any[]) => values.find(value => value !== null && value !== undefined && String(value).trim() !== '');
     const normalizedStatutory = { ...statutory, ...(profile.statutory || {}) };
     const gstin = pickValue(statutory.gstin, statutory.GSTIN, statutory.gstIn, statutory.gstinNumber, statutory.gstNumber, statutory.gstinNo, profile.gstin, profile.gstNumber);
     const pan = pickValue(statutory.pan, statutory.PAN, statutory.panNumber, statutory.panNo, profile.pan, profile.panNumber);
@@ -297,13 +306,22 @@ export class HospitalPortalComponent implements OnInit {
     if (accountNumber !== undefined) normalizedStatutory.bankAccountNumber = accountNumber;
     if (ifsc !== undefined) normalizedStatutory.ifsc = ifsc;
     normalized.statutory = normalizedStatutory;
+    const adminEmailJwt = this.getJwtClaim('email');
+    const sessionAdminName = this.adminName && this.adminName !== 'Hospital Admin' ? this.adminName : undefined;
+    const rawAdminName = pickValue(admin.name, admin.adminName, admin.fullName, profile.adminName, profile.name, sessionAdminName);
+    const rawAdminCode = pickValue(profile.employeeId, admin.employeeId, this.employeeId, admin.employeeCode, profile.employeeCode);
+    const rawAdminPhone = pickValue(admin.phone, admin.mobileNumber, admin.phoneNumber, admin.mobile, profile.adminMobile, profile.phone, profile.mobile, this.adminMobile);
+    const rawAdminEmail = pickValue(admin.email, admin.adminEmail, admin.emailAddress, admin.officialEmail, profile.adminEmail, profile.email, adminEmailJwt);
+    const rawAdminDesig = pickValue(admin.designation, admin.roleTitle, profile.designation);
+    const normalizedAdminPhone = rawAdminPhone != null ? String(rawAdminPhone).replace(/\D/g, '').slice(-10) : '';
+
     normalized.admin = {
       ...admin,
-      name: admin.name || admin.adminName || profile.adminName,
-      employeeCode: admin.employeeCode || admin.employeeId || profile.employeeCode || profile.employeeId,
-      phone: admin.phone || admin.mobileNumber || profile.adminMobile,
-      email: admin.email || profile.adminEmail,
-      designation: admin.designation || profile.designation
+      ...(rawAdminName !== undefined ? { name: rawAdminName } : {}),
+      ...(rawAdminCode !== undefined ? { employeeCode: rawAdminCode } : {}),
+      ...(normalizedAdminPhone ? { phone: normalizedAdminPhone } : {}),
+      ...(rawAdminEmail !== undefined ? { email: rawAdminEmail } : {}),
+      ...(rawAdminDesig !== undefined ? { designation: rawAdminDesig } : {})
     };
     const merged: any = { ...this.cachedProfile, ...normalized };
     for (const section of sections) {
@@ -312,14 +330,19 @@ export class HospitalPortalComponent implements OnInit {
     this.cachedProfile = merged;
 
     this.hospitalId = profile.hospitalId ?? merged.hospitalId ?? this.hospitalId;
-    this.employeeId = profile.employeeId ?? merged.employeeId ?? this.employeeId;
+    this.employeeId = profile.employeeId ?? admin.employeeId ?? merged.employeeId ?? this.employeeId;
     this.operationalStatus = profile.operationalStatus ?? merged.operationalStatus ?? this.operationalStatus;
-    this.hospitalName = merged.hospitalDetails?.name || merged.hospitalDetails?.hospitalName || this.hospitalName;
-    this.registrationNumber = merged.hospitalDetails?.registrationNumber || this.registrationNumber;
     this.adminName = merged.admin?.name || this.adminName;
+    const resolvedHospitalName = merged.hospitalDetails?.name || merged.hospitalDetails?.hospitalName || '';
+    if (resolvedHospitalName && resolvedHospitalName !== this.adminName) {
+      this.hospitalName = resolvedHospitalName;
+    } else if (this.hospitalName === this.adminName) {
+      this.hospitalName = '';
+    }
+    this.registrationNumber = merged.hospitalDetails?.registrationNumber || this.registrationNumber;
     this.editForm.patchValue({
       hospitalDetails: {
-        name: merged.hospitalDetails?.name || merged.hospitalDetails?.hospitalName || '',
+        name: (merged.hospitalDetails?.name && merged.hospitalDetails.name !== this.adminName) ? merged.hospitalDetails.name : (merged.hospitalDetails?.hospitalName || this.hospitalName || ''),
         registrationNumber: merged.hospitalDetails?.registrationNumber || '',
         typeId: merged.hospitalDetails?.typeId ?? merged.hospitalDetails?.hospitalTypeId ?? '',
         yearOfEstablishment: merged.hospitalDetails?.yearOfEstablishment ?? ''
@@ -328,7 +351,13 @@ export class HospitalPortalComponent implements OnInit {
       contact: merged.contact || {},
       license: merged.license || {},
       statutory: merged.statutory || {},
-      admin: merged.admin || {}
+      admin: {
+        employeeCode: this.employeeId || merged.admin?.employeeCode || '',
+        name: merged.admin?.name || (this.adminName !== 'Hospital Admin' ? this.adminName : '') || '',
+        phone: (merged.admin?.phone || this.adminMobile || '').toString().replace(/\D/g, '').slice(-10),
+        email: merged.admin?.email || adminEmailJwt || '',
+        designation: merged.admin?.designation || ''
+      }
     });
 
     try {
@@ -475,15 +504,20 @@ export class HospitalPortalComponent implements OnInit {
     }, {});
 
     this.cachedProfile = profile;
-    if (profile?.hospitalDetails?.name) this.hospitalName = profile.hospitalDetails.name;
-    if (profile?.hospitalDetails?.registrationNumber) this.registrationNumber = profile.hospitalDetails.registrationNumber;
     if (profile?.admin?.name && (!this.adminName || this.adminName === 'Hospital Admin')) {
       this.adminName = profile.admin.name;
     }
+    const cachedHospName = profile?.hospitalDetails?.name || profile?.hospitalName || '';
+    if (cachedHospName && cachedHospName !== this.adminName) {
+      this.hospitalName = cachedHospName;
+    } else if (this.hospitalName === this.adminName) {
+      this.hospitalName = '';
+    }
+    if (profile?.hospitalDetails?.registrationNumber) this.registrationNumber = profile.hospitalDetails.registrationNumber;
 
     this.editForm.patchValue({
       hospitalDetails: {
-        name: profile?.hospitalDetails?.name || this.hospitalName || '',
+        name: this.hospitalName || '',
         registrationNumber: profile?.hospitalDetails?.registrationNumber || '',
         typeId: profile?.hospitalDetails?.typeId ?? '',
         yearOfEstablishment: profile?.hospitalDetails?.yearOfEstablishment ?? ''
@@ -519,13 +553,26 @@ export class HospitalPortalComponent implements OnInit {
         ifsc: profile?.statutory?.ifsc || ''
       },
       admin: {
-        employeeCode: profile?.admin?.employeeCode || '',
-        name: profile?.admin?.name || this.adminName || '',
-        phone: profile?.admin?.phone || this.adminMobile || '',
-        email: profile?.admin?.email || '',
+        employeeCode: this.employeeId || profile?.employeeId || profile?.admin?.employeeId || profile?.admin?.employeeCode || '',
+        name: profile?.admin?.name || profile?.admin?.adminName || (this.adminName !== 'Hospital Admin' ? this.adminName : '') || '',
+        phone: (profile?.admin?.phone || profile?.admin?.mobileNumber || this.adminMobile || '').toString().replace(/\D/g, '').slice(-10),
+        email: profile?.admin?.email || profile?.admin?.adminEmail || this.getJwtClaim('email') || '',
         designation: profile?.admin?.designation || ''
       }
     });
+  }
+
+  private getJwtClaim(claim: string): string {
+    try {
+      const token = (localStorage.getItem('hospitalAccessToken') || localStorage.getItem('accessToken') || '').trim();
+      const parts = token.split('.');
+      if (parts.length < 2) return '';
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const val = payload?.[claim];
+      return val != null ? String(val).trim() : '';
+    } catch {
+      return '';
+    }
   }
 
   switchTab(tab: 'overview' | 'edit'): void {
@@ -586,7 +633,11 @@ export class HospitalPortalComponent implements OnInit {
     const stat = cleanSection(raw.statutory, ['gstin', 'pan', 'ifsc']);
     if (stat) payload.statutory = stat;
 
-    const adm = cleanSection(raw.admin);
+    const adm = cleanSection({
+      name: raw.admin?.name,
+      email: raw.admin?.email,
+      designation: raw.admin?.designation
+    });
     if (adm) payload.admin = adm;
 
     return payload;
