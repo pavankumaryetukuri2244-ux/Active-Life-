@@ -91,9 +91,12 @@ export interface DoctorProfileData {
 }
 
 export interface SlotConfigInfo {
-  slotDuration: { id: number; durationMinutes: number; displayName: string };
-  consultationFee: number;
-  isConfigured: boolean;
+  doctorId?: number;
+  doctorName?: string;
+  slotDuration: { id: number; durationMinutes: number; displayName: string } | null;
+  consultationFee: number | null;
+  isConfigured?: boolean;
+  totalSlots?: number;
 }
 
 export interface ScheduleTimeObject {

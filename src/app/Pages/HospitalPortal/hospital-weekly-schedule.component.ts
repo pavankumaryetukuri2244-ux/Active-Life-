@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DoctorService } from '../../services/doctor.service';
-import { DoctorProfileData } from '../../core/models/doctor-api.models';
+import { DoctorProfileData, SlotConfigInfo } from '../../core/models/doctor-api.models';
 
 interface WeeklySessionDraft {
   startTime: string;
@@ -49,7 +49,16 @@ const WEEK_DAYS = [
 })
 export class HospitalWeeklyScheduleComponent implements OnInit {
   doctors: DoctorProfileData[] = [];
+  slotDurationOptions: Array<{ id: number; durationMinutes: number; displayName: string }> = [];
   selectedDoctorId = '';
+  slotDurationId: number | '' = '';
+  consultationFee: number | null = null;
+  isSlotConfigured = false;
+  isLoadingSlotConfig = false;
+  isSavingSlotConfig = false;
+  slotConfigError = '';
+  slotConfigMessage = '';
+  slotDurationLoadError = '';
   days: WeeklyDayDraft[] = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], saving: false, error: '' }));
   hospitals: Array<{ id: number; hospitalName: string }> = [];
   offlineAppointments = false;
@@ -60,8 +69,13 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
 
   constructor(private doctorService: DoctorService) {}
 
+  get selectedDoctorName(): string {
+    return this.doctors.find(doctor => String(doctor.id) === this.selectedDoctorId)?.fullName || 'selected doctor';
+  }
+
   ngOnInit(): void {
     this.loadDoctors();
+    this.loadSlotDurationOptions();
   }
 
   async loadDoctors(): Promise<void> {
@@ -76,7 +90,7 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     }
     if (this.doctors.length === 1) {
       this.selectedDoctorId = String(this.doctors[0].id);
-      await this.loadSchedule();
+      await Promise.all([this.loadSchedule(), this.loadSlotConfiguration()]);
     }
   }
 
@@ -85,7 +99,79 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     this.errorMessage = '';
     this.days = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], saving: false, error: '' }));
     this.hospitals = [];
-    if (this.selectedDoctorId) await this.loadSchedule();
+    this.slotDurationId = '';
+    this.consultationFee = null;
+    this.isSlotConfigured = false;
+    this.slotConfigError = '';
+    this.slotConfigMessage = '';
+    if (this.selectedDoctorId) await Promise.all([this.loadSchedule(), this.loadSlotConfiguration()]);
+  }
+
+  async loadSlotDurationOptions(): Promise<void> {
+    this.slotDurationLoadError = '';
+    const result = await this.doctorService.getSlotDurationOptions();
+    this.slotDurationOptions = result.success && Array.isArray(result.data) ? result.data : [];
+    if (!result.success || this.slotDurationOptions.length === 0) {
+      this.slotDurationLoadError = result.message || 'Slot durations could not be loaded from master data.';
+    }
+  }
+
+  async loadSlotConfiguration(): Promise<void> {
+    const doctorId = Number(this.selectedDoctorId);
+    if (!Number.isInteger(doctorId) || doctorId <= 0) return;
+    this.isLoadingSlotConfig = true;
+    this.slotConfigError = '';
+    this.slotConfigMessage = '';
+    const result = await this.doctorService.getSlotConfiguration(doctorId);
+    this.isLoadingSlotConfig = false;
+    if (!result.success || !result.data) {
+      this.isSlotConfigured = false;
+      this.slotDurationId = '';
+      this.consultationFee = null;
+      this.slotConfigError = result.message || 'Could not load this doctor’s slot configuration.';
+      return;
+    }
+
+    const config = result.data as SlotConfigInfo & { slotDurationId?: number; fee?: number };
+    const durationId = Number(config.slotDuration?.id ?? config.slotDurationId ?? 0);
+    this.slotDurationId = durationId > 0 ? durationId : '';
+    this.consultationFee = config.consultationFee ?? config.fee ?? null;
+    this.isSlotConfigured = Boolean(config.isConfigured ?? (durationId > 0 && this.consultationFee != null));
+  }
+
+  async saveSlotConfiguration(): Promise<void> {
+    const doctorId = Number(this.selectedDoctorId);
+    const durationId = Number(this.slotDurationId);
+    const fee = Number(this.consultationFee);
+    this.slotConfigError = '';
+    this.slotConfigMessage = '';
+
+    if (!Number.isInteger(doctorId) || doctorId <= 0) {
+      this.slotConfigError = 'Select a hospital doctor first.';
+      return;
+    }
+    if (!this.slotDurationOptions.some(option => option.id === durationId)) {
+      this.slotConfigError = 'Choose a slot duration from the available master data.';
+      return;
+    }
+    if (!Number.isFinite(fee) || fee < 0) {
+      this.slotConfigError = 'Consultation fee must be 0 or greater.';
+      return;
+    }
+
+    this.isSavingSlotConfig = true;
+    const result = await this.doctorService.updateSlotConfiguration(durationId, fee, doctorId);
+    this.isSavingSlotConfig = false;
+    if (!result.success) {
+      this.slotConfigError = result.message || 'Could not save slot configuration.';
+      return;
+    }
+
+    await this.loadSlotConfiguration();
+    if (!this.slotConfigError) {
+      this.slotConfigMessage = result.message || 'Slot configuration saved.';
+      this.isSlotConfigured = true;
+    }
   }
 
   async loadSchedule(): Promise<void> {

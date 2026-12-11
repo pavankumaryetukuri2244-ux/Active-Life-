@@ -117,5 +117,58 @@
         </section>
       }
     </div>
+
+    <section class="hws-card mt-4" aria-labelledby="slotConfigTitle">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div>
+          <h2 id="slotConfigTitle" class="h5 fw-bold mb-1">Slot Configuration</h2>
+          <p class="small text-muted mb-0">Set the slot duration and consultation fee for {{ selectedDoctorName }}. These settings apply across the doctor’s days.</p>
+        </div>
+        @if (isSlotConfigured) {
+          <span class="badge text-bg-success">Configured</span>
+        } @else if (!isLoadingSlotConfig) {
+          <span class="badge text-bg-secondary">Not configured</span>
+        }
+      </div>
+
+      @if (slotConfigError) {
+        <div class="alert alert-danger py-2 mb-3">{{ slotConfigError }}</div>
+      }
+      @if (slotConfigMessage) {
+        <div class="alert alert-success py-2 mb-3">{{ slotConfigMessage }}</div>
+      }
+      @if (slotDurationLoadError) {
+        <div class="alert alert-warning py-2 mb-3">{{ slotDurationLoadError }}</div>
+      }
+      @if (isLoadingSlotConfig) {
+        <div class="text-muted small py-2">Loading slot configuration…</div>
+      }
+
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label fw-semibold" for="slotDuration">Slot duration</label>
+          <select id="slotDuration" class="hws-input" [(ngModel)]="slotDurationId"
+            [disabled]="isLoadingSlotConfig || isSavingSlotConfig || slotDurationOptions.length === 0">
+            <option value="">Choose duration</option>
+            @for (duration of slotDurationOptions; track duration.id) {
+              <option [ngValue]="duration.id">{{ duration.displayName }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="consultationFee">Consultation fee</label>
+          <input id="consultationFee" type="number" class="hws-input" min="0" step="0.01"
+            [(ngModel)]="consultationFee" [disabled]="isLoadingSlotConfig || isSavingSlotConfig">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button type="button" class="btn btn-outline-primary flex-fill" (click)="loadSlotConfiguration()"
+            [disabled]="isLoadingSlotConfig || isSavingSlotConfig">Refresh</button>
+          <button type="button" class="btn btn-primary flex-fill" (click)="saveSlotConfiguration()"
+            [disabled]="isLoadingSlotConfig || isSavingSlotConfig || slotDurationOptions.length === 0">
+            @if (isSavingSlotConfig) { Saving… } @else { Save }
+          </button>
+        </div>
+      </div>
+    </section>
   }
 </div>

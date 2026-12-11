@@ -561,12 +561,16 @@ export class DoctorService {
   }
 
   // 3. SLOTS & SCHEDULES
-  async getSlotConfiguration(): Promise<ServiceResult<SlotConfigInfo>> {
+  async getSlotConfiguration(doctorId?: number | null): Promise<ServiceResult<SlotConfigInfo>> {
     try {
+      const query = doctorId && Number(doctorId) > 0 ? `?doctorId=${encodeURIComponent(String(doctorId))}` : '';
       const res = await firstValueFrom(
         this.http.post<ApiResponse<SlotConfigInfo>>(
-          `${this.baseUrl}/doctors/slot-configuration/get`,
-          {},
+          `${this.baseUrl}/doctors/slot-configuration/get${query}`,
+          // Keep doctorId in the body for deployments that have not yet bound
+          // the documented query parameter. The query value remains preferred
+          // by newer server versions.
+          doctorId && Number(doctorId) > 0 ? { doctorId: Number(doctorId) } : {},
           { headers: this.getAuthHeaders() }
         )
       );
@@ -581,12 +585,14 @@ export class DoctorService {
     }
   }
 
-  async updateSlotConfiguration(slotDurationId: number, consultationFee: number): Promise<ServiceResult<any>> {
+  async updateSlotConfiguration(slotDurationId: number, consultationFee: number, doctorId?: number | null): Promise<ServiceResult<any>> {
     try {
+      const payload: Record<string, number> = { slotDurationId, consultationFee };
+      if (doctorId && Number(doctorId) > 0) payload['doctorId'] = Number(doctorId);
       const res = await firstValueFrom(
         this.http.post<ApiResponse<any>>(
           `${this.baseUrl}/doctors/slot-configuration`,
-          { slotDurationId, consultationFee },
+          payload,
           { headers: this.getAuthHeaders() }
         )
       );
@@ -598,6 +604,33 @@ export class DoctorService {
       };
     } catch (err) {
       return this.mapHttpError(err, 'Failed to update slot configuration.');
+    }
+  }
+
+  async getSlotDurationOptions(): Promise<ServiceResult<Array<{ id: number; durationMinutes: number; displayName: string }>>> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<ApiResponse<any>>(
+          `${this.baseUrl}/master-data/all`,
+          {},
+          { headers: this.getAuthHeaders() }
+        )
+      );
+      const data = res?.data?.data || res?.data || res;
+      const raw = data?.slotDurations;
+      const options = Array.isArray(raw) ? raw.map((item: any) => ({
+        id: Number(item?.id),
+        durationMinutes: Number(item?.durationMinutes ?? item?.minutes),
+        displayName: String(item?.displayName || item?.name || `${Number(item?.durationMinutes ?? item?.minutes)} Minutes`)
+      })).filter((item: any) => Number.isInteger(item.id) && item.id > 0 && Number.isFinite(item.durationMinutes) && item.durationMinutes > 0) : [];
+      return {
+        success: options.length > 0,
+        data: options,
+        message: options.length > 0 ? (res?.message || '') : 'Slot duration options were not returned by master data.',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to load slot duration options.');
     }
   }
 
