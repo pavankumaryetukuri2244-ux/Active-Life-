@@ -749,7 +749,10 @@ export class HospitalPortalComponent implements OnInit {
   private clearHospitalSession(): void {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('accessToken');
+    localStorage.removeItem('hospitalAccessToken');
     localStorage.removeItem('refreshToken');
+    localStorage.removeItem('tempDoctorToken');
+    localStorage.removeItem('doctor_token');
     localStorage.removeItem('tokenType');
     localStorage.removeItem('expiresIn');
     localStorage.removeItem('userRole');
@@ -760,6 +763,9 @@ export class HospitalPortalComponent implements OnInit {
     localStorage.removeItem('hospitalAdminName');
     localStorage.removeItem('hospitalAdminMobile');
     localStorage.removeItem('hospitalCountryCode');
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('hospitalAccessToken');
+    sessionStorage.removeItem('refreshToken');
     this.isLoggingOut = false;
     this.router.navigate(['/pages/login-boxed'], { queryParams: { portal: 'hospital' } });
   }

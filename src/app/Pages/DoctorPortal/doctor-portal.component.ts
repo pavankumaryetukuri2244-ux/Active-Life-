@@ -593,8 +593,12 @@ export class DoctorPortalComponent implements OnInit {
 
   private clearDoctorSession(): void {
     localStorage.removeItem('accessToken');
+    localStorage.removeItem('hospitalAccessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('doctor_token');
+    localStorage.removeItem('tempDoctorToken');
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('refreshToken');
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userRole');
     localStorage.removeItem('doctorPortalState');

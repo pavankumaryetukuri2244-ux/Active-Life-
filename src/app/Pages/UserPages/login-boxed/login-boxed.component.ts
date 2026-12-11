@@ -1649,7 +1649,25 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }, 120);
   }
 
+  private clearStoredAuthTokens(): void {
+    for (const key of ['accessToken', 'hospitalAccessToken', 'refreshToken', 'tempDoctorToken', 'doctor_token']) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+    localStorage.removeItem('tokenType');
+    localStorage.removeItem('expiresIn');
+    localStorage.removeItem('refreshExpiresIn');
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userRole');
+    this.CF.SetLS$('accessToken', '');
+    this.CF.SetLS$('isLoggedIn', 'false');
+    this.CF.refreshLogin$.next(false);
+    this.CF.showAuth = true;
+    localStorage.removeItem('accessToken');
+  }
+
   private loginAdminWithEmail(emailInput: string, password: string): void {
+    this.clearStoredAuthTokens();
     this.success = true;
     const requestBody = {
       email: emailInput,
@@ -1659,8 +1677,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.webApiService.LoginAdmin(requestBody).subscribe({
       next: (response: any) => {
         this.success = false;
-        if (response && (response.success || response.data?.accessToken || response.accessToken)) {
-          const accessToken = (response.data?.accessToken || response.accessToken || response.data?.token || response.token || '').trim();
+        const accessToken = (response?.data?.accessToken || response?.accessToken || response?.data?.token || response?.token || '').trim();
+        if (response && accessToken && (response.success || response.data?.accessToken || response.accessToken)) {
           const tokenType = response.data?.tokenType || response.tokenType || 'Bearer';
           const expiresIn = response.data?.expiresIn != null ? String(response.data.expiresIn) : '43200';
           const enteredEmail = emailInput.toLowerCase();
@@ -1744,6 +1762,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   private loginDoctorWithMobile(countryCode: string, mobileNumber: string, password: string): void {
+    this.clearStoredAuthTokens();
     this.success = true;
     const cleanPassword = (password || '').trim();
     const payload = {
@@ -1945,6 +1964,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   private loginHospitalAdminWithMobile(countryCode: string, mobileNumber: string, password: string): void {
+    this.clearStoredAuthTokens();
     this.success = true;
     const cleanPassword = (password || '').trim();
     const tenDigitMobile = mobileNumber.replace(/\D/g, '').slice(-10);
