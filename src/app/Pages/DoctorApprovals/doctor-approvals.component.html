@@ -35,7 +35,7 @@
     <div class="col-sm-6 col-md-4 mb-3 mb-md-0">
       <div class="da-stat-card da-stat-card-yellow">
         <span class="da-stat-label">Pending Review</span>
-        <h2 class="da-stat-number da-stat-val-yellow">{{ pendingCount }}</h2>
+        <h2 class="da-stat-number da-stat-val-yellow">{{ serverPendingCount ?? '—' }}</h2>
       </div>
     </div>
 
@@ -43,7 +43,7 @@
     <div class="col-sm-6 col-md-4 mb-3 mb-md-0">
       <div class="da-stat-card da-stat-card-green">
         <span class="da-stat-label">Approved</span>
-        <h2 class="da-stat-number da-stat-val-green">{{ approvedCount }}</h2>
+        <h2 class="da-stat-number da-stat-val-green">{{ serverApprovedCount ?? '—' }}</h2>
       </div>
     </div>
 
@@ -51,7 +51,7 @@
     <div class="col-sm-6 col-md-4 mb-3 mb-md-0">
       <div class="da-stat-card da-stat-card-red">
         <span class="da-stat-label">Rejected</span>
-        <h2 class="da-stat-number da-stat-val-red">{{ rejectedCount }}</h2>
+        <h2 class="da-stat-number da-stat-val-red">{{ serverRejectedCount ?? '—' }}</h2>
       </div>
     </div>
   </div>

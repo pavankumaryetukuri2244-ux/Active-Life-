@@ -642,36 +642,6 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
   public serverRejectedCount: number | null = null;
   public serverTotalCount: number | null = null;
 
-  public get pendingCount(): number {
-    if (this.requests && this.requests.length > 0) {
-      return this.requests.filter(r => (r.status || '').toLowerCase() === 'pending').length;
-    }
-    if (this.serverPendingCount !== null && this.serverPendingCount !== undefined) {
-      return this.serverPendingCount;
-    }
-    return 0;
-  }
-
-  public get approvedCount(): number {
-    if (this.requests && this.requests.length > 0) {
-      return this.requests.filter(r => (r.status || '').toLowerCase() === 'approved').length;
-    }
-    if (this.serverApprovedCount !== null && this.serverApprovedCount !== undefined) {
-      return this.serverApprovedCount;
-    }
-    return 0;
-  }
-
-  public get rejectedCount(): number {
-    if (this.requests && this.requests.length > 0) {
-      return this.requests.filter(r => (r.status || '').toLowerCase() === 'rejected').length;
-    }
-    if (this.serverRejectedCount !== null && this.serverRejectedCount !== undefined) {
-      return this.serverRejectedCount;
-    }
-    return 0;
-  }
-
   // Selected item for Review Modal
   public selectedItem: DoctorApprovalItem | null = null;
   public isReviewModalOpen: boolean = false;
@@ -893,19 +863,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
         // 1. Extract Stats directly from the API response
         const d = res?.data || res || {};
-        const stats = d.stats || d.statistics || res?.stats || res?.statistics;
-        if (stats) {
-          if (stats.pending !== undefined) this.serverPendingCount = Number(stats.pending);
-          if (stats.approved !== undefined) this.serverApprovedCount = Number(stats.approved);
-          if (stats.rejected !== undefined) this.serverRejectedCount = Number(stats.rejected);
-          if (stats.total !== undefined) this.serverTotalCount = Number(stats.total);
-          console.log('[DoctorApprovals] Extracted server stats:', {
-            pending: this.serverPendingCount,
-            approved: this.serverApprovedCount,
-            rejected: this.serverRejectedCount,
-            total: this.serverTotalCount
-          });
-        }
+        this.readApiApprovalCounts(res);
 
         // 2. Extract doctor approvals array across all possible structures
         if (Array.isArray(d.data)) {
@@ -970,7 +928,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
           this.updateStats();
 
           // Switch away from Pending only if server returned 0 pending requests after stats are computed
-          if (this.pendingCount === 0 && this.activeTab === 'Pending' && this.requests.length > 0) {
+          if (this.serverPendingCount === 0 && this.activeTab === 'Pending' && this.requests.length > 0) {
             this.activeTab = 'All';
           }
 
@@ -1305,13 +1263,35 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
   }
 
   public updateStats(): void {
-    if (this.requests && this.requests.length > 0) {
-      this.serverPendingCount = this.requests.filter(r => (r.status || '').toLowerCase() === 'pending').length;
-      this.serverApprovedCount = this.requests.filter(r => (r.status || '').toLowerCase() === 'approved').length;
-      this.serverRejectedCount = this.requests.filter(r => (r.status || '').toLowerCase() === 'rejected').length;
-      this.serverTotalCount = this.requests.length;
-    }
     this.cdr.markForCheck();
+  }
+
+  private readApiApprovalCounts(response: any): void {
+    const root = response?.data ?? response ?? {};
+    const sources = [
+      root?.stats, root?.statistics, root?.counts, root?.summary,
+      response?.stats, response?.statistics, response?.counts, response?.summary,
+      root?.data?.stats, root?.data?.statistics, root?.data?.counts, root?.data?.summary,
+      root, response
+    ].filter(value => value && typeof value === 'object');
+
+    const readCount = (keys: string[]): number | null => {
+      for (const source of sources) {
+        for (const key of keys) {
+          const value = source[key];
+          if (value !== undefined && value !== null && value !== '') {
+            const count = Number(value);
+            if (Number.isFinite(count)) return count;
+          }
+        }
+      }
+      return null;
+    };
+
+    this.serverPendingCount = readCount(['pending', 'pendingCount', 'pendingReview', 'pendingReviewCount', 'pendingDoctorsCount', 'totalPending']);
+    this.serverApprovedCount = readCount(['approved', 'approvedCount', 'approvedDoctorsCount', 'totalApproved']);
+    this.serverRejectedCount = readCount(['rejected', 'rejectedCount', 'rejectedDoctorsCount', 'totalRejected']);
+    this.serverTotalCount = readCount(['total', 'totalCount', 'totalDoctors', 'totalElements']);
   }
 
   public applyFilters(): void {
@@ -1406,6 +1386,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
     this.webApiService.UpdateDoctorApprovalStatus(payload).subscribe({
       next: () => {
         markApprovedLocally();
+        this.loadApprovals();
       },
       error: (err: any) => {
         const errMsg = err?.error?.message || err?.message || '';
@@ -1509,6 +1490,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
     this.webApiService.UpdateDoctorApprovalStatus(payload).subscribe({
       next: () => {
         markRejectedLocally();
+        this.loadApprovals();
       },
       error: (err: any) => {
         const errMsg = err?.error?.message || err?.message || '';
@@ -1532,7 +1514,6 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
   private applyStatusChange(item: DoctorApprovalItem, status: 'Approved' | 'Rejected', reason?: string): void {
     const numId = item.numericId || this.extractNumber(item.id);
-    const prevStatus = item.status;
 
     if (status === 'Approved') {
       if (item.documents && item.documents.length > 0) {
@@ -1618,21 +1599,6 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
     this.saveToStorage();
     if (status === 'Approved' || status === 'Rejected') {
       this.syncWithDoctorManagement(item, status);
-    }
-    if (status === 'Approved') {
-      if (prevStatus === 'Pending') {
-        if (this.serverPendingCount !== null && this.serverPendingCount > 0) this.serverPendingCount--;
-      } else if (prevStatus === 'Rejected') {
-        if (this.serverRejectedCount !== null && this.serverRejectedCount > 0) this.serverRejectedCount--;
-      }
-      if (this.serverApprovedCount !== null) this.serverApprovedCount++;
-    } else if (status === 'Rejected') {
-      if (prevStatus === 'Pending') {
-        if (this.serverPendingCount !== null && this.serverPendingCount > 0) this.serverPendingCount--;
-      } else if (prevStatus === 'Approved') {
-        if (this.serverApprovedCount !== null && this.serverApprovedCount > 0) this.serverApprovedCount--;
-      }
-      if (this.serverRejectedCount !== null) this.serverRejectedCount++;
     }
     this.updateStats();
     this.applyFilters();
