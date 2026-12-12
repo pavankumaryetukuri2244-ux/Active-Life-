@@ -1,10 +1,11 @@
-import { Component, HostListener, OnInit, afterNextRender, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { ThemeOptions } from '../../../theme-options';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { ConfigService } from '../../../ThemeOptions/store/config.service';
 import { ConfigState } from '../../../ThemeOptions/store/config.state';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WebapiService } from '../../../services/webapi.service';
+import { DoctorService } from '../../../services/doctor.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -427,7 +428,7 @@ import { WebapiService } from '../../../services/webapi.service';
     }
   `]
 })
-export class SidebarComponent implements OnInit {
+export class SidebarComponent implements OnInit, OnDestroy {
   public extraParameter: string | undefined;
   public openMenus: string[] = [];
   public activeSubItem: string = '';
@@ -437,6 +438,8 @@ export class SidebarComponent implements OnInit {
   public isLoggingOut: boolean = false;
   public isDoctorPortal: boolean = false;
   public isHospitalPortal: boolean = false;
+  public isHospitalLicenseExpired: boolean = false;
+  private licenseSub?: Subscription;
   public adminName: string = 'Admin User';
   public adminEmail: string = 'admin@health.com';
   public adminInitial: string = 'A';
@@ -547,7 +550,9 @@ export class SidebarComponent implements OnInit {
     private activatedRoute: ActivatedRoute,
     private configService: ConfigService,
     private router: Router,
-    private webApiService: WebapiService
+    private webApiService: WebapiService,
+    private doctorService: DoctorService,
+    private cdr: ChangeDetectorRef
   ) {
     this.config$ = this.configService.config$;
 
@@ -581,6 +586,14 @@ export class SidebarComponent implements OnInit {
   ngOnInit() {
     this.loadAdminProfile();
 
+    this.licenseSub = this.doctorService.hospitalLicenseStatus$.subscribe(status => {
+      this.isHospitalLicenseExpired = Boolean(status?.licenseExpired);
+      this.cdr.markForCheck();
+    });
+    if (this.isHospitalPortal && !this.doctorService.currentHospitalLicenseStatus) {
+      this.doctorService.getHospitalLicenseStatus(false);
+    }
+
     // Get the extraParameter from the route to determine which menu should be open
     this.extraParameter = this.activatedRoute.snapshot.firstChild?.data['extraParameter'];
 
@@ -588,6 +601,14 @@ export class SidebarComponent implements OnInit {
     if (this.extraParameter) {
       this.openMenus = [this.extraParameter];
     }
+  }
+
+  ngOnDestroy(): void {
+    this.licenseSub?.unsubscribe();
+  }
+
+  isHospitalMenuDisabled(item: any): boolean {
+    return this.isHospitalPortal && this.isHospitalLicenseExpired && item?.route !== '/hospital/dashboard';
   }
 
   loadAdminProfile(): void {
@@ -841,6 +862,7 @@ export class SidebarComponent implements OnInit {
 
   private cleanupAndRedirect(): void {
     this.isLoggingOut = false;
+    this.doctorService.clearHospitalLicenseStatus();
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('accessToken');
     localStorage.removeItem('hospitalAccessToken');

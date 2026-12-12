@@ -129,7 +129,7 @@
                   </div>
                   <div class="col-md-6">
                     <label class="hr-label">Year of Establishment *</label>
-                    <input type="number" class="hr-input" formControlName="yearOfEstablishment" min="1800" [max]="currentYear" placeholder="e.g. 2015" />
+                    <input type="number" class="hr-input" formControlName="yearOfEstablishment" placeholder="e.g. 1998" />
                     @if (registerForm.get('hospitalDetails.yearOfEstablishment')?.touched && registerForm.get('hospitalDetails.yearOfEstablishment')?.invalid) {
                       <div class="hr-err">Enter a valid establishment year.</div>
                     }
@@ -225,7 +225,7 @@
                   </div>
                   <div class="col-md-6">
                     <label class="hr-label">Website (Optional)</label>
-                    <input type="url" class="hr-input" formControlName="website" maxlength="200" placeholder="e.g. https://citycare.com" />
+                    <input type="text" class="hr-input" formControlName="website" maxlength="200" placeholder="e.g. https://citycare.com" />
                   </div>
                   <div class="col-md-6">
                     <label class="hr-label">Emergency Contact (Optional)</label>
@@ -242,19 +242,23 @@
                 <div class="row g-3">
                   <div class="col-md-6">
                     <label class="hr-label">License Number * (max 50 chars)</label>
-                    <input type="text" class="hr-input" formControlName="licenseNumber" maxlength="50" placeholder="e.g. LIC-TS-99881" />
+                    <input type="text" class="hr-input" formControlName="licenseNumber" maxlength="50" placeholder="e.g. LIC-001" />
                     @if (registerForm.get('license.licenseNumber')?.touched && registerForm.get('license.licenseNumber')?.invalid) {
                       <div class="hr-err">License number is required.</div>
                     }
                   </div>
-                  <div class="col-md-3">
+                  <div class="col-md-2">
                     <label class="hr-label">Valid From *</label>
                     <input type="date" class="hr-input" formControlName="validFrom" />
                     @if (registerForm.get('license.validFrom')?.touched && registerForm.get('license.validFrom')?.invalid) {
                       <div class="hr-err">Required.</div>
                     }
                   </div>
-                  <div class="col-md-3">
+                  <div class="col-md-2">
+                    <label class="hr-label">Valid To (Optional)</label>
+                    <input type="date" class="hr-input" formControlName="validTo" />
+                  </div>
+                  <div class="col-md-2">
                     <label class="hr-label">License Expiry * (Future)</label>
                     <input type="date" class="hr-input" formControlName="licenseExpiry" [min]="getTodayDate()" />
                     @if (registerForm.get('license.licenseExpiry')?.touched && registerForm.get('license.licenseExpiry')?.invalid) {
@@ -262,9 +266,9 @@
                     }
                   </div>
                   <div class="col-12">
-                    <label class="hr-label">License Document Path (max 500 chars)</label>
+                    <label class="hr-label">License Document Path (Optional, max 500 chars)</label>
                     <div class="d-flex gap-2">
-                      <input type="text" class="hr-input" formControlName="documentPath" maxlength="500" placeholder="/docs/license.pdf" />
+                      <input type="text" class="hr-input" formControlName="documentPath" maxlength="500" placeholder="PENDING_UPLOAD" />
                       <label class="btn btn-outline-primary mb-0 d-flex align-items-center" style="border-radius: 10px; white-space: nowrap; cursor: pointer;">
                         Choose File
                         <input type="file" class="d-none" accept=".pdf,image/*" (change)="onLicenseFilePicked($event)" />
@@ -291,7 +295,7 @@
                 <div class="row g-3">
                   <div class="col-md-4">
                     <label class="hr-label">GSTIN (max 15 chars)</label>
-                    <input type="text" class="hr-input" formControlName="gstin" maxlength="15" placeholder="e.g. 36ABCDE1234F1Z5" />
+                    <input type="text" class="hr-input" formControlName="gstin" maxlength="15" placeholder="e.g. 27ABCDE1234F1Z5" />
                   </div>
                   <div class="col-md-4">
                     <label class="hr-label">PAN (max 10 chars)</label>
@@ -299,7 +303,7 @@
                   </div>
                   <div class="col-md-4">
                     <label class="hr-label">IFSC Code (max 11 chars)</label>
-                    <input type="text" class="hr-input" formControlName="ifsc" maxlength="11" placeholder="e.g. HDFC0001234" />
+                    <input type="text" class="hr-input" formControlName="ifsc" maxlength="11" placeholder="e.g. BANK0001234" />
                   </div>
                   <div class="col-md-6">
                     <label class="hr-label">Bank Account Holder</label>
@@ -334,10 +338,10 @@
                     <input type="text" class="hr-input" formControlName="designation" placeholder="e.g. Medical Director" />
                   </div>
                   <div class="col-md-6">
-                    <label class="hr-label">Admin Mobile Number * (10 digits, used for Login)</label>
-                    <input type="tel" class="hr-input" formControlName="phone" maxlength="10" placeholder="e.g. 9876543210" />
+                    <label class="hr-label">Admin Mobile Number * (7-15 digits, optional +)</label>
+                    <input type="tel" class="hr-input" formControlName="phone" maxlength="16" placeholder="e.g. +919876543210" />
                     @if (registerForm.get('admin.phone')?.touched && registerForm.get('admin.phone')?.invalid) {
-                      <div class="hr-err">Enter a valid 10-digit mobile number starting with 6-9.</div>
+                      <div class="hr-err">Enter a valid phone number (7-15 digits, optional +).</div>
                     }
                   </div>
                   <div class="col-md-6">

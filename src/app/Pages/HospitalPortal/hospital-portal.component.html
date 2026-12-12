@@ -1,5 +1,77 @@
 <div class="hp-page">
   @if (!isProfilePage) {
+    @if (isCheckingLicense && !licenseStatus) {
+      <div class="hp-card text-center py-5">
+        <div class="spinner-border text-primary mb-2" role="status"></div>
+        <div style="font-size: 14px; color: #64748B;">Checking hospital license status...</div>
+      </div>
+    } @else if (licenseStatus?.licenseExpired) {
+      <!-- Blocked: License Expired — Show ONLY License Renewal Screen -->
+      <div class="hp-card" style="max-width: 680px; margin: 20px auto; border-color: #FECACA;">
+        <div class="d-flex align-items-start gap-3 mb-4">
+          <div style="width: 48px; height: 48px; border-radius: 14px; background: #FEE2E2; color: #DC2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <span style="display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #DC2626; background: #FEE2E2; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;">
+              License Expired &bull; Access Restricted
+            </span>
+            <h1 style="font-size: 22px; font-weight: 700; margin: 0 0 6px 0; color: #0F172A;">
+              Renew Hospital License
+            </h1>
+            <p style="font-size: 13.5px; color: #475569; margin: 0;">
+              Your hospital license has expired{{ licenseStatus?.licenseExpiry ? ' (' + licenseStatus?.licenseExpiry + ')' : '' }}. Doctor management, consultations, prescriptions, block dates, weekly schedule, patients, and profile are disabled until you renew your license.
+            </p>
+          </div>
+        </div>
+
+        @if (licenseStatus?.licenseDocumentUrl) {
+          <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between" style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 13px;">
+            <span class="text-muted">Previous License Document:</span>
+            <a [href]="licenseStatus?.licenseDocumentUrl" target="_blank" rel="noopener" class="fw-semibold text-primary text-decoration-none">
+              View Document &nearr;
+            </a>
+          </div>
+        }
+
+        @if (renewalErrorMsg) {
+          <div class="alert alert-danger border-0 rounded-3 py-2 px-3 mb-3" style="font-size: 13px;">{{ renewalErrorMsg }}</div>
+        }
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="hp-label">New License Expiry Date *</label>
+            <input type="date" class="hp-input" [(ngModel)]="renewalExpiryDate" [min]="getTomorrowDateStr()" />
+            <div style="font-size: 11.5px; color: #64748B; margin-top: 4px;">Must be strictly later than today.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="hp-label">Renewed License Document (PDF/JPEG/PNG) *</label>
+            <input type="file" class="hp-input" accept=".pdf,image/jpeg,image/png,image/jpg" (change)="onRenewalFileSelected($event)" style="padding: 8px 12px;" />
+            @if (renewalFileName) {
+              <div style="font-size: 11.5px; color: #047857; margin-top: 4px;">Selected: {{ renewalFileName }}</div>
+            }
+          </div>
+        </div>
+
+        <button type="button" class="hp-btn-primary w-100" (click)="submitLicenseRenewal()" [disabled]="isRenewingLicense">
+          {{ isRenewingLicense ? 'Updating License...' : 'Update & Renew Hospital License' }}
+        </button>
+      </div>
+    } @else {
+      @if (renewalSuccessMsg) {
+        <div class="alert alert-success border-0 rounded-3 mb-3 py-2 px-3 fw-semibold" style="background: #ECFDF5; color: #047857; font-size: 13.5px;">
+          {{ renewalSuccessMsg }}
+        </div>
+      }
+      @if (licenseCheckError) {
+        <div class="alert alert-warning border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 13px;">
+          {{ licenseCheckError }}
+        </div>
+      }
     <!-- Dashboard Hero Card (Home only) -->
     <div class="hp-hero">
       <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
@@ -208,6 +280,7 @@
         }
       </div>
     </div>
+    }
   } @else {
     <!-- Hospital Profile Page (/hospital/profile) -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -296,8 +369,22 @@
             <div><span class="text-muted">Emergency Contact:</span> <strong>{{ cachedProfile?.contact?.emergencyContact || '—' }}</strong></div>
             <div><span class="text-muted">License Number:</span> <strong>{{ cachedProfile?.license?.licenseNumber || '—' }}</strong></div>
             <div><span class="text-muted">License Valid From:</span> <strong>{{ cachedProfile?.license?.validFrom || '—' }}</strong></div>
-            <div><span class="text-muted">License Expiry:</span> <strong>{{ cachedProfile?.license?.licenseExpiry || '—' }}</strong></div>
-            <div><span class="text-muted">License Document:</span> <strong>{{ cachedProfile?.license?.documentPath || '—' }}</strong></div>
+            <div><span class="text-muted">License Expiry:</span> <strong>{{ cachedProfile?.license?.licenseExpiry || licenseStatus?.licenseExpiry || '—' }}</strong></div>
+            <div>
+              <span class="text-muted">License Document:</span>
+              @if (cachedProfile?.license?.documentPath || licenseStatus?.licenseDocumentUrl) {
+                @let docUrl = cachedProfile?.license?.documentPath || licenseStatus?.licenseDocumentUrl || '';
+                @if (docUrl.startsWith('http://') || docUrl.startsWith('https://')) {
+                  <a [href]="docUrl" target="_blank" rel="noopener" class="fw-semibold text-primary text-decoration-none ms-1">
+                    View Document &nearr;
+                  </a>
+                } @else {
+                  <strong class="ms-1">{{ docUrl }}</strong>
+                }
+              } @else {
+                <strong class="ms-1">—</strong>
+              }
+            </div>
           </div>
         </div>
       </div>
@@ -507,5 +594,90 @@
       </div>
     </form>
     }
+  }
+
+  <!-- 10-Second Auto-Closing License Expiring Soon Warning Popup -->
+  @if (showExpiringWarningModal && licenseStatus?.warningRequired && !licenseStatus?.licenseExpired) {
+    <div (click)="closeExpiringSoonPopup()"
+      style="position: fixed; inset: 0; z-index: 1200; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 20px;">
+      <div (click)="$event.stopPropagation()"
+        style="width: 100%; max-width: 460px; background: #FFFFFF; border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); border: 1px solid #FDE68A;">
+        <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+          <div class="d-flex align-items-center gap-3">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: #FEF3C7; color: #D97706; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <div>
+              <h2 style="font-size: 18px; font-weight: 700; margin: 0; color: #0F172A;">License Expiring Soon</h2>
+              <div style="font-size: 12px; color: #B45309; font-weight: 600;">Auto-closing in {{ warningSecondsLeft }}s</div>
+            </div>
+          </div>
+          <button type="button" (click)="closeExpiringSoonPopup()" aria-label="Close"
+            style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: #F1F5F9; color: #475569; font-size: 18px; line-height: 1; cursor: pointer;">
+            &times;
+          </button>
+        </div>
+
+        <p style="font-size: 13.5px; color: #334155; margin: 0 0 18px 0;">
+          Your hospital license is set to expire on <strong>{{ licenseStatus?.licenseExpiry }}</strong> (within 1 month). Please renew your license before the expiry date to avoid interruption of portal modules.
+        </p>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light fw-semibold" style="border-radius: 10px; padding: 8px 16px;" (click)="closeExpiringSoonPopup()">
+            Close
+          </button>
+          <button type="button" class="btn btn-primary fw-semibold" style="border-radius: 10px; padding: 8px 16px;" (click)="openManualRenewalFromWarning()">
+            Renew License Now
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Optional Pre-Expiry Manual Renewal Modal (opened from Warning Popup) -->
+  @if (showManualRenewalModal) {
+    <div (click)="closeManualRenewalModal()"
+      style="position: fixed; inset: 0; z-index: 1200; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 20px;">
+      <div (click)="$event.stopPropagation()"
+        style="width: 100%; max-width: 520px; background: #FFFFFF; border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 style="font-size: 18px; font-weight: 700; margin: 0; color: #0F172A;">Renew Hospital License</h2>
+          <button type="button" (click)="closeManualRenewalModal()" aria-label="Close"
+            style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: #F1F5F9; color: #475569; font-size: 18px; line-height: 1; cursor: pointer;">
+            &times;
+          </button>
+        </div>
+
+        @if (renewalErrorMsg) {
+          <div class="alert alert-danger border-0 rounded-3 py-2 px-3 mb-3" style="font-size: 13px;">{{ renewalErrorMsg }}</div>
+        }
+
+        <div class="mb-3">
+          <label class="hp-label">New License Expiry Date *</label>
+          <input type="date" class="hp-input" [(ngModel)]="renewalExpiryDate" [min]="getTomorrowDateStr()" />
+        </div>
+
+        <div class="mb-4">
+          <label class="hp-label">Renewed License Document (PDF/JPEG/PNG) *</label>
+          <input type="file" class="hp-input" accept=".pdf,image/jpeg,image/png,image/jpg" (change)="onRenewalFileSelected($event)" style="padding: 8px 12px;" />
+          @if (renewalFileName) {
+            <div style="font-size: 11.5px; color: #047857; margin-top: 4px;">Selected: {{ renewalFileName }}</div>
+          }
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light fw-semibold" style="border-radius: 10px; padding: 8px 16px;" (click)="closeManualRenewalModal()" [disabled]="isRenewingLicense">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary fw-semibold" style="border-radius: 10px; padding: 8px 16px;" (click)="submitLicenseRenewal()" [disabled]="isRenewingLicense">
+            {{ isRenewingLicense ? 'Updating...' : 'Update & Renew License' }}
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </div>

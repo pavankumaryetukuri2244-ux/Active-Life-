@@ -1,9 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { WebapiService } from '../../services/webapi.service';
-import { DoctorService } from '../../services/doctor.service';
+import { DoctorService, HospitalLicenseStatus } from '../../services/doctor.service';
 import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '../../core/models/doctor-api.models';
 
 @Component({
@@ -135,7 +135,7 @@ import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '
     }
   `]
 })
-export class HospitalPortalComponent implements OnInit {
+export class HospitalPortalComponent implements OnInit, OnDestroy {
   isProfilePage = false;
   activeTab: 'overview' | 'edit' = 'overview';
 
@@ -167,6 +167,22 @@ export class HospitalPortalComponent implements OnInit {
   isLoadingMetrics = true;
   metricsError = '';
 
+  // Hospital License Status, 10s Expiry Warning Popup & Renewal
+  licenseStatus: HospitalLicenseStatus | null = null;
+  isCheckingLicense = true;
+  licenseCheckError = '';
+  showExpiringWarningModal = false;
+  warningSecondsLeft = 10;
+  showManualRenewalModal = false;
+  renewalExpiryDate = '';
+  renewalFile: File | null = null;
+  renewalFileName = '';
+  isRenewingLicense = false;
+  renewalErrorMsg = '';
+  renewalSuccessMsg = '';
+  private warningTimer: any = null;
+  private warningCountdownInterval: any = null;
+
   hospitalTypes = [
     { id: 1, name: 'Multi-Specialty Hospital' },
     { id: 2, name: 'Specialty Clinic / Nursing Home' },
@@ -194,8 +210,169 @@ export class HospitalPortalComponent implements OnInit {
     this.initEditForm();
     this.loadSessionAndCachedProfile();
     this.loadHospitalProfile();
+    this.checkHospitalLicenseStatus();
+  }
+
+  ngOnDestroy(): void {
+    this.clearWarningTimers();
+  }
+
+  private clearWarningTimers(): void {
+    if (this.warningTimer) {
+      clearTimeout(this.warningTimer);
+      this.warningTimer = null;
+    }
+    if (this.warningCountdownInterval) {
+      clearInterval(this.warningCountdownInterval);
+      this.warningCountdownInterval = null;
+    }
+  }
+
+  async checkHospitalLicenseStatus(): Promise<void> {
+    this.isCheckingLicense = true;
+    this.licenseCheckError = '';
+    const res = await this.doctorService.getHospitalLicenseStatus(true);
+    this.isCheckingLicense = false;
+
+    if (!res.success || !res.data) {
+      this.licenseCheckError = res.message || 'Unable to check hospital license status.';
+      if (!this.isProfilePage) {
+        this.loadDoctorsAndDashboardMetrics();
+      }
+      return;
+    }
+
+    this.licenseStatus = res.data;
+    if (res.data.licenseExpired) {
+      this.showExpiringWarningModal = false;
+      this.clearWarningTimers();
+      return;
+    }
+
     if (!this.isProfilePage) {
       this.loadDoctorsAndDashboardMetrics();
+      if (res.data.warningRequired) {
+        this.openExpiringSoonPopup();
+      } else {
+        this.showExpiringWarningModal = false;
+        this.clearWarningTimers();
+      }
+    }
+  }
+
+  private openExpiringSoonPopup(): void {
+    this.clearWarningTimers();
+    this.warningSecondsLeft = 10;
+    this.showExpiringWarningModal = true;
+    this.warningCountdownInterval = setInterval(() => {
+      if (this.warningSecondsLeft > 1) {
+        this.warningSecondsLeft--;
+      }
+    }, 1000);
+    this.warningTimer = setTimeout(() => {
+      this.closeExpiringSoonPopup();
+    }, 10000);
+  }
+
+  closeExpiringSoonPopup(): void {
+    this.showExpiringWarningModal = false;
+    this.clearWarningTimers();
+  }
+
+  openManualRenewalFromWarning(): void {
+    this.closeExpiringSoonPopup();
+    this.renewalErrorMsg = '';
+    this.renewalSuccessMsg = '';
+    this.showManualRenewalModal = true;
+  }
+
+  closeManualRenewalModal(): void {
+    this.showManualRenewalModal = false;
+    this.renewalErrorMsg = '';
+  }
+
+  getTomorrowDateStr(): string {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  getTodayDateStr(): string {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  onRenewalFileSelected(event: any): void {
+    this.renewalErrorMsg = '';
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) {
+      this.renewalFile = null;
+      this.renewalFileName = '';
+      return;
+    }
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    const nameLower = (file.name || '').toLowerCase();
+    const validExt = nameLower.endsWith('.pdf') || nameLower.endsWith('.jpg') || nameLower.endsWith('.jpeg') || nameLower.endsWith('.png');
+    if ((!allowedTypes.includes(file.type) && !validExt) || file.size <= 0) {
+      this.renewalFile = null;
+      this.renewalFileName = '';
+      this.renewalErrorMsg = 'Please select a non-empty PDF, JPEG, or PNG license document.';
+      return;
+    }
+    this.renewalFile = file;
+    this.renewalFileName = file.name;
+  }
+
+  async submitLicenseRenewal(): Promise<void> {
+    this.renewalErrorMsg = '';
+    this.renewalSuccessMsg = '';
+
+    const expiry = (this.renewalExpiryDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+      this.renewalErrorMsg = 'Please select a valid license expiry date (YYYY-MM-DD).';
+      return;
+    }
+    if (expiry <= this.getTodayDateStr()) {
+      this.renewalErrorMsg = 'License expiry date must be strictly later than today.';
+      return;
+    }
+    if (!this.renewalFile || this.renewalFile.size <= 0) {
+      this.renewalErrorMsg = 'Please upload a non-empty PDF, JPEG, or PNG license document.';
+      return;
+    }
+
+    this.isRenewingLicense = true;
+    const res = await this.doctorService.renewHospitalLicense(expiry, this.renewalFile);
+    this.isRenewingLicense = false;
+
+    if (!res.success || !res.data) {
+      this.renewalErrorMsg = res.message || 'Failed to renew hospital license.';
+      return;
+    }
+
+    this.licenseStatus = res.data;
+    this.renewalExpiryDate = '';
+    this.renewalFile = null;
+    this.renewalFileName = '';
+    this.showManualRenewalModal = false;
+    this.renewalSuccessMsg = res.message || 'Hospital license renewed successfully.';
+
+    if (!res.data.licenseExpired) {
+      this.loadHospitalProfile();
+      if (!this.isProfilePage) {
+        this.loadDoctorsAndDashboardMetrics();
+      }
+      if (res.data.warningRequired) {
+        this.openExpiringSoonPopup();
+      } else {
+        this.closeExpiringSoonPopup();
+      }
     }
   }
 
@@ -289,10 +466,10 @@ export class HospitalPortalComponent implements OnInit {
     };
     normalized.license = {
       ...license,
-      licenseNumber: license.licenseNumber || license.number || profile.licenseNumber,
-      validFrom: license.validFrom || profile.validFrom,
-      licenseExpiry: license.licenseExpiry || license.expiryDate || profile.licenseExpiry || profile.licenseExpiryDate,
-      documentPath: license.documentPath || profile.documentPath
+      licenseNumber: pickValue(license.licenseNumber, license.number, profile.licenseNumber),
+      validFrom: pickValue(license.validFrom, license.licenseValidFrom, profile.licenseValidFrom, profile.validFrom),
+      licenseExpiry: pickValue(license.licenseExpiry, license.expiryDate, profile.licenseExpiry, profile.licenseExpiryDate, this.licenseStatus?.licenseExpiry),
+      documentPath: pickValue(license.documentPath, license.licenseDocumentPath, license.licenseDocumentUrl, profile.licenseDocumentPath, profile.licenseDocumentUrl, profile.documentPath, this.licenseStatus?.licenseDocumentUrl)
     };
     const normalizedStatutory = { ...statutory, ...(profile.statutory || {}) };
     const gstin = pickValue(statutory.gstin, statutory.GSTIN, statutory.gstIn, statutory.gstinNumber, statutory.gstNumber, statutory.gstinNo, profile.gstin, profile.gstNumber);

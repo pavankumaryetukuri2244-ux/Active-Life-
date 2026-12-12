@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { CommonService } from './common.service';
 import {
   ApiResponse,
@@ -16,6 +16,13 @@ import {
   WeeklyScheduleResponse,
   FALLBACK_DOCTOR_AUTH_TOKEN
 } from '../core/models/doctor-api.models';
+
+export interface HospitalLicenseStatus {
+  licenseExpiry: string | null;
+  licenseExpired: boolean;
+  warningRequired: boolean;
+  licenseDocumentUrl: string | null;
+}
 
 export const FALLBACK_MASTER_DATA: MasterDataResponse = {
   slotDurations: [
@@ -988,6 +995,78 @@ export class DoctorService {
       };
     } catch (err) {
       return this.mapHttpError(err, 'Failed to load patient directory.');
+    }
+  }
+
+  // 8. HOSPITAL LICENSE STATUS & RENEWAL
+  private hospitalLicenseStatusSubject = new BehaviorSubject<HospitalLicenseStatus | null>(null);
+  public hospitalLicenseStatus$ = this.hospitalLicenseStatusSubject.asObservable();
+
+  get currentHospitalLicenseStatus(): HospitalLicenseStatus | null {
+    return this.hospitalLicenseStatusSubject.value;
+  }
+
+  clearHospitalLicenseStatus(): void {
+    this.hospitalLicenseStatusSubject.next(null);
+  }
+
+  async getHospitalLicenseStatus(forceRefresh = true): Promise<ServiceResult<HospitalLicenseStatus>> {
+    if (!forceRefresh && this.hospitalLicenseStatusSubject.value) {
+      return {
+        success: true,
+        data: this.hospitalLicenseStatusSubject.value,
+        message: 'Hospital license status retrieved',
+        errors: null
+      };
+    }
+    try {
+      const res = await firstValueFrom(
+        this.http.post<ApiResponse<HospitalLicenseStatus>>(
+          `${this.baseUrl}/hospital/license/status`,
+          null,
+          { headers: this.getAuthHeaders(false) }
+        )
+      );
+      const ok = this.isApiSuccess(res);
+      if (ok && res?.data) {
+        this.hospitalLicenseStatusSubject.next(res.data);
+      }
+      return {
+        success: ok,
+        data: res?.data,
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Unable to check hospital license status.');
+    }
+  }
+
+  async renewHospitalLicense(licenseExpiry: string, licenseDocument: File): Promise<ServiceResult<HospitalLicenseStatus>> {
+    try {
+      const formData = new FormData();
+      formData.append('licenseExpiry', licenseExpiry);
+      formData.append('licenseDocument', licenseDocument);
+
+      const res = await firstValueFrom(
+        this.http.post<ApiResponse<HospitalLicenseStatus>>(
+          `${this.baseUrl}/hospital/license/renewal`,
+          formData,
+          { headers: this.getAuthHeaders(false) }
+        )
+      );
+      const ok = this.isApiSuccess(res);
+      if (ok && res?.data) {
+        this.hospitalLicenseStatusSubject.next(res.data);
+      }
+      return {
+        success: ok,
+        data: res?.data,
+        message: res?.message || 'Hospital license renewed successfully.',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to renew hospital license.');
     }
   }
 }

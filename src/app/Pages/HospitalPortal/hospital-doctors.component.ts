@@ -192,6 +192,7 @@ export class HospitalDoctorsComponent implements OnInit {
 
   selectedPhotoFile: File | null = null;
   photoPreviewUrl = '';
+  enlargedPhotoUrl = '';
   removeExistingPhoto = false;
   selectedCertFiles: File[] = [];
   fileValidationError = '';
@@ -271,7 +272,7 @@ export class HospitalDoctorsComponent implements OnInit {
       mobileNumber: ['', [Validators.required, Validators.pattern(/^\+91[6-9][0-9]{9}$/), this.duplicateMobileValidator()]],
       gender: ['MALE', [Validators.required]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(100), this.duplicateEmailValidator()]],
-      qualification: ['MBBS', [Validators.required]],
+      qualification: ['', [Validators.required]],
       specializationId: ['', [Validators.required]],
       departmentId: [''],
       professionalExperienceDate: ['', [Validators.required, this.pastOrPresentDateValidator()]],
@@ -615,7 +616,7 @@ export class HospitalDoctorsComponent implements OnInit {
       mobileNumber: '+91',
       gender: 'MALE',
       email: '',
-      qualification: 'MBBS',
+      qualification: '',
       specializationId: '',
       departmentId: '',
       professionalExperienceDate: '',
@@ -669,7 +670,7 @@ export class HospitalDoctorsComponent implements OnInit {
       mobileNumber: mobileFormatted,
       gender: doc.gender || 'MALE',
       email: doc.email || '',
-      qualification: doc.qualification || 'MBBS',
+      qualification: doc.qualification || '',
       specializationId: specId || '',
       departmentId: deptId || '',
       professionalExperienceDate: (doc.professionalExperienceDate || '').slice(0, 10),
@@ -679,6 +680,16 @@ export class HospitalDoctorsComponent implements OnInit {
       pinCode: doc.pinCode || ''
     });
     this.isModalOpen = true;
+  }
+
+  openPhotoViewer(url: string): void {
+    if (url) {
+      this.enlargedPhotoUrl = url;
+    }
+  }
+
+  closePhotoViewer(): void {
+    this.enlargedPhotoUrl = '';
   }
 
   closeModal(): void {
@@ -810,7 +821,7 @@ export class HospitalDoctorsComponent implements OnInit {
     formData.append('mobileNumber', String(raw.mobileNumber || '').trim());
     formData.append('gender', String(raw.gender || 'MALE'));
     formData.append('email', String(raw.email || '').trim());
-    formData.append('qualification', String(raw.qualification || 'MBBS'));
+    formData.append('qualification', String(raw.qualification || '').trim());
     formData.append('specializationId', String(raw.specializationId));
     formData.append('professionalExperienceDate', String(raw.professionalExperienceDate));
     formData.append('registrationNumber', String(raw.registrationNumber || '').trim());

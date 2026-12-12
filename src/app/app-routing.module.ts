@@ -36,6 +36,7 @@ import {
   LoginBoxedComponent
 } from './components.barrel';
 import { AuthGuard } from './auth.guard';
+import { HospitalLicenseGuard } from './hospital-license.guard';
 import { HospitalWeeklyScheduleComponent } from './Pages/HospitalPortal/hospital-weekly-schedule.component';
 
 const routes: Routes = [
@@ -83,12 +84,12 @@ const routes: Routes = [
 
       // Hospital Portal (HOSPITAL_ADMIN)
       { path: 'hospital/dashboard', component: HospitalPortalComponent, data: { extraParameter: 'hospitalDashboardMenu', mode: 'overview' } },
-      { path: 'hospital/doctors', component: HospitalDoctorsComponent, data: { extraParameter: 'hospitalDoctorsMenu' } },
-      { path: 'hospital/block-dates', component: HospitalBlockDatesComponent, data: { extraParameter: 'hospitalBlockDatesMenu' } },
-      { path: 'hospital/consultations', component: HospitalConsultationsComponent, data: { extraParameter: 'hospitalConsultationsMenu' } },
-      { path: 'hospital/weekly-schedule', component: HospitalWeeklyScheduleComponent, data: { extraParameter: 'hospitalWeeklyScheduleMenu' } },
-      { path: 'hospital/patients', component: HospitalPatientsComponent, data: { extraParameter: 'hospitalPatientsMenu' } },
-      { path: 'hospital/profile', component: HospitalPortalComponent, data: { extraParameter: 'hospitalProfileMenu', mode: 'edit' } },
+      { path: 'hospital/doctors', component: HospitalDoctorsComponent, canActivate: [HospitalLicenseGuard], data: { extraParameter: 'hospitalDoctorsMenu' } },
+      { path: 'hospital/block-dates', component: HospitalBlockDatesComponent, canActivate: [HospitalLicenseGuard], data: { extraParameter: 'hospitalBlockDatesMenu' } },
+      { path: 'hospital/consultations', component: HospitalConsultationsComponent, canActivate: [HospitalLicenseGuard], data: { extraParameter: 'hospitalConsultationsMenu' } },
+      { path: 'hospital/weekly-schedule', component: HospitalWeeklyScheduleComponent, canActivate: [HospitalLicenseGuard], data: { extraParameter: 'hospitalWeeklyScheduleMenu' } },
+      { path: 'hospital/patients', component: HospitalPatientsComponent, canActivate: [HospitalLicenseGuard], data: { extraParameter: 'hospitalPatientsMenu' } },
+      { path: 'hospital/profile', component: HospitalPortalComponent, canActivate: [HospitalLicenseGuard], data: { extraParameter: 'hospitalProfileMenu', mode: 'edit' } },
       { path: 'hospital', redirectTo: '/hospital/dashboard', pathMatch: 'full' }
     ]
   },

@@ -35,7 +35,16 @@
             <!-- Direct Links -->
             @if (item.type === 'link') {
             <div class="vsm-item">
-              <a [routerLink]="item.route" [queryParams]="item.queryParams || null" routerLinkActive="active-item" [routerLinkActiveOptions]="{exact: true}" class="vsm-link d-flex align-items-center" (click)="selectDashboard()">
+              <a [routerLink]="isHospitalMenuDisabled(item) ? null : item.route"
+                 [queryParams]="item.queryParams || null"
+                 routerLinkActive="active-item"
+                 [routerLinkActiveOptions]="{exact: true}"
+                 class="vsm-link d-flex align-items-center"
+                 [attr.aria-disabled]="isHospitalMenuDisabled(item) ? 'true' : null"
+                 [title]="isHospitalMenuDisabled(item) ? 'Renew hospital license to unlock this module' : ''"
+                 [style.opacity]="isHospitalMenuDisabled(item) ? '0.45' : null"
+                 [style.cursor]="isHospitalMenuDisabled(item) ? 'not-allowed' : null"
+                 (click)="isHospitalMenuDisabled(item) ? $event.preventDefault() : selectDashboard()">
                 <!-- Render Premium SVGs for all menu items -->
                 @if (item.title === 'Dashboard' || item.title === 'Doctor Portal' || item.title === 'Home') {
                   <svg class="vsm-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -130,6 +139,9 @@
                   <i class="vsm-icon" [class]="item.icon"></i>
                 }
                 <span class="vsm-title" [class.vsm-title-dashboard]="item.title === 'Dashboard'" [class.vsm-title-users]="item.title === 'Users'">{{ item.title }}</span>
+                @if (isHospitalMenuDisabled(item)) {
+                  <span style="margin-left: auto; font-size: 10px; font-weight: 700; color: #DC2626; background: #FEE2E2; padding: 2px 7px; border-radius: 999px;">Locked</span>
+                }
               </a>
             </div>
             }

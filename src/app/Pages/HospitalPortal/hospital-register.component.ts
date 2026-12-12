@@ -169,33 +169,34 @@ export class HospitalRegisterComponent implements OnInit {
   ngOnInit(): void {
     this.registerForm = this.fb.group({
       hospitalDetails: this.fb.group({
-        name: ['', [Validators.required, Validators.maxLength(150)]],
-        registrationNumber: ['', [Validators.required, Validators.maxLength(50)]],
+        name: ['', [Validators.required, Validators.pattern(/\S/)]],
+        registrationNumber: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
         typeId: [null, [Validators.required, Validators.min(1)]],
-        yearOfEstablishment: ['', [Validators.required, Validators.min(1800), Validators.max(this.currentYear)]]
+        yearOfEstablishment: ['', [Validators.required, Validators.pattern(/^\s*-?[0-9]+\s*$/)]]
       }),
       address: this.fb.group({
-        line1: ['', [Validators.required, Validators.maxLength(255)]],
-        line2: ['', [Validators.maxLength(255)]],
-        landmark: ['', [Validators.maxLength(255)]],
-        city: ['', [Validators.required, Validators.maxLength(100)]],
-        district: ['', [Validators.required, Validators.maxLength(100)]],
-        state: ['', [Validators.required, Validators.maxLength(100)]],
-        country: ['India', [Validators.required, Validators.maxLength(100)]],
-        postalCode: ['', [Validators.required, Validators.maxLength(20)]]
+        line1: ['', [Validators.required, Validators.pattern(/\S/)]],
+        line2: [''],
+        landmark: [''],
+        city: ['', [Validators.required, Validators.pattern(/\S/)]],
+        district: ['', [Validators.required, Validators.pattern(/\S/)]],
+        state: ['', [Validators.required, Validators.pattern(/\S/)]],
+        country: ['India', [Validators.required, Validators.pattern(/\S/)]],
+        postalCode: ['', [Validators.required, Validators.maxLength(20), Validators.pattern(/\S/)]]
       }),
       contact: this.fb.group({
-        primaryPhone: ['', [Validators.required, Validators.pattern(/^\+?[0-9]{7,15}$/)]],
-        secondaryPhone: ['', [Validators.pattern(/^(\+?[0-9]{7,15})?$/)]],
-        email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+        primaryPhone: ['', [Validators.required, Validators.pattern(/^\s*\+?[0-9]{7,15}\s*$/)]],
+        secondaryPhone: ['', [Validators.pattern(/^(\s*\+?[0-9]{7,15}\s*)?$/)]],
+        email: ['', [Validators.required, Validators.email]],
         website: ['', [Validators.maxLength(200)]],
-        emergencyContact: ['', [Validators.pattern(/^(\+?[0-9]{7,15})?$/)]]
+        emergencyContact: ['', [Validators.pattern(/^(\s*\+?[0-9]{7,15}\s*)?$/)]]
       }),
       license: this.fb.group({
-        licenseNumber: ['', [Validators.required, Validators.maxLength(50)]],
+        licenseNumber: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
         validFrom: ['', [Validators.required]],
+        validTo: [''],
         licenseExpiry: ['', [Validators.required]],
-        documentPath: ['/docs/license.pdf', [Validators.maxLength(500)]]
+        documentPath: ['', [Validators.maxLength(500)]]
       }),
       statutory: this.fb.group({
         gstin: ['', [Validators.maxLength(15)]],
@@ -205,15 +206,15 @@ export class HospitalRegisterComponent implements OnInit {
         ifsc: ['', [Validators.maxLength(11)]]
       }),
       admin: this.fb.group({
-        employeeCode: ['', [Validators.required, Validators.maxLength(50)]],
-        name: ['', [Validators.required, Validators.maxLength(120)]],
-        phone: ['', [Validators.required, Validators.pattern(/^[6-9][0-9]{9}$/)]],
-        email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+        employeeCode: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
+        name: ['', [Validators.required, Validators.pattern(/\S/)]],
+        phone: ['', [Validators.required, Validators.pattern(/^\s*\+?[0-9]{7,15}\s*$/)]],
+        email: ['', [Validators.required, Validators.email]],
         designation: ['', [Validators.maxLength(100)]],
         password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
         confirmPassword: ['', [Validators.required]]
       }),
-      termsAccepted: [false, [Validators.requiredTrue]]
+      termsAccepted: [true, [Validators.requiredTrue]]
     });
   }
 
@@ -284,14 +285,16 @@ export class HospitalRegisterComponent implements OnInit {
     }
 
     const validFrom = license.get('validFrom')?.value;
+    const validTo = license.get('validTo')?.value;
     const expiry = license.get('licenseExpiry')?.value;
     const today = this.getTodayDate();
     if (expiry && expiry <= today) {
       this.errorMessage = 'License expiry date must be in the future.';
       return false;
     }
-    if (validFrom && expiry && expiry < validFrom) {
-      this.errorMessage = 'License expiry date must be on or after the Valid From date.';
+    const effectiveEnd = validTo || expiry;
+    if (validFrom && effectiveEnd && effectiveEnd < validFrom) {
+      this.errorMessage = 'Effective license end date must be on or after the Valid From date.';
       return false;
     }
     return true;
@@ -346,9 +349,10 @@ export class HospitalRegisterComponent implements OnInit {
     const licensePayload: any = {
       licenseNumber: String(raw.license.licenseNumber || '').trim(),
       validFrom: String(raw.license.validFrom || '').trim(),
-      licenseExpiry: String(raw.license.licenseExpiry || '').trim(),
-      documentPath: String(raw.license.documentPath || '/docs/license.pdf').trim()
+      licenseExpiry: String(raw.license.licenseExpiry || '').trim()
     };
+    if (raw.license.validTo?.trim()) licensePayload.validTo = raw.license.validTo.trim();
+    if (raw.license.documentPath?.trim()) licensePayload.documentPath = raw.license.documentPath.trim();
 
     const statutoryPayload: any = {};
     if (raw.statutory.gstin?.trim()) statutoryPayload.gstin = raw.statutory.gstin.trim().toUpperCase();
@@ -380,7 +384,7 @@ export class HospitalRegisterComponent implements OnInit {
       admin: {
         employeeCode: String(raw.admin.employeeCode || '').trim(),
         name: String(raw.admin.name || '').trim(),
-        phone: String(raw.admin.phone || '').replace(/\D/g, '').slice(-10),
+        phone: String(raw.admin.phone || '').trim(),
         email: String(raw.admin.email || '').trim().toLowerCase(),
         ...(raw.admin.designation?.trim() ? { designation: raw.admin.designation.trim() } : {}),
         password: pwd,
