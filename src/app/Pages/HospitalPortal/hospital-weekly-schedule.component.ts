@@ -15,8 +15,11 @@ interface WeeklyDayDraft {
   label: string;
   open: boolean;
   sessions: WeeklySessionDraft[];
+  totalSlotsAvailable?: number;
+  editing: boolean;
   saving: boolean;
   error: string;
+  snapshot?: { open: boolean; sessions: WeeklySessionDraft[] };
 }
 
 const WEEK_DAYS = [
@@ -67,9 +70,10 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   slotConfigError = '';
   slotConfigMessage = '';
   slotDurationLoadError = '';
-  days: WeeklyDayDraft[] = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], saving: false, error: '' }));
+  days: WeeklyDayDraft[] = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], totalSlotsAvailable: 0, editing: false, saving: false, error: '' }));
   hospitals: Array<{ id: number; hospitalName: string }> = [];
   offlineAppointments = false;
+  scheduleAccessDenied = false;
   isLoadingDoctors = true;
   isLoadingSchedule = false;
   errorMessage = '';
@@ -132,8 +136,9 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   async onDoctorChange(): Promise<void> {
     this.successMessage = '';
     this.errorMessage = '';
-    this.days = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], saving: false, error: '' }));
+    this.days = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], totalSlotsAvailable: 0, editing: false, saving: false, error: '' }));
     this.hospitals = [];
+    this.scheduleAccessDenied = false;
     this.slotDurationId = '';
     this.consultationFee = null;
     this.isSlotConfigured = false;
@@ -213,12 +218,16 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     const doctorId = Number(this.selectedDoctorId);
     if (!Number.isInteger(doctorId) || doctorId <= 0) return;
     this.isLoadingSchedule = true;
+    this.scheduleAccessDenied = false;
     this.errorMessage = '';
     this.successMessage = '';
     const result = await this.doctorService.getWeeklySchedule(doctorId);
     this.isLoadingSchedule = false;
     if (!result.success || !result.data) {
       this.errorMessage = result.message || 'Could not load the weekly schedule.';
+      if (result.status === 403 || /weekly schedule access/i.test(this.errorMessage)) {
+        this.scheduleAccessDenied = true;
+      }
       return;
     }
 
@@ -241,8 +250,50 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
         endTime: this.formatTime(session.endTime),
         hospitalId: session.hospitalId != null ? Number(session.hospitalId) : null
       })) : [];
-      return { ...definition, open: Boolean(day.open), sessions, saving: false, error: '' };
+      return {
+        ...definition,
+        open: Boolean(day.open),
+        sessions,
+        totalSlotsAvailable: Number(day.totalSlotsAvailable ?? 0),
+        editing: false,
+        saving: false,
+        error: ''
+      };
     });
+  }
+
+  startEditDay(day: WeeklyDayDraft): void {
+    day.error = '';
+    day.snapshot = {
+      open: day.open,
+      sessions: day.sessions.map(s => ({ ...s }))
+    };
+    if (day.open && day.sessions.length === 0) {
+      day.sessions.push({ startTime: '', endTime: '', hospitalId: null });
+    }
+    day.editing = true;
+  }
+
+  cancelEditDay(day: WeeklyDayDraft): void {
+    if (day.snapshot) {
+      day.open = day.snapshot.open;
+      day.sessions = day.snapshot.sessions.map(s => ({ ...s }));
+    }
+    day.snapshot = undefined;
+    day.error = '';
+    day.editing = false;
+  }
+
+  onDayOpenToggle(day: WeeklyDayDraft): void {
+    day.error = '';
+    if (day.open && day.sessions.length === 0) {
+      day.sessions.push({ startTime: '', endTime: '', hospitalId: null });
+    }
+  }
+
+  getHospitalNameById(hospitalId: number | null | undefined): string {
+    if (!hospitalId) return '';
+    return this.hospitals.find(h => Number(h.id) === Number(hospitalId))?.hospitalName || `Hospital #${hospitalId}`;
   }
 
   private formatTime(value: any): string {
@@ -316,7 +367,11 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
       this.errorMessage = day.error;
       return;
     }
-    this.successMessage = result.message || `${day.label} schedule updated.`;
+    day.editing = false;
+    day.snapshot = undefined;
+    const savedMsg = result.message || `${day.label} schedule updated successfully.`;
+    await this.loadSchedule();
+    this.successMessage = savedMsg;
   }
 
   private toMinutes(time: string): number {

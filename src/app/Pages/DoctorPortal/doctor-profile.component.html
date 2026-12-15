@@ -52,8 +52,12 @@
           (profileForm.get('professionalExperienceDate')?.value || 'Experience') }}
         </div>
         @if (photoPreviewUrl) {
-          <button type="button" class="btn btn-sm btn-link text-white text-decoration-underline p-0 mt-1"
-            (click)="removeProfilePhotoImage()">Remove photo</button>
+          <div class="d-flex align-items-center gap-3 mt-1">
+            <button type="button" class="btn btn-sm btn-link text-white text-decoration-underline p-0 fw-semibold"
+              (click)="viewProfilePhoto()">View photo</button>
+            <button type="button" class="btn btn-sm btn-link text-white text-decoration-underline p-0"
+              (click)="removeProfilePhotoImage()">Remove photo</button>
+          </div>
         }
         @if (photoError) {
           <div class="text-warning" style="font-size: 12px;">{{ photoError }}</div>
@@ -309,8 +313,8 @@
           <input type="text" class="dpr-input" formControlName="hospitalName" list="doctorHospitalSuggestions"
             placeholder="Select or enter clinic / hospital name" />
           <datalist id="doctorHospitalSuggestions">
-            @for (hosp of defaultHospitalsList; track hosp) {
-            <option [value]="hosp"></option>
+            @for (hosp of masterData.hospitals || []; track hosp.id) {
+            <option [value]="hosp.hospitalName"></option>
             }
           </datalist>
           @if (profileForm.get('hospitalName')?.touched && profileForm.get('hospitalName')?.invalid) {

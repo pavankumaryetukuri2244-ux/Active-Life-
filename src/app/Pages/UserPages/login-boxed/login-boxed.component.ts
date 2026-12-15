@@ -18,9 +18,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
        LOGIN PAGE
        ============================================================ */
 
-    /* Background: diagonal gradient */
+    /* Background: Clean, plain unified Medical Blue gradient matching HealthFamily portals */
     .login-bg {
-      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 26%, #7C3AED 52%, #9333EA 76%, #A855F7 100%) !important;
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 52%, #0EA5E9 100%) !important;
       position: fixed;
       top: 0;
       left: 0;
@@ -35,8 +35,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      /* Sleek subtle scrollbar */
-      scrollbar-color: rgba(255, 255, 255, 0.35) rgba(0, 0, 0, 0.08);
+      scrollbar-color: rgba(15, 23, 42, 0.25) rgba(0, 0, 0, 0.05);
       scrollbar-width: thin;
     }
 
@@ -73,16 +72,16 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       z-index: 0 !important;
     }
 
-    /* Inner scroll wrapper — vertically centered, fits standard viewport without artificial scroll gap */
+    /* Inner scroll wrapper — vertically centered without top clipping */
     .login-scroll-inner {
       min-height: 100vh !important;
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding-top: 32px !important;
-      padding-bottom: 32px !important;
+      justify-content: flex-start;
+      padding-top: 24px !important;
+      padding-bottom: 24px !important;
       padding-left: 16px;
       padding-right: 16px;
       box-sizing: border-box;
@@ -92,34 +91,34 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Login Container: Vertical Flow */
     .login-wrapper {
-      width: 448px !important;
-      max-width: 448px !important;
+      width: 520px !important;
+      max-width: 94vw !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: center !important;
       box-sizing: border-box !important;
-      margin: 0 auto !important;
+      margin: auto !important;
     }
 
     /* ---- Brand section above card: compact clean spacing ---- */
     .brand-section {
-      width: 448px !important;
-      max-width: 448px !important;
+      width: 100% !important;
+      max-width: 100% !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: center !important;
       justify-content: center !important;
       opacity: 1 !important;
       transform: rotate(0deg) !important;
-      margin: 0 0 16px 0 !important;
+      margin: 0 0 14px 0 !important;
       box-sizing: border-box !important;
       padding: 0 !important;
     }
 
     /* Heart logo container */
     .logo-container {
-      width: 448px !important;
-      max-width: 448px !important;
+      width: 100% !important;
+      max-width: 100% !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
@@ -130,13 +129,14 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Logo white rounded square */
     .logo-box {
-      width: 80px !important;
-      height: 80px !important;
+      width: 64px !important;
+      height: 64px !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
-      border-radius: 16px !important;
-      background: #ffffff !important;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12) !important;
+      border-radius: 18px !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
+      border: none !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
@@ -189,19 +189,19 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Login card container */
     .login-card-custom {
-      width: 448px !important;
-      max-width: 448px !important;
-      min-height: 509px !important;
+      width: 520px !important;
+      max-width: 94vw !important;
+      min-height: auto !important;
       height: auto !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 24px !important;
+      gap: 20px !important;
       border-radius: 14px !important;
-      padding: 32px 32px 28px 32px !important;
-      background: #FFFFFFF2 !important;
-      box-shadow: 0px 25px 50px -12px #00000040 !important;
+      padding: 28px 34px 26px 34px !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 24px 55px rgba(15, 23, 42, 0.22) !important;
       border: none !important;
       box-sizing: border-box !important;
     }
@@ -251,7 +251,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Welcome back header block */
     .login-header-block {
-      width: 384px !important;
+      width: 100% !important;
       max-width: 100% !important;
       height: auto !important;
       transform: rotate(0deg) !important;
@@ -283,9 +283,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Email / Form container */
     .login-form-container {
-      width: 384px !important;
+      width: 100% !important;
       max-width: 100% !important;
-      min-height: 256px !important;
+      min-height: auto !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
       display: flex !important;
@@ -295,7 +295,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Field spacing: 18px between fields */
     .field-group {
-      width: 384px !important;
+      width: 100% !important;
       max-width: 100% !important;
       margin-bottom: 18px !important;
       box-sizing: border-box !important;
@@ -307,7 +307,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .was-validated .custom-input-field:valid:focus,
     .form-control.custom-input-field:valid,
     .form-control.custom-input-field.is-valid {
-      width: 384px !important;
+      width: 100% !important;
       max-width: 100% !important;
       height: 44px !important;
       transform: rotate(0deg) !important;
@@ -353,6 +353,14 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       background-image: none !important;
     }
 
+    .custom-input-field.is-invalid,
+    .custom-input-field.is-invalid:focus {
+      background: #FEF2F2 !important;
+      background-color: #FEF2F2 !important;
+      border: 1.5px solid #DC2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1) !important;
+    }
+
     /* Prevent browser autofill from turning input box blue — keeps existing #F4F4F6 */
     .custom-input-field:-webkit-autofill,
     .custom-input-field:-webkit-autofill:hover,
@@ -381,24 +389,34 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     }
 
     /* ---- Password toggle button ---- */
+    .custom-input-field.pe-5 {
+      padding-right: 44px !important;
+    }
+
+    input[type="password"]::-ms-reveal,
+    input[type="password"]::-ms-clear {
+      display: none !important;
+    }
+
     .password-toggle-btn-custom {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: none;
-      background: none;
-      z-index: 10;
-      padding: 0;
-      color: #8C9BB0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: color 0.15s ease;
-      line-height: 1;
-      width: 20px;
-      height: 20px;
+      position: absolute !important;
+      right: 12px !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      border: none !important;
+      background: transparent !important;
+      z-index: 10 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      color: #8C9BB0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      cursor: pointer !important;
+      transition: color 0.15s ease !important;
+      line-height: 1 !important;
+      width: 24px !important;
+      height: 24px !important;
     }
 
     .password-toggle-btn-custom:hover {
@@ -407,7 +425,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Remember Me & Forgot Password row */
     .login-bottom-row {
-      width: 384px !important;
+      width: 100% !important;
       max-width: 100% !important;
       height: 24px !important;
       transform: rotate(0deg) !important;
@@ -542,7 +560,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Sign In button */
     .btn-login-custom {
-      background: linear-gradient(90deg, #3B82F6 0%, #6366F1 50%, #7C3AED 100%) !important;
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%) !important;
       color: #ffffff !important;
       border: none !important;
       border-radius: 10px !important;
@@ -640,30 +658,43 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     /* Alert feedback blocks */
     .alert-box-error {
       background-color: #FEF2F2 !important;
-      color: #EF4444 !important;
-      border: 1px solid #FEE2E2 !important;
-      border-radius: 8px !important;
+      color: #B91C1C !important;
+      border: 1px solid #FECACA !important;
+      border-left: 4px solid #DC2626 !important;
+      border-radius: 10px !important;
       font-family: 'Inter', sans-serif !important;
-      font-size: 12.5px !important;
-      font-weight: 400 !important;
-      padding: 9px 14px !important;
-      margin-bottom: 0 !important;
-      text-align: center !important;
-      line-height: 1.4 !important;
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      padding: 11px 14px !important;
+      margin-bottom: 16px !important;
+      text-align: left !important;
+      line-height: 1.45 !important;
     }
 
     .alert-box-success {
       background-color: #F0FDF4 !important;
-      color: #16A34A !important;
-      border: 1px solid #DCFCE7 !important;
-      border-radius: 8px !important;
+      color: #15803D !important;
+      border: 1px solid #BBF7D0 !important;
+      border-left: 4px solid #16A34A !important;
+      border-radius: 10px !important;
       font-family: 'Inter', sans-serif !important;
-      font-size: 12.5px !important;
-      font-weight: 400 !important;
-      padding: 9px 14px !important;
-      margin-bottom: 18px !important;
-      text-align: center !important;
-      line-height: 1.4 !important;
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      padding: 11px 14px !important;
+      margin-bottom: 16px !important;
+      text-align: left !important;
+      line-height: 1.45 !important;
+    }
+
+    .alert-inline-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .alert-inline-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
     }
 
     /* ---- Validation feedback text ---- */
@@ -739,8 +770,8 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Compact card for Phone (Step 1), OTP (Step 2), Password (Step 3), Submitted (Step 5) - perfectly matches application login card! */
     .doctor-modal-card.doctor-modal-card-compact {
-      width: 448px !important;
-      max-width: 92vw !important;
+      width: 540px !important;
+      max-width: 94vw !important;
       height: auto !important;
       min-height: unset !important;
       max-height: 90vh !important;
@@ -1164,7 +1195,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   successMessage = '';
   isDoctorPasswordError = false;
   passwordResetRequiresManualLogin = false;
-  loginPortalMode: 'default' | 'hospital' = 'default';
+  loginPortalMode: 'admin' | 'doctor' | 'hospital' = 'admin';
 
   // Doctor Registration & Forgot Password Flow State: Phone -> OTP -> Password -> Profile -> Submitted
   isDoctorRegisterModalOpen = false;
@@ -1488,41 +1519,44 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.initDefaultExperienceDate();
-    const loginOrPhonePattern = /^([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|[0-9+ -]{10,15})$/;
     this.Form = this.fb.group({
-      loginid: ['', [Validators.required, Validators.pattern(loginOrPhonePattern)]],
+      loginid: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required]]
     });
 
-    // Handle query params for doctor & hospital actions
-    try {
-      const qAction = this.route.snapshot.queryParams['action'];
-      const qPhone = this.route.snapshot.queryParams['phone'];
-      const qPortal = this.route.snapshot.queryParams['portal'];
-      if (qPortal === 'hospital') {
-        this.loginPortalMode = 'hospital';
-        if (qPhone) {
-          this.Form.patchValue({ loginid: qPhone });
+    // Handle query params reactively for admin, doctor & hospital actions
+    this.route.queryParams.subscribe(params => {
+      try {
+        const qAction = params?.['action'];
+        const qPhone = params?.['phone'];
+        const qPortal = params?.['portal'];
+        if (qPortal === 'hospital' || qPortal === 'doctor' || qPortal === 'admin') {
+          this.loginPortalMode = qPortal;
+          if (qPhone) {
+            this.Form.patchValue({ loginid: qPhone });
+          }
         }
-      }
-      if (qAction === 'hospital-forgot-password') {
-        setTimeout(() => this.openHospitalForgotPasswordModal(qPhone), 50);
-      } else if (qAction === 'doctor-forgot-password' || qAction === 'forgot-password') {
-        setTimeout(() => this.openDoctorForgotPasswordModal(qPhone), 50);
-      } else if (qAction === 'doctor-register') {
-        setTimeout(() => this.openDoctorRegisterModal(qPhone), 50);
-      }
-    } catch (e) {
-      // ignore
-    }
+        if (qAction === 'hospital-forgot-password') {
+          this.loginPortalMode = 'hospital';
+          setTimeout(() => this.openHospitalForgotPasswordModal(qPhone), 50);
+        } else if (qAction === 'doctor-forgot-password' || qAction === 'forgot-password') {
+          this.loginPortalMode = 'doctor';
+          setTimeout(() => this.openDoctorForgotPasswordModal(qPhone), 50);
+        } else if (qAction === 'doctor-register') {
+          this.loginPortalMode = 'doctor';
+          setTimeout(() => this.openDoctorRegisterModal(qPhone), 50);
+        }
+        this.applyPortalValidators();
+        this.cdr.markForCheck();
+      } catch {}
+    });
+    this.applyPortalValidators();
 
     // Auto-redirect to dashboard if session already active
     try {
       const token = localStorage.getItem('accessToken');
       const hasToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
-      const queryAction = this.route.snapshot.queryParams['action'];
-      const isPasswordResetRoute = ['hospital-forgot-password', 'doctor-forgot-password', 'forgot-password'].includes(queryAction);
-      if (!isPasswordResetRoute && (localStorage.getItem('isLoggedIn') === 'true' || hasToken)) {
+      if (localStorage.getItem('isLoggedIn') === 'true' || hasToken) {
         const email = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();
         const savedRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
         let hasDoctorJwtRole = false;
@@ -1567,8 +1601,36 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.showPassword = !this.showPassword;
   }
 
-  setLoginPortalMode(mode: 'default' | 'hospital'): void {
+  private applyPortalValidators(): void {
+    const loginCtrl = this.Form?.get('loginid');
+    if (!loginCtrl) return;
+    if (this.loginPortalMode === 'admin') {
+      loginCtrl.setValidators([Validators.required, Validators.email]);
+    } else {
+      loginCtrl.setValidators([Validators.required, Validators.pattern(/^[6-9][0-9]{9}$/)]);
+    }
+    loginCtrl.updateValueAndValidity({ emitEvent: false });
+  }
+
+  onLoginIdInput(event: Event): void {
+    if (this.loginPortalMode === 'admin') return;
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const digitsOnly = (input.value || '').replace(/\D/g, '').slice(0, 10);
+    if (input.value !== digitsOnly) {
+      input.value = digitsOnly;
+    }
+    this.Form.get('loginid')?.setValue(digitsOnly, { emitEvent: false });
+    this.Form.get('loginid')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  setLoginPortalMode(mode: 'admin' | 'doctor' | 'hospital'): void {
+    if (this.loginPortalMode !== mode) {
+      this.Form.reset({ loginid: '', password: '' });
+    }
     this.loginPortalMode = mode;
+    this.applyPortalValidators();
+    this.submitted = false;
     this.errorMessage = '';
     this.successMessage = '';
     this.isDoctorPasswordError = false;
@@ -1580,6 +1642,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.successMessage = '';
     this.isDoctorPasswordError = false;
+    this.Form.markAllAsTouched();
 
     if (this.Form.invalid) {
       return;
@@ -1588,28 +1651,32 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const rawLoginId = String(this.Form.value.loginid || '').trim();
     const password = String(this.Form.value.password || '').trim();
 
-    if (this.loginPortalMode === 'hospital') {
-      const parsedHospitalPhone = this.parseDoctorPhone(rawLoginId);
-      if (!parsedHospitalPhone) {
-        this.errorMessage = 'Please enter a valid 10-digit Hospital Admin mobile number.';
+    if (this.loginPortalMode === 'admin') {
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(rawLoginId)) {
+        this.errorMessage = 'Please enter a valid Admin email address.';
         return;
       }
-      this.loginHospitalAdminWithMobile(parsedHospitalPhone.countryCode, parsedHospitalPhone.mobileNumber, password);
-      return;
-    }
-
-    if (rawLoginId.includes('@')) {
       this.loginAdminWithEmail(rawLoginId, password);
       return;
     }
 
-    const parsedPhone = this.parseDoctorPhone(rawLoginId);
-    if (!parsedPhone) {
-      this.errorMessage = 'Please enter a valid email address or 10-digit mobile number.';
+    if (this.loginPortalMode === 'doctor') {
+      const parsedDoctorPhone = this.parseDoctorPhone(rawLoginId);
+      if (!parsedDoctorPhone) {
+        this.errorMessage = 'Please enter a valid 10-digit Doctor mobile number.';
+        return;
+      }
+      this.loginDoctorWithMobile(parsedDoctorPhone.countryCode, parsedDoctorPhone.mobileNumber, password);
       return;
     }
 
-    this.loginDoctorWithMobile(parsedPhone.countryCode, parsedPhone.mobileNumber, password);
+    const parsedHospitalPhone = this.parseDoctorPhone(rawLoginId);
+    if (!parsedHospitalPhone) {
+      this.errorMessage = 'Please enter a valid 10-digit Hospital Admin mobile number.';
+      return;
+    }
+    this.loginHospitalAdminWithMobile(parsedHospitalPhone.countryCode, parsedHospitalPhone.mobileNumber, password);
   }
 
   private parseDoctorPhone(rawInput: string): { countryCode: string; mobileNumber: string } | null {
@@ -1649,25 +1716,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }, 120);
   }
 
-  private clearStoredAuthTokens(): void {
-    for (const key of ['accessToken', 'hospitalAccessToken', 'refreshToken', 'tempDoctorToken', 'doctor_token']) {
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
-    }
-    localStorage.removeItem('tokenType');
-    localStorage.removeItem('expiresIn');
-    localStorage.removeItem('refreshExpiresIn');
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('userRole');
-    this.CF.SetLS$('accessToken', '');
-    this.CF.SetLS$('isLoggedIn', 'false');
-    this.CF.refreshLogin$.next(false);
-    this.CF.showAuth = true;
-    localStorage.removeItem('accessToken');
-  }
-
   private loginAdminWithEmail(emailInput: string, password: string): void {
-    this.clearStoredAuthTokens();
     this.success = true;
     const requestBody = {
       email: emailInput,
@@ -1677,8 +1726,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.webApiService.LoginAdmin(requestBody).subscribe({
       next: (response: any) => {
         this.success = false;
-        const accessToken = (response?.data?.accessToken || response?.accessToken || response?.data?.token || response?.token || '').trim();
-        if (response && accessToken && (response.success || response.data?.accessToken || response.accessToken)) {
+        if (response && (response.success || response.data?.accessToken || response.accessToken)) {
+          const accessToken = (response.data?.accessToken || response.accessToken || response.data?.token || response.token || '').trim();
           const tokenType = response.data?.tokenType || response.tokenType || 'Bearer';
           const expiresIn = response.data?.expiresIn != null ? String(response.data.expiresIn) : '43200';
           const enteredEmail = emailInput.toLowerCase();
@@ -1762,7 +1811,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   private loginDoctorWithMobile(countryCode: string, mobileNumber: string, password: string): void {
-    this.clearStoredAuthTokens();
     this.success = true;
     const cleanPassword = (password || '').trim();
     const payload = {
@@ -1786,7 +1834,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           Boolean(accessToken);
 
         if (!isApiSuccess) {
-          this.errorMessage = data?.message || response?.message || '';
+          this.errorMessage =
+            data?.message ||
+            response?.message ||
+            'Doctor login failed. Please verify your phone number and password.';
           this.cdr.detectChanges();
           return;
         }
@@ -1941,14 +1992,17 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.CF.refreshLogin$.next(true);
         this.CF.showAuth = false;
 
-        this.passwordResetRequiresManualLogin = false;
         this.navigateAfterLogin('/doctor/dashboard');
         this.cdr.detectChanges();
       },
       error: (error: any) => {
         this.success = false;
         console.error('Doctor Login API error:', error);
-        this.errorMessage = this.getBackendErrorMessage(error);
+        this.errorMessage = this.getDoctorAuthErrorMessage(
+          error,
+          'Invalid phone number or password. Please verify your credentials.',
+          'DOCTOR login'
+        );
         const errMsg = (this.errorMessage || '').toLowerCase();
         if (
           errMsg.includes('incorrect password') ||
@@ -1964,7 +2018,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   private loginHospitalAdminWithMobile(countryCode: string, mobileNumber: string, password: string): void {
-    this.clearStoredAuthTokens();
     this.success = true;
     const cleanPassword = (password || '').trim();
     const tenDigitMobile = mobileNumber.replace(/\D/g, '').slice(-10);
@@ -2033,53 +2086,15 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         if (hospitalId) localStorage.setItem('hospitalId', hospitalId);
         if (employeeId) localStorage.setItem('employeeId', employeeId);
 
-        let cachedHospName = (data?.hospitalName || '').trim();
-        let cachedHospitalProfile: any = {};
+        let cachedHospName = '';
         try {
           const cachedRaw =
             (hospitalId ? localStorage.getItem(`hospital_profile_${hospitalId}`) : null) ||
-            localStorage.getItem(`hospital_profile_${tenDigitMobile}`) ||
-            localStorage.getItem(`hospital_profile_+${payload.countryCode}${tenDigitMobile}`) ||
-            localStorage.getItem(`hospital_profile_${payload.countryCode}${tenDigitMobile}`);
+            localStorage.getItem(`hospital_profile_${tenDigitMobile}`);
           if (cachedRaw) {
             const parsed = JSON.parse(cachedRaw);
-            cachedHospitalProfile = parsed?.hospitalProfile || parsed?.profile || parsed?.data?.hospitalProfile || parsed?.data || parsed;
+            cachedHospName = parsed?.hospitalDetails?.name || '';
           }
-        } catch { }
-
-        const responseProfile =
-          data?.hospitalProfile || data?.profile || data?.hospital || data?.registrationDetails ||
-          (data?.hospitalDetails || data?.address || data?.contact ? data : {});
-        const mergedHospitalProfile = {
-          ...cachedHospitalProfile,
-          ...responseProfile,
-          hospitalDetails: {
-            ...(cachedHospitalProfile?.hospitalDetails || {}),
-            ...(responseProfile?.hospitalDetails || {}),
-            ...(data?.hospitalName ? { name: data.hospitalName } : {}),
-            ...(data?.registrationNumber ? { registrationNumber: data.registrationNumber } : {})
-          },
-          address: { ...(cachedHospitalProfile?.address || {}), ...(responseProfile?.address || {}) },
-          contact: { ...(cachedHospitalProfile?.contact || {}), ...(responseProfile?.contact || {}) },
-          license: { ...(cachedHospitalProfile?.license || {}), ...(responseProfile?.license || {}) },
-          statutory: { ...(cachedHospitalProfile?.statutory || {}), ...(responseProfile?.statutory || {}) },
-          admin: {
-            ...(cachedHospitalProfile?.admin || {}),
-            ...(responseProfile?.admin || {}),
-            ...(data?.name ? { name: data.name } : {}),
-            ...(data?.employeeCode || data?.employeeId ? { employeeCode: data.employeeCode || employeeId } : {})
-          },
-          hospitalId: hospitalId || cachedHospitalProfile?.hospitalId,
-          employeeId: employeeId || cachedHospitalProfile?.employeeId
-        };
-        cachedHospName = mergedHospitalProfile?.hospitalDetails?.name || cachedHospName;
-        if (cachedHospName) {
-          localStorage.setItem('hospitalName', cachedHospName);
-        }
-        try {
-          if (hospitalId) localStorage.setItem(`hospital_profile_${hospitalId}`, JSON.stringify(mergedHospitalProfile));
-          localStorage.setItem(`hospital_profile_${tenDigitMobile}`, JSON.stringify(mergedHospitalProfile));
-          localStorage.setItem(`hospital_profile_+${payload.countryCode}${tenDigitMobile}`, JSON.stringify(mergedHospitalProfile));
         } catch { }
         if (cachedHospName) {
           localStorage.setItem('hospitalName', cachedHospName);
@@ -2087,10 +2102,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
         localStorage.setItem('hospitalPortalState', JSON.stringify({
           success: true,
-          hospitalId,
-          employeeId,
+          hospitalId: data?.hospitalId,
+          employeeId: data?.employeeId,
           hospitalName: cachedHospName,
-          hospitalProfile: mergedHospitalProfile,
           operationalStatus: 'ACTIVE',
           name: adminName,
           role: 'HOSPITAL_ADMIN'
@@ -2140,9 +2154,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       this.openHospitalForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
       return;
     }
-    const parsedPhone = this.parseDoctorPhone(rawLoginId);
-    if (parsedPhone && !rawLoginId.includes('@')) {
-      this.openDoctorForgotPasswordModal(parsedPhone.mobileNumber);
+    if (this.loginPortalMode === 'doctor') {
+      const parsedPhone = this.parseDoctorPhone(rawLoginId);
+      this.openDoctorForgotPasswordModal(parsedPhone?.mobileNumber || (rawLoginId.length === 10 ? rawLoginId : ''));
       return;
     }
     this.router.navigate(['/pages/forgot-password-boxed']);
@@ -2281,6 +2295,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const digitsOnly = (input.value || '').replace(/\D/g, '').slice(0, 10);
     input.value = digitsOnly;
     this.doctorPhone = digitsOnly;
+    if (this.docRegError) {
+      this.docRegError = '';
+    }
   }
 
   // Step 1: Send OTP to Phone Number (Role-based access: DOCTOR)
@@ -2328,6 +2345,15 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           const resCode = res?.errorCode;
           const resType = res?.errorType || '';
           const resMsg = (res?.data?.message || res?.message || '').toLowerCase();
+          const isUserNotFound =
+            res?.responseCode === 404 ||
+            resCode === 4002 ||
+            resType === 'USER_NOT_FOUND' ||
+            resMsg.includes('account not found') ||
+            resMsg.includes('user not found') ||
+            resMsg.includes('not registered') ||
+            resMsg.includes('register first');
+
           const isPasswordAlreadySet =
             resCode === 3014 ||
             resType === 'PASSWORD_ALREADY_SET' ||
@@ -2337,7 +2363,12 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             resMsg.includes('already exist');
 
           if (this.doctorModalMode === 'forgot_password') {
-            this.docRegError = res?.data?.message || res?.message || '';
+            this.docRegError =
+              res?.data?.message ||
+              res?.message ||
+              (isUserNotFound
+                ? 'Account not found. Please register first.'
+                : 'Unable to send OTP. Please verify your mobile number.');
           } else {
             if (isPasswordAlreadySet) {
               this.docRegError = 'This account is already existing, please set the password to login.';
@@ -2393,6 +2424,15 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const status = err?.status || errBody?.responseCode || 0;
         const errorMsg = (typeof errBody === 'string' ? errBody : (errBody?.message || err?.message || '')).toLowerCase();
 
+        const isUserNotFound =
+          status === 404 ||
+          errorCode === 4002 ||
+          errorType === 'USER_NOT_FOUND' ||
+          errorMsg.includes('account not found') ||
+          errorMsg.includes('user not found') ||
+          errorMsg.includes('not registered') ||
+          errorMsg.includes('register first');
+
         const isPasswordAlreadySet =
           errorCode === 3014 ||
           errorType === 'PASSWORD_ALREADY_SET' ||
@@ -2403,8 +2443,21 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           errorMsg.includes('exist user') ||
           errorMsg.includes('user already exists');
 
+        const rawBackendMessage =
+          typeof errBody === 'string'
+            ? errBody.trim()
+            : (errBody?.data?.message || errBody?.message || '').toString().trim();
+
         if (this.doctorModalMode === 'forgot_password') {
-          this.docRegError = this.getBackendErrorMessage(err);
+          this.docRegError =
+            rawBackendMessage ||
+            (isUserNotFound
+              ? 'Account not found. Please register first.'
+              : this.getDoctorAuthErrorMessage(
+                  err,
+                  'Failed to send OTP. Please check your mobile number and try again.',
+                  this.doctorRole === 'HOSPITAL_ADMIN' ? 'Hospital Admin password reset' : 'Doctor password reset'
+                ));
         } else {
           if (isPasswordAlreadySet) {
             this.docRegError = 'This account is already existing, please set the password to login.';
@@ -2435,20 +2488,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       return 'Request timed out. Please try again.';
     }
     return err?.error?.data?.message || err?.error?.message || err?.message || fallback;
-  }
-
-  private getBackendErrorMessage(err: any): string {
-    let body = err?.error;
-    if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch {
-        return body;
-      }
-    }
-
-    return body?.data?.message || body?.message || body?.error?.message ||
-      (typeof body?.error === 'string' ? body.error : '') || body?.errors?.message || '';
   }
 
   startResendTimer(expiresInSeconds: number = 180): void {
@@ -2626,9 +2665,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const isOtpVerified = data.otpVerified !== false && data.isMobileVerified !== false;
 
         if (!isApiSuccess || !isOtpVerified) {
-          this.docRegError = this.doctorModalMode === 'forgot_password'
-            ? (data?.message || res?.message || '')
-            : (data?.message || res?.message || 'Invalid OTP code. Please enter the correct 6-digit verification code.');
+          this.docRegError =
+            data?.message ||
+            res?.message ||
+            'Invalid OTP code. Please enter the correct 6-digit verification code.';
           this.cdr.detectChanges();
           return;
         }
@@ -2651,9 +2691,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Verify OTP API error:', err);
-        this.docRegError = this.doctorModalMode === 'forgot_password'
-          ? this.getBackendErrorMessage(err)
-          : this.getDoctorAuthErrorMessage(err, 'Invalid OTP code. Please verify and try again.', 'DOCTOR verification');
+        this.docRegError = this.getDoctorAuthErrorMessage(
+          err,
+          'Invalid OTP code. Please verify and try again.',
+          this.doctorModalMode === 'forgot_password' ? 'doctor password reset verification' : 'DOCTOR verification'
+        );
         this.cdr.detectChanges();
       }
     });
@@ -2746,9 +2788,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
         if (!isApiSuccess) {
           this.docRegLoading = false;
-          this.docRegError = isReset
-            ? (data?.message || res?.message || '')
-            : (data?.message || res?.message || 'Failed to register password. Please try again.');
+          this.docRegError =
+            data?.message ||
+            res?.message ||
+            'Failed to register password. Please try again.';
           this.cdr.detectChanges();
           return;
         }
@@ -2759,12 +2802,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.errorMessage = '';
 
         if (roleUsed === 'HOSPITAL_ADMIN' && isReset) {
-          // A reset must end at the sign-in form, even if this browser had a stale session.
-          [
-            'isLoggedIn', 'accessToken', 'hospitalAccessToken', 'refreshToken', 'tokenType',
-            'expiresIn', 'refreshExpiresIn', 'userRole', 'hospitalPortalState', 'hospitalId',
-            'employeeId', 'hospitalName', 'hospitalAdminName', 'hospitalAdminMobile', 'hospitalCountryCode'
-          ].forEach(key => localStorage.removeItem(key));
+          this.passwordResetRequiresManualLogin = true;
           this.loginPortalMode = 'hospital';
           this.submitted = false;
           this.Form.patchValue({
@@ -2776,24 +2814,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           return;
         }
 
-        if (roleUsed === 'DOCTOR' && isReset) {
-          // A doctor must authenticate manually with the newly reset password.
-          [
-            'isLoggedIn', 'accessToken', 'refreshToken', 'tokenType', 'expiresIn', 'refreshExpiresIn',
-            'userRole', 'doctorPortalState', 'doctorMobile', 'doctorCountryCode', 'doctorLoginExpiresIn',
-            'tempDoctorToken', 'doctor_token', 'hospitalAccessToken'
-          ].forEach(key => localStorage.removeItem(key));
-          localStorage.removeItem('lastKnownPassword');
-          this.passwordResetRequiresManualLogin = true;
-          this.Form.patchValue({ loginid: rawPhone, password: '' });
-          this.successMessage = 'Doctor password reset successfully! Please sign in with your new password.';
-          this.cdr.detectChanges();
-          return;
-        }
-
         // Flow: Doctor Set Password / Reset -> Direct to Login Screen with newly created credentials
         if (roleUsed === 'HOSPITAL_ADMIN') {
           this.loginPortalMode = 'hospital';
+        } else if (roleUsed === 'DOCTOR') {
+          this.loginPortalMode = 'doctor';
         }
         this.Form.patchValue({
           loginid: rawPhone,
@@ -2814,9 +2839,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.docRegLoading = false;
         console.error('Doctor Register Password API error:', err);
-        this.docRegError = isReset
-          ? this.getBackendErrorMessage(err)
-          : this.getDoctorAuthErrorMessage(err, 'Failed to save password. Please try again.', 'DOCTOR registration');
+        this.docRegError = this.getDoctorAuthErrorMessage(
+          err,
+          'Failed to save password. Please try again.',
+          this.doctorModalMode === 'forgot_password' ? 'doctor password reset' : 'DOCTOR registration'
+        );
         this.cdr.detectChanges();
       }
     });

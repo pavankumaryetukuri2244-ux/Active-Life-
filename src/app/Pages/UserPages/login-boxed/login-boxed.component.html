@@ -1,6 +1,4 @@
 <div class="login-bg">
-  <!-- Ambient Glass Circle -->
-  <div class="ambient-glow-circle"></div>
 
   <div class="login-scroll-inner">
     <div class="login-wrapper">
@@ -31,34 +29,52 @@
           <p class="login-subheading">
             {{ loginPortalMode === 'hospital'
             ? 'Sign in with your Hospital Admin mobile number & password'
-            : 'Sign in with your admin email or doctor phone number' }}
+            : (loginPortalMode === 'doctor'
+            ? 'Sign in to the Doctor Portal with your 10-digit mobile number'
+            : 'Sign in to the Admin Portal with your email & password') }}
           </p>
 
-          <!-- Portal Login Mode Switch -->
-          <div class="d-flex align-items-center justify-content-center p-1 rounded-3 w-100"
-            style="margin-top: 16px; background: rgba(15, 23, 42, 0.06); border: 1px solid rgba(15, 23, 42, 0.08);">
+          <!-- Separate Portal Screens Switch: Admin | Doctor | Hospital -->
+          <div class="d-flex align-items-center justify-content-center p-1 rounded-3 w-100 gap-1"
+            style="margin-top: 16px; background: #F1F5F9; border: 1px solid #E2E8F0;">
             <button type="button" class="btn btn-sm flex-fill fw-semibold rounded-2 border-0"
-              style="padding: 7px 12px; font-size: 13.5px; line-height: 1.25;"
-              [style.background]="loginPortalMode === 'default' ? '#FFFFFF' : 'transparent'"
-              [style.color]="loginPortalMode === 'default' ? '#0F172A' : '#64748B'"
-              [style.box-shadow]="loginPortalMode === 'default' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none'"
-              (click)="setLoginPortalMode('default')">
-              Admin / Doctor
+              style="padding: 8px 10px; font-size: 13px; line-height: 1.25; transition: all 0.2s ease;"
+              [style.background]="loginPortalMode === 'admin' ? '#0284C7' : 'transparent'"
+              [style.color]="loginPortalMode === 'admin' ? '#FFFFFF' : '#475569'"
+              [style.box-shadow]="loginPortalMode === 'admin' ? '0 2px 8px rgba(2, 132, 199, 0.25)' : 'none'"
+              (click)="setLoginPortalMode('admin')">
+              Admin
             </button>
             <button type="button" class="btn btn-sm flex-fill fw-semibold rounded-2 border-0"
-              style="padding: 7px 12px; font-size: 13.5px; line-height: 1.25;"
-              [style.background]="loginPortalMode === 'hospital' ? '#FFFFFF' : 'transparent'"
-              [style.color]="loginPortalMode === 'hospital' ? '#0284C7' : '#64748B'"
-              [style.box-shadow]="loginPortalMode === 'hospital' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none'"
+              style="padding: 8px 10px; font-size: 13px; line-height: 1.25; transition: all 0.2s ease;"
+              [style.background]="loginPortalMode === 'doctor' ? '#0284C7' : 'transparent'"
+              [style.color]="loginPortalMode === 'doctor' ? '#FFFFFF' : '#475569'"
+              [style.box-shadow]="loginPortalMode === 'doctor' ? '0 2px 8px rgba(2, 132, 199, 0.25)' : 'none'"
+              (click)="setLoginPortalMode('doctor')">
+              Doctor
+            </button>
+            <button type="button" class="btn btn-sm flex-fill fw-semibold rounded-2 border-0"
+              style="padding: 8px 10px; font-size: 13px; line-height: 1.25; transition: all 0.2s ease;"
+              [style.background]="loginPortalMode === 'hospital' ? '#0284C7' : 'transparent'"
+              [style.color]="loginPortalMode === 'hospital' ? '#FFFFFF' : '#475569'"
+              [style.box-shadow]="loginPortalMode === 'hospital' ? '0 2px 8px rgba(2, 132, 199, 0.25)' : 'none'"
               (click)="setLoginPortalMode('hospital')">
-              Hospital Admin
+              Hospital
             </button>
           </div>
         </div>
 
         <!-- Error / Success alerts -->
         <div *ngIf="errorMessage" class="alert-box-error animate-fade-in" role="alert">
-          <div>{{ errorMessage }}</div>
+          <div class="alert-inline-row">
+            <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div>{{ errorMessage }}</div>
+          </div>
           <div *ngIf="isDoctorPasswordError" class="mt-2 text-end">
             <button type="button" class="btn btn-sm btn-light fw-bold text-primary"
               (click)="openDoctorResetPassword(Form.value.loginid)">
@@ -93,29 +109,45 @@
         </div>
 
         <div *ngIf="successMessage" class="alert-box-success animate-fade-in" role="alert">
-          {{ successMessage }}
+          <div class="alert-inline-row">
+            <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <div>{{ successMessage }}</div>
+          </div>
         </div>
 
         <!-- ─── Login Form ─── -->
-        <form [formGroup]="Form" (ngSubmit)="login()" autocomplete="off" [ngClass]="{'was-validated': submitted}"
-          class="login-form-container">
+        <form [formGroup]="Form" (ngSubmit)="login()" autocomplete="off" novalidate class="login-form-container">
 
-          <!-- Email Address or Phone Number -->
+          <!-- Portal Credential Input -->
           <div class="field-group">
             <label class="form-label-custom" for="usernameInput">
-              {{ loginPortalMode === 'hospital' ? 'Hospital Admin Mobile Number' : 'Email Address or Phone Number' }}
+              {{ loginPortalMode === 'hospital'
+              ? 'Hospital Admin Mobile Number'
+              : (loginPortalMode === 'doctor' ? 'Doctor Mobile Number' : 'Admin Email Address') }}
             </label>
             <div class="position-relative">
-              <input id="usernameInput" type="text" class="form-control custom-input-field"
-                [placeholder]="loginPortalMode === 'hospital' ? '10-digit hospital admin phone number' : 'admin@healthfamily.com or 10-digit phone number'"
-                formControlName="loginid" autocomplete="new-name" required>
-              <div class="invalid-feedback ms-1" *ngIf="Form.controls['loginid'].hasError('required')">
-                This field is required.
+              <input id="usernameInput" [type]="loginPortalMode === 'admin' ? 'email' : 'tel'"
+                class="form-control custom-input-field"
+                [class.is-invalid]="(submitted || Form.get('loginid')?.touched) && Form.get('loginid')?.invalid"
+                [attr.inputmode]="loginPortalMode === 'admin' ? 'email' : 'numeric'"
+                [attr.maxlength]="loginPortalMode === 'admin' ? 150 : 10" [placeholder]="loginPortalMode === 'hospital'
+                  ? '10-digit hospital admin phone number'
+                  : (loginPortalMode === 'doctor' ? '10-digit doctor mobile number' : 'admin@healthfamily.com')"
+                formControlName="loginid" (input)="onLoginIdInput($event)" autocomplete="new-name">
+              @if ((submitted || Form.get('loginid')?.touched) && Form.get('loginid')?.invalid) {
+              <div class="text-danger ms-1 mt-1" style="font-size: 12px; font-weight: 500;">
+                @if (Form.get('loginid')?.hasError('required')) {
+                {{ loginPortalMode === 'admin' ? 'Admin email address is required.' : 'Mobile number is required.' }}
+                } @else {
+                {{ loginPortalMode === 'admin'
+                ? 'Please enter a valid admin email address.'
+                : 'Enter a valid 10-digit mobile number starting with 6-9.' }}
+                }
               </div>
-              <div class="invalid-feedback ms-1"
-                *ngIf="Form.controls['loginid'].hasError('pattern') && !Form.controls['loginid'].hasError('required')">
-                Please enter a valid email address or phone number.
-              </div>
+              }
             </div>
           </div>
 
@@ -124,9 +156,10 @@
             <label class="form-label-custom" for="passwordInput">Password</label>
             <div class="position-relative">
               <input id="passwordInput" [type]="showPassword ? 'text' : 'password'"
-                class="form-control custom-input-field pe-5" placeholder="Enter your password"
-                formControlName="password"
-                [attr.autocomplete]="passwordResetRequiresManualLogin ? 'new-password' : 'current-password'" required>
+                class="form-control custom-input-field pe-5"
+                [class.is-invalid]="(submitted || Form.get('password')?.touched) && Form.get('password')?.invalid"
+                placeholder="Enter your password" formControlName="password"
+                [attr.autocomplete]="passwordResetRequiresManualLogin ? 'new-password' : 'current-password'">
               <!-- Eye toggle -->
               <button type="button" class="password-toggle-btn-custom" (click)="togglePasswordVisibility()"
                 tabindex="-1" aria-label="Toggle password visibility">
@@ -145,10 +178,12 @@
                   <line x1="2" x2="22" y1="2" y2="22"></line>
                 </svg>
               </button>
-              <div class="invalid-feedback ms-1">
-                This field is required.
-              </div>
             </div>
+            @if ((submitted || Form.get('password')?.touched) && Form.get('password')?.invalid) {
+            <div class="text-danger ms-1 mt-1" style="font-size: 12px; font-weight: 500;">
+              Password is required.
+            </div>
+            }
           </div>
 
           <!-- Remember Me + Forgot Password -->
@@ -173,61 +208,31 @@
             </button>
           </div>
 
-          <!-- Portal Access Options: Register or Forgot Password -->
+          <!-- Portal-Specific Registration Actions -->
+          @if (loginPortalMode === 'doctor') {
           <div class="register-doctor-row text-center mt-3 pt-3" style="border-top: 1px solid rgba(0, 0, 0, 0.08);">
-            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-2"
-              style="font-size: 13.5px;">
-              <span style="color: #64748B;">Admin Portal:</span>
-              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-                (click)="openAdminForgotPasswordPage()" style="font-size: 13.5px; color: #2563EB; cursor: pointer;">
-                Forgot Password?
-              </button>
-            </div>
-            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-2"
-              style="font-size: 13.5px;">
+            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13.5px;">
               <span style="color: #64748B;">Doctor Portal:</span>
               <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
                 (click)="openDoctorRegisterModal()" style="font-size: 13.5px; color: #4F46E5; cursor: pointer;">
                 Register as a Doctor
               </button>
-              <span style="color: #CBD5E1;">•</span>
-              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-                (click)="openDoctorForgotPasswordModal()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
-                Forgot Password?
-              </button>
             </div>
+          </div>
+          } @else if (loginPortalMode === 'hospital') {
+          <div class="register-doctor-row text-center mt-3 pt-3" style="border-top: 1px solid rgba(0, 0, 0, 0.08);">
             <div class="d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13.5px;">
               <span style="color: #64748B;">Hospital Portal:</span>
               <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
                 (click)="openHospitalRegisterPage()" style="font-size: 13.5px; color: #0284C7; cursor: pointer;">
                 Register Hospital
               </button>
-              <span style="color: #CBD5E1;">•</span>
-              <button type="button" class="btn btn-link p-0 text-decoration-none fw-semibold"
-                (click)="openHospitalForgotPasswordModal()" style="font-size: 13.5px; color: #0F766E; cursor: pointer;">
-                Reset Password
-              </button>
             </div>
           </div>
-
-          <!-- SSL Footer -->
-          <div class="text-center ssl-footer">
-            <span class="ssl-text-custom">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              </svg>
-              Secured with 256-bit SSL encryption
-            </span>
-          </div>
+          }
 
         </form>
       </div><!-- /login-card-custom -->
-
-      <!-- Demo Credentials Footer -->
-      <div class="demo-credentials-container text-center animate-fade-in">
-        <p class="demo-credentials-text">Demo: admin&#64;healthfamily.com / admin123</p>
-      </div>
 
     </div><!-- /login-wrapper -->
   </div><!-- /login-scroll-inner -->
@@ -271,37 +276,35 @@
 
       <div class="doc-step-body">
         <div class="doc-step-inner">
-          <!-- Mode Toggle Tabs: Register vs Forgot Password -->
-          <div class="d-flex align-items-center justify-content-center mb-3 p-1 rounded-3"
+          <!-- Mode Toggle Tabs: Shown only during Registration -->
+          <div *ngIf="doctorModalMode !== 'forgot_password'"
+            class="d-flex align-items-center justify-content-center mb-3 p-1 rounded-3"
             style="background: #F1F5F9; border: 1px solid #E2E8F0;">
             <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
-              [style.background]="doctorModalMode === 'register' ? '#FFFFFF' : 'transparent'"
-              [style.color]="doctorModalMode === 'register' ? '#0F172A' : '#64748B'"
-              [style.box-shadow]="doctorModalMode === 'register' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
+              style="background: #FFFFFF; color: #0F172A; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"
               (click)="switchToDoctorRegister()">
               {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Doctor Registration' }}
             </button>
             <button type="button" class="btn btn-sm flex-fill fw-semibold py-1.5 rounded-2 transition-all border-0"
-              [style.background]="doctorModalMode === 'forgot_password' ? '#FFFFFF' : 'transparent'"
-              [style.color]="doctorModalMode === 'forgot_password' ? '#0F172A' : '#64748B'"
-              [style.box-shadow]="doctorModalMode === 'forgot_password' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'"
+              style="background: transparent; color: #64748B; box-shadow: none;"
               (click)="switchToDoctorForgotPassword()">
               Forgot Password
             </button>
           </div>
 
           <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
-            <div>{{ docRegError }}</div>
-            <div *ngIf="doctorModalMode === 'forgot_password' && docRegError.includes('not registered')"
-              class="mt-2 pt-1 border-top border-danger border-opacity-25">
-              <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
-                style="font-size: 12.5px;" (click)="switchToDoctorRegister()">
-                Need an account? Click here to Register as a Doctor &rarr;
-              </button>
+            <div class="alert-inline-row">
+              <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <div>{{ docRegError }}</div>
             </div>
             <div
               *ngIf="doctorModalMode === 'register' && (docRegError.includes('already existing') || docRegError.includes('already registered'))"
-              class="mt-2 pt-1 border-top border-danger border-opacity-25">
+              class="mt-2 pt-2 border-top border-danger border-opacity-25">
               <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none text-danger fw-bold"
                 style="font-size: 12.5px;" (click)="switchToDoctorForgotPassword()">
                 Click here to Set Password via OTP &rarr;
@@ -309,7 +312,13 @@
             </div>
           </div>
           <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
-            {{ docRegSuccessMsg }}
+            <div class="alert-inline-row">
+              <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <div>{{ docRegSuccessMsg }}</div>
+            </div>
           </div>
 
           <div class="field-group mb-3">
@@ -322,9 +331,9 @@
                 +91
               </div>
               <input id="docPhoneInput" type="tel" inputmode="numeric" class="form-control custom-input-field m-0"
-                style="width: 100% !important;" [(ngModel)]="doctorPhone" (input)="onDoctorPhoneInput($event)"
-                (keydown.enter)="sendDoctorPhoneOtp()" placeholder="10-digit mobile number" maxlength="10" autofocus
-                required>
+                [class.is-invalid]="!!docRegError" style="width: 100% !important;" [(ngModel)]="doctorPhone"
+                (input)="onDoctorPhoneInput($event)" (keydown.enter)="sendDoctorPhoneOtp()"
+                placeholder="10-digit mobile number" maxlength="10" autofocus required>
             </div>
             <div class="mt-2" style="font-size: 12px; color: #64748B;">
               {{ doctorModalMode === 'forgot_password'
@@ -352,22 +361,14 @@
                 Back to Sign In
               </button>
             </div>
-            <div class="d-flex align-items-center justify-content-center gap-2" style="font-size: 13px;">
-              <ng-container *ngIf="doctorModalMode === 'register'">
-                <span style="color: #64748B;">{{ doctorRole === 'HOSPITAL_ADMIN' ? 'Forgot hospital password?' : 'Forgot
-                  doctor password?' }}</span>
-                <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
-                  (click)="switchToDoctorForgotPassword()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
-                  Reset via OTP
-                </button>
-              </ng-container>
-              <ng-container *ngIf="doctorModalMode === 'forgot_password'">
-                <span style="color: #64748B;">Need a new account?</span>
-                <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
-                  (click)="switchToDoctorRegister()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
-                  {{ doctorRole === 'HOSPITAL_ADMIN' ? 'Register Hospital' : 'Register as Doctor' }}
-                </button>
-              </ng-container>
+            <div *ngIf="doctorModalMode === 'register'" class="d-flex align-items-center justify-content-center gap-2"
+              style="font-size: 13px;">
+              <span style="color: #64748B;">{{ doctorRole === 'HOSPITAL_ADMIN' ? 'Forgot hospital password?' : 'Forgot
+                doctor password?' }}</span>
+              <button type="button" class="btn btn-link p-0 text-decoration-none fw-bold"
+                (click)="switchToDoctorForgotPassword()" style="font-size: 13px; color: #4F46E5; cursor: pointer;">
+                Reset via OTP
+              </button>
             </div>
           </div>
         </div>
@@ -383,8 +384,9 @@
           <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
             {{ doctorModalMode === 'forgot_password' ? 'Verify Reset Code' : 'Verify Phone Number' }}
           </h3>
-          <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-            {{ doctorModalMode === 'forgot_password' ? 'Step 2 of 3' : 'Step 2 of 4' }}
+          <span *ngIf="doctorModalMode !== 'forgot_password'" class="badge bg-white text-dark px-2.5 py-1 fw-bold"
+            style="font-size: 11px; border-radius: 6px;">
+            Step 2 of 4
           </span>
         </div>
         <p class="text-white-50 m-0" style="font-size: 13px;">
@@ -395,10 +397,24 @@
       <div class="doc-step-body">
         <div class="doc-step-inner text-center">
           <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in text-start">
-            {{ docRegError }}
+            <div class="alert-inline-row">
+              <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <div>{{ docRegError }}</div>
+            </div>
           </div>
           <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in text-start">
-            {{ docRegSuccessMsg }}
+            <div class="alert-inline-row">
+              <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <div>{{ docRegSuccessMsg }}</div>
+            </div>
           </div>
 
           <!-- 6 OTP Boxes -->
@@ -467,8 +483,9 @@
           <h3 class="text-white fw-bold m-0" style="font-size: 20px;">
             {{ doctorModalMode === 'forgot_password' ? 'Reset Password' : 'Set Password' }}
           </h3>
-          <span class="badge bg-white text-dark px-2.5 py-1 fw-bold" style="font-size: 11px; border-radius: 6px;">
-            {{ doctorModalMode === 'forgot_password' ? 'Step 3 of 3' : 'Step 3 of 4' }}
+          <span *ngIf="doctorModalMode !== 'forgot_password'" class="badge bg-white text-dark px-2.5 py-1 fw-bold"
+            style="font-size: 11px; border-radius: 6px;">
+            Step 3 of 4
           </span>
         </div>
         <p class="text-white-50 m-0" style="font-size: 13px;">
@@ -485,10 +502,24 @@
             style="display: none !important;" aria-hidden="true" tabindex="-1">
 
           <div *ngIf="docRegError" class="alert-box-error mb-3 animate-fade-in">
-            {{ docRegError }}
+            <div class="alert-inline-row">
+              <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <div>{{ docRegError }}</div>
+            </div>
           </div>
           <div *ngIf="docRegSuccessMsg" class="alert-box-success mb-3 animate-fade-in">
-            {{ docRegSuccessMsg }}
+            <div class="alert-inline-row">
+              <svg class="alert-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <div>{{ docRegSuccessMsg }}</div>
+            </div>
           </div>
 
           <!-- Enter Password -->
@@ -515,6 +546,19 @@
               </button>
             </div>
 
+            <!-- Compact Password Validation Suggestion -->
+            <div class="mt-1.5" style="font-size: 11.5px; line-height: 1.4;"
+              [style.color]="docNewPassword && docPasswordHasMinLength && docPasswordHasLetter && docPasswordHasNumber && docPasswordHasSpecial && !docPasswordIsOnlyNumbers ? '#10B981' : '#64748B'">
+              <ng-container
+                *ngIf="docNewPassword && docPasswordHasMinLength && docPasswordHasLetter && docPasswordHasNumber && docPasswordHasSpecial && !docPasswordIsOnlyNumbers; else pwdHint">
+                &#10003; Password meets all requirements.
+              </ng-container>
+              <ng-template #pwdHint>
+                Use {{ doctorRole === 'HOSPITAL_ADMIN' ? '8+' : '6+' }} characters with at least 1 letter, 1 number, and
+                1 special character (&#64;#$%!&amp;*).
+              </ng-template>
+            </div>
+
             <!-- Password Strength Meter -->
             <div class="password-strength-container mt-2" *ngIf="docNewPassword">
               <div class="d-flex justify-content-between align-items-center mb-1">
@@ -530,60 +574,6 @@
               <div *ngIf="docPasswordIsOnlyNumbers" class="mt-1"
                 style="font-size: 11px; color: #EF4444; font-weight: 600;">
                 ⚠ Password cannot consist only of numbers.
-              </div>
-            </div>
-
-            <!-- Compact Requirements Checklist -->
-            <div class="password-rules-box mt-2">
-              <div class="fw-semibold mb-1" style="font-size: 11px; color: #475569;">
-                Password requirements:
-              </div>
-              <div class="row g-1" style="font-size: 11px;">
-                <div class="col-6 d-flex align-items-center gap-1.5"
-                  [style.color]="docPasswordHasMinLength ? '#10B981' : '#94A3B8'">
-                  <svg *ngIf="docPasswordHasMinLength" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span *ngIf="!docPasswordHasMinLength"
-                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                  <span [class.fw-semibold]="docPasswordHasMinLength">
-                    {{ doctorRole === 'HOSPITAL_ADMIN' ? '8+ characters' : '6+ characters' }}
-                  </span>
-                </div>
-
-                <div class="col-6 d-flex align-items-center gap-1.5"
-                  [style.color]="docPasswordHasLetter ? '#10B981' : '#94A3B8'">
-                  <svg *ngIf="docPasswordHasLetter" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span *ngIf="!docPasswordHasLetter"
-                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                  <span [class.fw-semibold]="docPasswordHasLetter">At least 1 letter</span>
-                </div>
-
-                <div class="col-6 d-flex align-items-center gap-1.5"
-                  [style.color]="docPasswordHasNumber ? '#10B981' : '#94A3B8'">
-                  <svg *ngIf="docPasswordHasNumber" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span *ngIf="!docPasswordHasNumber"
-                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                  <span [class.fw-semibold]="docPasswordHasNumber">At least 1 number</span>
-                </div>
-
-                <div class="col-6 d-flex align-items-center gap-1.5"
-                  [style.color]="docPasswordHasSpecial ? '#10B981' : '#94A3B8'">
-                  <svg *ngIf="docPasswordHasSpecial" width="13" height="13" viewBox="0 0 24 24" fill="none"
-                    stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span *ngIf="!docPasswordHasSpecial"
-                    style="display:inline-block; width:13px; height:13px; border-radius:50%; border:1.5px solid #CBD5E1; text-align:center; line-height:9px; font-size:12px;">•</span>
-                  <span [class.fw-semibold]="docPasswordHasSpecial">Special char (&#64;$!%*#?)</span>
-                </div>
               </div>
             </div>
           </div>

@@ -103,8 +103,17 @@
                 <div class="row g-3">
                   <div class="col-md-6">
                     <label class="hr-label">Hospital Name *</label>
-                    <input type="text" class="hr-input" formControlName="name" placeholder="e.g. City Care Hospital" />
-                    @if (registerForm.get('hospitalDetails.name')?.touched && registerForm.get('hospitalDetails.name')?.invalid) {
+                    <select class="hr-input" formControlName="name" [disabled]="isLoadingHospitals">
+                      <option value="" disabled hidden>
+                        {{ isLoadingHospitals ? 'Loading hospitals...' : (masterHospitals.length ? 'Select hospital name' : 'No hospitals available') }}
+                      </option>
+                      @for (h of masterHospitals; track h.id) {
+                        <option [value]="h.hospitalName">{{ h.hospitalName }}</option>
+                      }
+                    </select>
+                    @if (hospitalLoadError) {
+                      <div class="hr-err">{{ hospitalLoadError }}</div>
+                    } @else if (registerForm.get('hospitalDetails.name')?.touched && registerForm.get('hospitalDetails.name')?.invalid) {
                       <div class="hr-err">Hospital name is required.</div>
                     }
                   </div>

@@ -383,6 +383,32 @@ export class DoctorService {
   }
 
   // 1. MASTER DATA
+  async getMasterDataHospitals(): Promise<ServiceResult<Array<{ id: number; hospitalName: string; location?: string | null }>>> {
+    try {
+      const token = this.getToken() || FALLBACK_DOCTOR_AUTH_TOKEN;
+      const headers = new HttpHeaders({
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      });
+      const res = await firstValueFrom(
+        this.http.post<ApiResponse<MasterDataResponse>>(
+          `${this.baseUrl}/master-data/all`,
+          {},
+          { headers }
+        )
+      );
+      const hospitals = Array.isArray(res?.data?.hospitals) ? res.data.hospitals : [];
+      return {
+        success: this.isApiSuccess(res),
+        data: hospitals,
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to load hospital names from master data.');
+    }
+  }
+
   async getAllMasterData(): Promise<ServiceResult<MasterDataResponse>> {
     try {
       const res = await firstValueFrom(
@@ -392,7 +418,7 @@ export class DoctorService {
           { headers: this.getAuthHeaders() }
         )
       );
-      if (res?.data && (res.data.specializations?.length || res.data.qualifications?.length)) {
+      if (res?.data && (res.data.specializations?.length || res.data.qualifications?.length || res.data.hospitals?.length)) {
         return {
           success: true,
           data: {
@@ -401,7 +427,8 @@ export class DoctorService {
             specializations: res.data.specializations?.length ? res.data.specializations : FALLBACK_MASTER_DATA.specializations,
             departments: res.data.departments?.length ? res.data.departments : FALLBACK_MASTER_DATA.departments,
             qualifications: res.data.qualifications?.length ? res.data.qualifications : FALLBACK_MASTER_DATA.qualifications,
-            registrationCouncils: res.data.registrationCouncils?.length ? res.data.registrationCouncils : FALLBACK_MASTER_DATA.registrationCouncils
+            registrationCouncils: res.data.registrationCouncils?.length ? res.data.registrationCouncils : FALLBACK_MASTER_DATA.registrationCouncils,
+            hospitals: Array.isArray(res.data.hospitals) ? res.data.hospitals : []
           },
           message: res?.message || 'Master data loaded.',
           errors: null
@@ -520,6 +547,30 @@ export class DoctorService {
 
   filterApprovedDoctors(list: DoctorProfileData[]): DoctorProfileData[] {
     return (list || []).filter(doc => this.isDoctorApproved(doc));
+  }
+
+  async lookupDoctorByRegistration(
+    registrationNumber: string
+  ): Promise<ServiceResult<{ exists: boolean; doctor: DoctorProfileData | null }>> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<ApiResponse<{ exists: boolean; doctor: DoctorProfileData | null }>>(
+          `${this.baseUrl}/doctors/lookup-by-registration`,
+          { registrationNumber: registrationNumber.trim() },
+          { headers: this.getAuthHeaders() }
+        )
+      );
+      const exists = Boolean(res?.data?.exists);
+      const doctor = res?.data?.doctor ? this.normalizeDoctorItem(res.data.doctor) : null;
+      return {
+        success: this.isApiSuccess(res),
+        data: { exists, doctor },
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to look up doctor by registration number.');
+    }
   }
 
   async getDoctorsList(): Promise<ServiceResult<DoctorProfileData[]>> {
@@ -1028,12 +1079,21 @@ export class DoctorService {
         )
       );
       const ok = this.isApiSuccess(res);
+      let normalizedData: HospitalLicenseStatus | undefined = res?.data;
       if (ok && res?.data) {
-        this.hospitalLicenseStatusSubject.next(res.data);
+        const d = new Date();
+        const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const isExpired = Boolean(res.data.licenseExpired || !res.data.licenseExpiry || res.data.licenseExpiry < todayStr);
+        normalizedData = {
+          ...res.data,
+          licenseExpired: isExpired,
+          warningRequired: isExpired ? false : Boolean(res.data.warningRequired)
+        };
+        this.hospitalLicenseStatusSubject.next(normalizedData);
       }
       return {
         success: ok,
-        data: res?.data,
+        data: normalizedData,
         message: res?.message || '',
         errors: res?.errors || null
       };

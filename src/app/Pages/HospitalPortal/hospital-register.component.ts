@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { WebapiService } from '../../services/webapi.service';
+import { DoctorService } from '../../services/doctor.service';
 
 @Component({
   selector: 'app-hospital-register',
@@ -149,6 +150,9 @@ export class HospitalRegisterComponent implements OnInit {
   registrationSuccessData: any = null;
   showPassword = false;
   showConfirmPassword = false;
+  masterHospitals: Array<{ id: number; hospitalName: string; location?: string | null }> = [];
+  isLoadingHospitals = false;
+  hospitalLoadError = '';
 
   hospitalTypes = [
     { id: 1, name: 'Multi-Specialty Hospital' },
@@ -163,10 +167,12 @@ export class HospitalRegisterComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private webApiService: WebapiService,
+    private doctorService: DoctorService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
+    this.loadMasterHospitals();
     this.registerForm = this.fb.group({
       hospitalDetails: this.fb.group({
         name: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -216,6 +222,19 @@ export class HospitalRegisterComponent implements OnInit {
       }),
       termsAccepted: [true, [Validators.requiredTrue]]
     });
+  }
+
+  async loadMasterHospitals(): Promise<void> {
+    this.isLoadingHospitals = true;
+    this.hospitalLoadError = '';
+    const res = await this.doctorService.getMasterDataHospitals();
+    this.isLoadingHospitals = false;
+    if (res.success && Array.isArray(res.data)) {
+      this.masterHospitals = res.data.filter(h => !!h?.hospitalName);
+    } else {
+      this.masterHospitals = [];
+      this.hospitalLoadError = res.message || 'Unable to load hospital names.';
+    }
   }
 
   getTodayDate(): string {

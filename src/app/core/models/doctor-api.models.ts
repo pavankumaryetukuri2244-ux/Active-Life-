@@ -37,6 +37,7 @@ export interface MasterDataResponse {
   registrationCouncils: string[];
   frequencies?: Array<{ id: number; name: string } | string>;
   medicationForms?: Array<{ id: number; name: string } | string>;
+  hospitals?: Array<{ id: number; hospitalName: string; location?: string | null }>;
 }
 
 export interface DoctorDocumentItem {
@@ -86,6 +87,7 @@ export interface DoctorProfileData {
   isProfileComplete?: boolean;
   rejectionReason?: string | null;
   steps?: DoctorRegistrationStep[];
+  allowAdminWeeklySchedule?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

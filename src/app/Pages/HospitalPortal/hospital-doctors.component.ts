@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   AbstractControl,
   FormBuilder,
@@ -106,14 +107,14 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
 
     .hd-modal-backdrop {
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
+      inset: 0;
       background: rgba(15, 23, 42, 0.58);
       backdrop-filter: blur(4px);
-      z-index: 1080;
+      z-index: 2050;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
       overflow-y: auto;
     }
 
@@ -121,10 +122,69 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
       background: #FFFFFF;
       border-radius: 20px;
       width: 100%;
-      max-width: 820px;
-      max-height: 92vh;
+      max-width: 960px;
+      max-height: 90vh;
       overflow-y: auto;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    }
+
+    .hd-modal-card.hd-modal-lookup {
+      max-width: 620px;
+    }
+
+    .hd-hosp-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .hd-hosp-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .hd-hosp-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      padding: 8px;
+    }
+
+    .hd-hosp-list {
+      max-height: 210px;
+      overflow-y: auto;
+      margin-top: 6px;
+    }
+
+    .hd-hosp-opt {
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #0F172A;
+      cursor: pointer;
+    }
+
+    .hd-hosp-opt:hover {
+      background: #EFF6FF;
+      color: #0284C7;
+    }
+
+    .hd-hosp-opt.active {
+      background: #E0F2FE;
+      color: #0369A1;
+      font-weight: 600;
     }
 
     .hd-label {
@@ -186,6 +246,17 @@ export class HospitalDoctorsComponent implements OnInit {
   // Modal state (Register OR Update)
   isModalOpen = false;
   modalMode: 'register' | 'edit' = 'register';
+  registerStep: 'lookup' | 'form' = 'lookup';
+  lookupRegNumber = '';
+  isLookingUp = false;
+  lookupErrorMsg = '';
+  lookupStatusMsg = '';
+  isExistingDoctorMatch = false;
+  matchedDoctorId = 0;
+  existingProfilePhotoUrl = '';
+  matchedDoctorDocs: any[] = [];
+  isHospitalDropdownOpen = false;
+  hospitalSearchQuery = '';
   editingDoctor: DoctorProfileData | null = null;
   doctorForm!: FormGroup;
   selectedModeIds: number[] = [];
@@ -193,6 +264,7 @@ export class HospitalDoctorsComponent implements OnInit {
   selectedPhotoFile: File | null = null;
   photoPreviewUrl = '';
   enlargedPhotoUrl = '';
+  enlargedDoc: { url: string; safeUrl?: SafeResourceUrl; name: string; isPdf: boolean; isObjectUrl?: boolean } | null = null;
   removeExistingPhoto = false;
   selectedCertFiles: File[] = [];
   fileValidationError = '';
@@ -207,7 +279,9 @@ export class HospitalDoctorsComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private doctorService: DoctorService,
-    public commonService: CommonService
+    public commonService: CommonService,
+    private sanitizer: DomSanitizer,
+    private elRef: ElementRef
   ) {}
 
   ngOnInit(): void {
@@ -244,9 +318,9 @@ export class HospitalDoctorsComponent implements OnInit {
     return (control: AbstractControl): ValidationErrors | null => {
       const normalized = (control.value || '').toString().trim().toLowerCase();
       if (!normalized) return null;
-      const editingId = this.modalMode === 'edit' ? Number(this.editingDoctor?.id || 0) : 0;
+      const activeId = this.modalMode === 'edit' ? Number(this.editingDoctor?.id || 0) : (this.isExistingDoctorMatch ? this.matchedDoctorId : 0);
       const duplicate = this.doctors.some(d => {
-        if (editingId && Number(d.id) === editingId) return false;
+        if (activeId && Number(d.id) === activeId) return false;
         return (d.email || '').trim().toLowerCase() === normalized;
       });
       return duplicate ? { duplicateEmail: true } : null;
@@ -257,13 +331,25 @@ export class HospitalDoctorsComponent implements OnInit {
     return (control: AbstractControl): ValidationErrors | null => {
       const normalized = (control.value || '').toString().replace(/\D/g, '').slice(-10);
       if (normalized.length !== 10) return null;
-      const editingId = this.modalMode === 'edit' ? Number(this.editingDoctor?.id || 0) : 0;
+      const activeId = this.modalMode === 'edit' ? Number(this.editingDoctor?.id || 0) : (this.isExistingDoctorMatch ? this.matchedDoctorId : 0);
       const duplicate = this.doctors.some(d => {
-        if (editingId && Number(d.id) === editingId) return false;
+        if (activeId && Number(d.id) === activeId) return false;
         return (d.mobileNumber || '').replace(/\D/g, '').slice(-10) === normalized;
       });
       return duplicate ? { duplicateMobile: true } : null;
     };
+  }
+
+  private formatDateForInput(rawDate?: string | null): string {
+    if (!rawDate) return '';
+    const trimmed = String(rawDate).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) return trimmed.slice(0, 10);
+    if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) {
+      const [dd, mm, yyyy] = trimmed.split('-');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    return trimmed;
   }
 
   private initDoctorForm(): void {
@@ -278,6 +364,7 @@ export class HospitalDoctorsComponent implements OnInit {
       professionalExperienceDate: ['', [Validators.required, this.pastOrPresentDateValidator()]],
       registrationNumber: ['', [this.trimmedRequiredLengthValidator(1, 50)]],
       registrationCouncil: ['', [this.trimmedRequiredLengthValidator(1, 100)]],
+      hospitalName: ['', [Validators.maxLength(150)]],
       address: ['', [this.trimmedRequiredLengthValidator(10, 500)]],
       pinCode: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]]
     });
@@ -303,7 +390,7 @@ export class HospitalDoctorsComponent implements OnInit {
         case 'professionalExperienceDate': return 'Experience start date is required.';
         case 'registrationNumber': return 'Medical registration number is required.';
         case 'registrationCouncil': return 'Registration council is required.';
-        case 'address': return 'Clinic / hospital address is required.';
+        case 'address': return 'Address is required.';
         case 'pinCode': return '6-digit PIN code is required.';
         default: return 'This field is required.';
       }
@@ -598,6 +685,17 @@ export class HospitalDoctorsComponent implements OnInit {
 
   openRegisterModal(): void {
     this.modalMode = 'register';
+    this.registerStep = 'lookup';
+    this.lookupRegNumber = '';
+    this.isLookingUp = false;
+    this.lookupErrorMsg = '';
+    this.lookupStatusMsg = '';
+    this.isExistingDoctorMatch = false;
+    this.matchedDoctorId = 0;
+    this.existingProfilePhotoUrl = '';
+    this.matchedDoctorDocs = [];
+    this.isHospitalDropdownOpen = false;
+    this.hospitalSearchQuery = '';
     this.editingDoctor = null;
     this.submitted = false;
     this.modalErrorMsg = '';
@@ -622,6 +720,7 @@ export class HospitalDoctorsComponent implements OnInit {
       professionalExperienceDate: '',
       registrationNumber: '',
       registrationCouncil: '',
+      hospitalName: '',
       address: '',
       pinCode: ''
     });
@@ -630,6 +729,15 @@ export class HospitalDoctorsComponent implements OnInit {
 
   openEditModal(doc: DoctorProfileData): void {
     this.modalMode = 'edit';
+    this.registerStep = 'form';
+    this.isExistingDoctorMatch = false;
+    this.matchedDoctorId = 0;
+    this.existingProfilePhotoUrl = '';
+    this.matchedDoctorDocs = [];
+    this.isHospitalDropdownOpen = false;
+    this.hospitalSearchQuery = '';
+    this.lookupStatusMsg = '';
+    this.lookupErrorMsg = '';
     this.editingDoctor = doc;
     this.submitted = false;
     this.modalErrorMsg = '';
@@ -673,9 +781,10 @@ export class HospitalDoctorsComponent implements OnInit {
       qualification: doc.qualification || '',
       specializationId: specId || '',
       departmentId: deptId || '',
-      professionalExperienceDate: (doc.professionalExperienceDate || '').slice(0, 10),
+      professionalExperienceDate: this.formatDateForInput(doc.professionalExperienceDate),
       registrationNumber: doc.registrationNumber || '',
       registrationCouncil: doc.registrationCouncil || '',
+      hospitalName: doc.hospitalName || (Array.isArray(doc.hospitals) && doc.hospitals[0]?.hospitalName) || '',
       address: doc.address || '',
       pinCode: doc.pinCode || ''
     });
@@ -692,8 +801,156 @@ export class HospitalDoctorsComponent implements OnInit {
     this.enlargedPhotoUrl = '';
   }
 
+  async submitRegistrationLookup(): Promise<void> {
+    this.lookupErrorMsg = '';
+    this.lookupStatusMsg = '';
+    const regNo = (this.lookupRegNumber || '').trim();
+    if (!regNo) {
+      this.lookupErrorMsg = 'Medical registration number is required.';
+      return;
+    }
+    if (regNo.length > 50) {
+      this.lookupErrorMsg = 'Registration number must be at most 50 characters.';
+      return;
+    }
+
+    this.isLookingUp = true;
+    const res = await this.doctorService.lookupDoctorByRegistration(regNo);
+    this.isLookingUp = false;
+
+    if (!res.success || !res.data) {
+      this.lookupErrorMsg = res.message || 'Could not look up registration number. Please try again.';
+      return;
+    }
+
+    if (res.data.exists && res.data.doctor) {
+      const doc = res.data.doctor;
+      this.isExistingDoctorMatch = true;
+      this.matchedDoctorId = doc.id ? Number(doc.id) : 0;
+      this.lookupStatusMsg = 'Doctor profile found! Details have been auto-filled. Review and submit to link this doctor to your hospital.';
+
+      const specId = (typeof doc.specialization === 'object' ? doc.specialization?.id : undefined) ?? doc.specializationId ?? '';
+      const deptId = (typeof doc.department === 'object' ? doc.department?.id : undefined) ?? doc.departmentId ?? '';
+      const modes = Array.isArray(doc.consultationModes)
+        ? doc.consultationModes
+            .map((m: any) => (typeof m === 'object' ? Number(m?.id) : Number(m)))
+            .filter((n: number) => n > 0)
+        : [];
+      this.selectedModeIds = modes.length
+        ? modes
+        : (this.masterData.consultationModes?.length ? [this.masterData.consultationModes[0].id] : [1]);
+
+      this.existingProfilePhotoUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
+      this.photoPreviewUrl = this.existingProfilePhotoUrl;
+      this.matchedDoctorDocs = Array.isArray(doc.documents) ? doc.documents : [];
+
+      let mobileFormatted = (doc.mobileNumber || '').trim();
+      if (mobileFormatted && !mobileFormatted.startsWith('+91')) {
+        const digits = mobileFormatted.replace(/\D/g, '').slice(-10);
+        mobileFormatted = digits ? `+91${digits}` : '+91';
+      }
+
+      this.doctorForm.reset({
+        fullName: doc.fullName || '',
+        mobileNumber: mobileFormatted || '+91',
+        gender: doc.gender || 'MALE',
+        email: doc.email || '',
+        qualification: doc.qualification || '',
+        specializationId: specId,
+        departmentId: deptId,
+        professionalExperienceDate: this.formatDateForInput(doc.professionalExperienceDate),
+        registrationNumber: doc.registrationNumber || regNo,
+        registrationCouncil: doc.registrationCouncil || '',
+        hospitalName: doc.hospitalName || (Array.isArray(doc.hospitals) && doc.hospitals[0]?.hospitalName) || '',
+        address: doc.address || '',
+        pinCode: doc.pinCode || ''
+      });
+    } else {
+      this.isExistingDoctorMatch = false;
+      this.matchedDoctorId = 0;
+      this.existingProfilePhotoUrl = '';
+      this.matchedDoctorDocs = [];
+      this.photoPreviewUrl = '';
+      this.lookupStatusMsg = `No doctor found with registration number "${regNo}". Fill in the details below to register as a new doctor.`;
+      this.doctorForm.patchValue({ registrationNumber: regNo });
+    }
+
+    this.submitted = false;
+    this.modalErrorMsg = '';
+    this.modalFieldErrors = [];
+    this.registerStep = 'form';
+  }
+
+  backToLookupStep(): void {
+    this.registerStep = 'lookup';
+    this.lookupErrorMsg = '';
+    this.modalErrorMsg = '';
+    this.modalFieldErrors = [];
+  }
+
+  openDocumentViewer(url: string, name?: string): void {
+    if (!url) return;
+    const isPdf = /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name || '');
+    this.enlargedDoc = {
+      url,
+      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined,
+      name: name || 'Document Preview',
+      isPdf
+    };
+  }
+
+  openLocalFileViewer(file: File): void {
+    if (!file) return;
+    const objUrl = URL.createObjectURL(file);
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    this.enlargedDoc = {
+      url: objUrl,
+      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(objUrl) : undefined,
+      name: file.name || 'Document Preview',
+      isPdf,
+      isObjectUrl: true
+    };
+  }
+
+  closeDocumentViewer(): void {
+    if (this.enlargedDoc?.isObjectUrl && this.enlargedDoc.url) {
+      URL.revokeObjectURL(this.enlargedDoc.url);
+    }
+    this.enlargedDoc = null;
+  }
+
+  get filteredMasterHospitals(): Array<{ id: number; hospitalName: string; location?: string | null }> {
+    const list = this.masterData?.hospitals || [];
+    const q = (this.hospitalSearchQuery || '').trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(h => (h.hospitalName || '').toLowerCase().includes(q));
+  }
+
+  toggleHospitalDropdown(event: Event): void {
+    event.stopPropagation();
+    this.isHospitalDropdownOpen = !this.isHospitalDropdownOpen;
+    if (this.isHospitalDropdownOpen) {
+      this.hospitalSearchQuery = '';
+    }
+  }
+
+  selectHospitalOption(name: string): void {
+    this.doctorForm.get('hospitalName')?.setValue(name);
+    this.isHospitalDropdownOpen = false;
+    this.hospitalSearchQuery = '';
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    const target = event.target as HTMLElement | null;
+    if (!target || !target.closest('.hd-hosp-wrap')) {
+      this.isHospitalDropdownOpen = false;
+    }
+  }
+
   closeModal(): void {
     if (this.isSubmitting) return;
+    this.isHospitalDropdownOpen = false;
     this.isModalOpen = false;
   }
 
@@ -776,7 +1033,8 @@ export class HospitalDoctorsComponent implements OnInit {
 
   removeCertFile(idx: number): void {
     this.selectedCertFiles.splice(idx, 1);
-    if (this.modalMode === 'register' && this.selectedCertFiles.length === 0 && this.submitted) {
+    const hasExistingDocs = this.isExistingDoctorMatch && this.matchedDoctorDocs.length > 0;
+    if (this.modalMode === 'register' && this.selectedCertFiles.length === 0 && !hasExistingDocs && this.submitted) {
       this.certErrorMsg = 'At least one certificate document (PDF/JPEG/PNG) is required.';
     }
   }
@@ -790,9 +1048,11 @@ export class HospitalDoctorsComponent implements OnInit {
     this.certErrorMsg = '';
     this.doctorForm.markAllAsTouched();
 
+    const hasValidPhoto = !!this.selectedPhotoFile || (this.isExistingDoctorMatch && !!this.existingProfilePhotoUrl);
+    const hasValidDocs = this.selectedCertFiles.length > 0 || (this.isExistingDoctorMatch && this.matchedDoctorDocs.length > 0);
     const missingModes = this.selectedModeIds.length === 0;
-    const missingPhoto = this.modalMode === 'register' && !this.selectedPhotoFile;
-    const missingCerts = this.modalMode === 'register' && this.selectedCertFiles.length === 0;
+    const missingPhoto = this.modalMode === 'register' && !hasValidPhoto;
+    const missingCerts = this.modalMode === 'register' && !hasValidDocs;
 
     if (missingPhoto) {
       this.photoErrorMsg = 'Profile photo (JPEG/PNG, max 10 MB) is required.';
@@ -818,40 +1078,54 @@ export class HospitalDoctorsComponent implements OnInit {
     }
 
     formData.append('fullName', String(raw.fullName || '').trim());
-    formData.append('mobileNumber', String(raw.mobileNumber || '').trim());
+
+    let formattedMobile = String(raw.mobileNumber || '').trim().replace(/\s+/g, '');
+    if (!formattedMobile.startsWith('+91')) {
+      formattedMobile = '+91' + formattedMobile.replace(/^\+?91/, '');
+    }
+    formData.append('mobileNumber', formattedMobile);
+
     formData.append('gender', String(raw.gender || 'MALE'));
     formData.append('email', String(raw.email || '').trim());
     formData.append('qualification', String(raw.qualification || '').trim());
-    formData.append('specializationId', String(raw.specializationId));
-    formData.append('professionalExperienceDate', String(raw.professionalExperienceDate));
-    formData.append('registrationNumber', String(raw.registrationNumber || '').trim());
-    formData.append('registrationCouncil', String(raw.registrationCouncil || '').trim());
-    formData.append('address', String(raw.address || '').trim());
-    formData.append('pinCode', String(raw.pinCode || '').trim());
-
+    formData.append('specializationId', String(raw.specializationId || ''));
     if (raw.departmentId) {
       formData.append('departmentId', String(raw.departmentId));
     }
-
-    const hospitalId = localStorage.getItem('hospitalId');
-    if (hospitalId && Number(hospitalId) > 0) {
-      formData.append('hospitalId', String(Number(hospitalId)));
-      formData.append('hospitalIds', String(Number(hospitalId)));
+    formData.append('professionalExperienceDate', this.formatDateForInput(raw.professionalExperienceDate));
+    formData.append('registrationNumber', String(raw.registrationNumber || '').trim());
+    formData.append('registrationCouncil', String(raw.registrationCouncil || '').trim());
+    const effectiveHospitalName = String(raw.hospitalName || '').trim();
+    if (effectiveHospitalName) {
+      formData.append('hospitalName', effectiveHospitalName);
     }
+    formData.append('address', String(raw.address || '').trim());
+    formData.append('pinCode', String(raw.pinCode || '').trim());
 
     this.selectedModeIds.forEach(id => {
       formData.append('consultationModeIds', String(id));
+      formData.append('consultationModes', String(id));
+      const foundMode = this.masterData.consultationModes?.find(m => Number(m.id) === Number(id));
+      if (foundMode?.modeCode) {
+        formData.append('consultationModes', foundMode.modeCode);
+      }
     });
 
     if (this.selectedPhotoFile) {
+      formData.append('uploadPhoto', this.selectedPhotoFile, this.selectedPhotoFile.name);
       formData.append('profilePhoto', this.selectedPhotoFile, this.selectedPhotoFile.name);
+      formData.append('photo', this.selectedPhotoFile, this.selectedPhotoFile.name);
+      formData.append('profileImage', this.selectedPhotoFile, this.selectedPhotoFile.name);
     } else if (this.modalMode === 'edit' && this.removeExistingPhoto) {
-      formData.append('profilePhoto', '');
+      formData.append('profilePhoto', 'null');
     }
 
-    this.selectedCertFiles.forEach(file => {
-      formData.append('uploadFiles', file, file.name);
-    });
+    if (this.selectedCertFiles.length > 0) {
+      this.selectedCertFiles.forEach(file => {
+        formData.append('uploadFiles', file, file.name);
+        formData.append('documents', file, file.name);
+      });
+    }
 
     this.isSubmitting = true;
     const res = this.modalMode === 'register'

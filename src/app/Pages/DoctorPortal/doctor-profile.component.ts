@@ -353,18 +353,6 @@ export class DoctorProfileComponent implements OnInit {
   isSubmitting = false;
   isSubmittedModalOpen = false;
 
-  defaultHospitalsList: string[] = [
-    'Apollo Hospitals',
-    'Care Hospitals',
-    'Yashoda Hospitals',
-    'KIMS Hospitals',
-    'Continental Hospitals',
-    'Sunshine Hospitals',
-    'Rainbow Children Hospital',
-    'Medicover Hospitals',
-    'City General Clinic'
-  ];
-
   errorMessage = '';
   successMessage = '';
   fieldErrors: Record<string, string> = {};
@@ -669,6 +657,15 @@ export class DoctorProfileComponent implements OnInit {
 
   removeSelectedCert(index: number): void {
     this.selectedCertFiles.splice(index, 1);
+  }
+
+  viewProfilePhoto(): void {
+    if (!this.photoPreviewUrl) return;
+    this.closeDocumentPreview();
+    this.previewDocumentTitle = 'Profile Photo';
+    this.previewDocumentIsImage = true;
+    this.previewDocumentImageUrl = this.photoPreviewUrl;
+    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.photoPreviewUrl);
   }
 
   viewSelectedCert(file: File): void {
