@@ -111,7 +111,7 @@
                 @for (session of day.sessions; track $index) {
                   <div class="px-3 py-2 rounded-3 border bg-light" style="font-size: 13px;">
                     <strong>Session {{ $index + 1 }}:</strong> {{ session.startTime }} – {{ session.endTime }}
-                    @if (offlineAppointments && session.hospitalId) {
+                    @if (offlineAppointments && getHospitalNameById(session.hospitalId)) {
                       <span class="text-muted"> &bull; {{ getHospitalNameById(session.hospitalId) }}</span>
                     }
                   </div>
@@ -135,8 +135,8 @@
                     </div>
                     @if (offlineAppointments) {
                       <div class="col-sm-8 col-lg-4">
-                        <label class="form-label small fw-semibold">Hospital (optional)</label>
-                        <select class="hws-input" [(ngModel)]="session.hospitalId" [disabled]="day.saving">
+                        <label class="form-label small fw-semibold">Hospital <span class="text-danger">*</span></label>
+                        <select class="hws-input" [(ngModel)]="session.hospitalId" [disabled]="day.saving" required>
                           <option [ngValue]="null">Select hospital</option>
                           @for (hospital of hospitals; track hospital.id) {
                             <option [ngValue]="hospital.id">{{ hospital.hospitalName }}</option>

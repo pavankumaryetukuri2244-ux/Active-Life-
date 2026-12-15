@@ -28,7 +28,7 @@
         <button type="button" class="btn btn-sm fw-semibold"
           [ngClass]="queueFilter === grp ? 'btn-primary' : 'btn-light'"
           style="border-radius: 10px;"
-          (click)="queueFilter = $any(grp)">
+          (click)="setQueueFilter($any(grp))">
           {{ grp }}
         </button>
       }
@@ -52,40 +52,56 @@
         } @else {
           @for (p of filteredPatients; track (p.appointmentId || p.userId || $index)) {
             <div class="hp-pat-card" [class.selected]="selectedPatient === p" (click)="selectPatient(p)">
-              <div class="d-flex align-items-start justify-content-between gap-2">
-                <div>
-                  <div class="d-flex flex-wrap align-items-center gap-2">
-                    <strong style="font-size: 16px; color: #0F172A;">{{ getDisplayName(p) }}</strong>
-                    @if (p.queueGroup) {
-                      <span class="hp-q-pill" [ngClass]="getQueueClass(p.queueGroup)">{{ p.queueGroup }}</span>
-                    }
-                  </div>
-                  <div style="font-size: 13px; color: #64748B; margin-top: 2px;">
-                    @if (p.age) { {{ p.age }} yrs &bull; }
-                    {{ p.gender || '—' }}
-                    @if (p.bloodGroup) { &bull; {{ p.bloodGroup }} }
-                  </div>
-                  @if (p.doctorName) {
-                    <div style="font-size: 12.5px; color: #475569; margin-top: 4px;">
-                      Doctor: <strong>{{ p.doctorName }}</strong>
-                      @if (p.appointmentDate) { &bull; {{ p.appointmentDate }} }
-                      @if (p.appointmentTime) { ({{ p.appointmentTime }}) }
-                    </div>
+              <!-- Header Row: Name + Queue Pill (Left) | Records + Status Pills (Right) -->
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <strong style="font-size: 16px; line-height: 1.3; color: #0F172A;">{{ getDisplayName(p) }}</strong>
+                  @if (p.queueGroup) {
+                    <span class="hp-q-pill" [ngClass]="getQueueClass(p.queueGroup)">{{ p.queueGroup }}</span>
                   }
                 </div>
 
-                <div class="text-end">
-                  <span class="badge bg-light text-dark border" style="font-size: 11.5px;">
+                <div class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+                  <span class="badge bg-light text-dark border fw-semibold" style="font-size: 11.5px; padding: 5px 10px; border-radius: 999px;">
                     {{ p.recordCount ?? (p.medicalRecords?.length || 0) }} records
                   </span>
                   @if (p.appointmentStatus) {
-                    <div style="font-size: 11px; color: #64748B; margin-top: 4px;">{{ p.appointmentStatus }}</div>
+                    <span class="badge border fw-semibold"
+                      style="font-size: 11px; padding: 5px 10px; border-radius: 999px; background: #F1F5F9; color: #475569; border-color: #E2E8F0 !important;">
+                      {{ p.appointmentStatus }}
+                    </span>
                   }
                 </div>
               </div>
 
-              <div class="mt-2 p-2 rounded-3" style="background: #F8FAFC; font-size: 12.5px; color: #475569;">
-                Conditions: <strong class="text-dark">{{ getConditions(p) }}</strong>
+              <!-- Demographics Line -->
+              <div style="font-size: 13px; color: #64748B; margin-top: 6px;">
+                @if (p.age) { {{ p.age }} yrs &bull; }
+                {{ p.gender || '—' }}
+                @if (p.bloodGroup) { &bull; {{ p.bloodGroup }} }
+              </div>
+
+              <!-- Doctor & Appointment Row -->
+              @if (p.doctorName || p.appointmentDate || p.appointmentTime) {
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top"
+                  style="border-color: #F1F5F9 !important; font-size: 12.5px; color: #475569;">
+                  <div>
+                    @if (p.doctorName) {
+                      <span class="text-muted">Doctor:</span> <strong class="text-dark">{{ p.doctorName }}</strong>
+                    }
+                  </div>
+                  @if (p.appointmentDate || p.appointmentTime) {
+                    <div class="text-muted fw-medium">
+                      {{ p.appointmentDate }}@if (p.appointmentTime) { &bull; {{ p.appointmentTime }} }
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- Conditions Row -->
+              <div class="mt-2 px-3 py-2 rounded-3"
+                style="background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 12.5px; color: #475569;">
+                <span class="text-muted">Conditions:</span> <strong class="text-dark">{{ getConditions(p) }}</strong>
               </div>
             </div>
           }
@@ -107,9 +123,6 @@
                   </div>
                 }
                 <div>
-                  @if (selectedPatient.userId) {
-                    <div style="font-size: 11.5px; font-weight: 700; color: #0284C7;">USER #{{ selectedPatient.userId }}</div>
-                  }
                   <h2 style="font-size: 19px; font-weight: 700; margin: 2px 0;">{{ getDisplayName(selectedPatient) }}</h2>
                   <div style="font-size: 13px; color: #64748B;">
                     {{ selectedPatient.profile?.age || selectedPatient.age || '—' }} yrs &bull;
@@ -146,7 +159,7 @@
                 <div class="col-6"><span class="text-muted">Last Visit:</span> <strong>{{ selectedPatient.lastVisit }}</strong></div>
               }
               @if (selectedPatient.appointmentId) {
-                <div class="col-6"><span class="text-muted">Appt ID:</span> <strong>#{{ selectedPatient.appointmentId }}</strong></div>
+                <div class="col-6"><span class="text-muted">Appt ID:</span> <strong>{{ selectedPatient.appointmentId }}</strong></div>
               }
             </div>
 
@@ -213,10 +226,12 @@
                       @if (rec.files?.length) {
                         <div class="mt-2 d-flex flex-wrap gap-2">
                           @for (f of rec.files!; track $index) {
-                            <a [href]="commonService.formatMediaUrl(f.fileUrl || f.url || f)" target="_blank" rel="noopener"
-                              class="badge bg-white text-primary text-decoration-none border p-1 px-2">
-                              {{ f.fileName || f.name || ('File ' + ($index + 1)) }} &nearr;
-                            </a>
+                            <button type="button"
+                              (click)="openDocumentViewer(commonService.formatMediaUrl(f.fileUrl || f.url || f), f.fileName || f.name || ('File ' + ($index + 1)))"
+                              class="badge bg-white text-primary border p-1 px-2"
+                              style="cursor: pointer;">
+                              {{ f.fileName || f.name || ('File ' + ($index + 1)) }}
+                            </button>
                           }
                         </div>
                       }
@@ -227,6 +242,26 @@
             </div>
           </div>
         }
+      </div>
+    </div>
+  }
+
+  @if (enlargedDoc) {
+    <div class="hp-doc-backdrop" (click)="closeDocumentViewer()">
+      <div class="hp-doc-modal" [class.hp-doc-modal-pdf]="enlargedDoc.isPdf" (click)="$event.stopPropagation()">
+        <div class="hp-doc-header">
+          <span class="hp-doc-title" [title]="enlargedDoc.name">{{ enlargedDoc.name }}</span>
+          <button type="button" class="hp-doc-close" (click)="closeDocumentViewer()" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <div class="hp-doc-body">
+          @if (enlargedDoc.isPdf) {
+            <iframe class="hp-doc-frame" [src]="enlargedDoc.safeUrl" title="Medical Record Preview"></iframe>
+          } @else {
+            <img class="hp-doc-img" [src]="enlargedDoc.url" [alt]="enlargedDoc.name" />
+          }
+        </div>
       </div>
     </div>
   }

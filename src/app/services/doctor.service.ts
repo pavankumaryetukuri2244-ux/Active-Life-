@@ -100,6 +100,7 @@ export const FALLBACK_MASTER_DATA: MasterDataResponse = {
 })
 export class DoctorService {
   private refreshInFlight: Promise<boolean> | null = null;
+  private resubmittedDoctorsMemory: Record<string, { id?: number | string; mobile?: string; ts: number }> = {};
 
   private get baseUrl(): string {
     return this.commonService.doctorService;
@@ -1127,6 +1128,101 @@ export class DoctorService {
       };
     } catch (err) {
       return this.mapHttpError(err, 'Failed to renew hospital license.');
+    }
+  }
+
+  private readResubmissionStore(): Record<string, { id?: number | string; mobile?: string; ts: number }> {
+    const merged: Record<string, { id?: number | string; mobile?: string; ts: number }> = { ...this.resubmittedDoctorsMemory };
+    try {
+      const sRaw = sessionStorage.getItem('doctor_resubmitted_map');
+      if (sRaw) Object.assign(merged, JSON.parse(sRaw) || {});
+    } catch {}
+    try {
+      const lRaw = localStorage.getItem('doctor_resubmitted_map');
+      if (lRaw) Object.assign(merged, JSON.parse(lRaw) || {});
+    } catch {}
+    return merged;
+  }
+
+  private writeResubmissionStore(map: Record<string, { id?: number | string; mobile?: string; ts: number }>): void {
+    this.resubmittedDoctorsMemory = { ...map };
+    const serialized = JSON.stringify(map);
+    try {
+      sessionStorage.setItem('doctor_resubmitted_map', serialized);
+    } catch {}
+    try {
+      localStorage.setItem('doctor_resubmitted_map', serialized);
+    } catch {
+      this.pruneBulkyCacheForResubmit();
+      try {
+        localStorage.setItem('doctor_resubmitted_map', serialized);
+      } catch {}
+    }
+  }
+
+  private pruneBulkyCacheForResubmit(): void {
+    const protectedKeys = new Set(['accessToken', 'hospitalAccessToken', 'refreshToken', 'userRole', 'isLoggedIn', 'doctor_resubmitted_map']);
+    const bulkyPrefixes = ['pending_doctor_registrations', 'doctor_profile_', 'hospital_profile_'];
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || protectedKeys.has(k)) continue;
+        const val = localStorage.getItem(k) || '';
+        if (bulkyPrefixes.some(p => k.startsWith(p)) || val.length > 16384) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => {
+        try { localStorage.removeItem(k); } catch {}
+      });
+    } catch {}
+  }
+
+  markDoctorResubmitted(id: number | string | undefined, mobile: string | undefined): void {
+    const digits = (mobile || '').replace(/\D/g, '').slice(-10);
+    [digits, digits ? `91${digits}` : '', digits ? `+91${digits}` : '', id != null ? String(id) : '']
+      .filter(Boolean)
+      .forEach(key => {
+        try {
+          localStorage.removeItem(`doctor_rejected_${key}`);
+          localStorage.removeItem(`doctor_rejection_reason_${key}`);
+          localStorage.removeItem(`doctor_approved_${key}`);
+        } catch {}
+      });
+
+    const map = this.readResubmissionStore();
+    const entry = { id: id ?? '', mobile: digits, ts: Date.now() };
+    if (id != null && String(id).trim() !== '') map[`id:${id}`] = entry;
+    if (digits) map[`mob:${digits}`] = entry;
+    this.writeResubmissionStore(map);
+  }
+
+  getResubmissionMarker(id: any, numId?: number, mobile?: string): { id?: number | string; mobile?: string; ts: number } | null {
+    const map = this.readResubmissionStore();
+    const digits = (mobile || '').replace(/\D/g, '').slice(-10);
+    return (
+      (id != null && String(id).trim() !== '' && map[`id:${id}`]) ||
+      (numId && map[`id:${numId}`]) ||
+      (digits && map[`mob:${digits}`]) ||
+      null
+    );
+  }
+
+  clearResubmissionMarker(id: any, numId?: number, mobile?: string): void {
+    const map = this.readResubmissionStore();
+    const digits = (mobile || '').replace(/\D/g, '').slice(-10);
+    let changed = false;
+    [id != null ? `id:${id}` : '', numId ? `id:${numId}` : '', digits ? `mob:${digits}` : '']
+      .filter(Boolean)
+      .forEach(k => {
+        if (map[k]) {
+          delete map[k];
+          changed = true;
+        }
+      });
+    if (changed) {
+      this.writeResubmissionStore(map);
     }
   }
 }

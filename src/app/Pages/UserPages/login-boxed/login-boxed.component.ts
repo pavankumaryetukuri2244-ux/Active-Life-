@@ -117,52 +117,35 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       padding: 0 !important;
     }
 
-    /* Heart logo container */
-    .logo-container {
-      width: 100% !important;
-      max-width: 100% !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      box-sizing: border-box !important;
-      margin: 0 0 8px 0 !important;
-      padding: 0 !important;
-    }
-
-    /* Logo white rounded square */
-    .logo-box {
-      width: 64px !important;
-      height: 64px !important;
-      opacity: 1 !important;
-      border-radius: 18px !important;
-      background: #FFFFFF !important;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
-      border: none !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      margin: 0 auto !important;
-    }
-
-    /* "HealthFamily" title */
+    /* Highlighted "HealthFamily" title */
     .brand-title {
-      width: 198px !important;
-      height: 36px !important;
+      width: auto !important;
+      height: auto !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-      font-weight: 700 !important;
-      font-style: normal !important;
-      font-size: 30px !important;
-      line-height: 36px !important;
-      letter-spacing: 0.4px !important;
+      font-weight: 800 !important;
+      font-size: 32px !important;
+      line-height: 38px !important;
+      letter-spacing: 0.5px !important;
       color: #FFFFFF !important;
       text-align: center !important;
       margin: 0 auto 4px auto !important;
-      padding: 0 !important;
-      display: flex !important;
+      padding: 10px 30px !important;
+      border-radius: 999px !important;
+      background: rgba(255, 255, 255, 0.14) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.32) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      box-shadow: 0 10px 28px rgba(2, 52, 84, 0.28) !important;
+      text-shadow: 0 2px 10px rgba(2, 52, 84, 0.35) !important;
+      display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
       box-sizing: border-box !important;
+    }
+
+    .brand-title-accent {
+      color: #7DD3FC !important;
     }
 
     /* Login card container */
@@ -664,7 +647,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
 
     /* Compact card for Phone (Step 1), OTP (Step 2), Password (Step 3), Submitted (Step 5) - perfectly matches application login card! */
     .doctor-modal-card.doctor-modal-card-compact {
-      width: 540px !important;
+      width: 640px !important;
       max-width: 94vw !important;
       height: auto !important;
       min-height: unset !important;
@@ -684,7 +667,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       height: auto !important;
       min-height: unset !important;
       flex: none !important;
-      padding: 24px 28px !important;
+      padding: 28px 34px !important;
       overflow-y: visible !important;
     }
 
@@ -1595,6 +1578,45 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  private safeSetLocalStorage(key: string, value: string): void {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      this.pruneLocalStorageForAuth(key);
+      try {
+        localStorage.setItem(key, value);
+      } catch {
+        if (key === 'accessToken' || key === 'refreshToken' || key === 'isLoggedIn' || key === 'userRole') {
+          try {
+            sessionStorage.setItem(key, value);
+          } catch {}
+        }
+      }
+    }
+  }
+
+  private pruneLocalStorageForAuth(protectedKey: string): void {
+    const protectedKeys = new Set(['accessToken', 'hospitalAccessToken', 'refreshToken', 'userRole', 'isLoggedIn', protectedKey]);
+    const heavyPrefixes = ['pending_doctor_registrations', 'doctor_profile_', 'hospital_profile_', 'hospitalPortalState'];
+    const keysToRemove: string[] = [];
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || protectedKeys.has(k)) continue;
+        const v = localStorage.getItem(k) || '';
+        if (heavyPrefixes.some(p => k.startsWith(p)) || v.length > 16384) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach(k => {
+        try {
+          localStorage.removeItem(k);
+        } catch {}
+      });
+    } catch {}
+  }
+
   private navigateAfterLogin(targetDashboard: string): void {
     this.ngZone.run(() => {
       this.router.navigateByUrl(targetDashboard).then((navigated: boolean) => {
@@ -1637,12 +1659,12 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           localStorage.removeItem('doctorCountryCode');
           localStorage.removeItem('doctorLoginExpiresIn');
 
-          localStorage.setItem('isLoggedIn', 'true');
-          localStorage.setItem('accessToken', accessToken);
-          localStorage.setItem('tokenType', tokenType);
-          localStorage.setItem('expiresIn', expiresIn);
-          localStorage.setItem('userRole', 'ADMIN');
-          localStorage.setItem('adminEmail', enteredEmail);
+          this.safeSetLocalStorage('isLoggedIn', 'true');
+          this.safeSetLocalStorage('accessToken', accessToken);
+          this.safeSetLocalStorage('tokenType', tokenType);
+          this.safeSetLocalStorage('expiresIn', expiresIn);
+          this.safeSetLocalStorage('userRole', 'ADMIN');
+          this.safeSetLocalStorage('adminEmail', enteredEmail);
 
           let adminProfile: any = {};
           try {
@@ -1666,7 +1688,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           if (!adminProfile.email) adminProfile.email = enteredEmail;
           if (!adminProfile.name) adminProfile.name = enteredEmail.split('@')[0];
 
-          localStorage.setItem('adminProfile', JSON.stringify(adminProfile));
+          this.safeSetLocalStorage('adminProfile', JSON.stringify(adminProfile));
 
           // Sync with CommonService and StorageService reactive subjects
           this.CF.SetLS$('accessToken', accessToken);
@@ -1784,10 +1806,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const hasSubmittedProfile = Boolean(data?.isProfileComplete) || Boolean(pendingEntry) || Boolean(localDoctorProfile);
 
         // Store active token in temp storage so doctor profile API can use it
-        localStorage.setItem('tempDoctorToken', accessToken);
-        localStorage.setItem('doctor_token', accessToken);
-        localStorage.setItem('doctorMobile', tenDigitMobile);
-        localStorage.setItem('doctorCountryCode', payload.countryCode);
+        this.safeSetLocalStorage('tempDoctorToken', accessToken);
+        this.safeSetLocalStorage('doctor_token', accessToken);
+        this.safeSetLocalStorage('doctorMobile', tenDigitMobile);
+        this.safeSetLocalStorage('doctorCountryCode', payload.countryCode);
 
         // ── Compute final approval/rejection state ──────────────────────────
         const isApproved =
@@ -1864,23 +1886,32 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           steps: Array.isArray(data?.steps) ? data.steps : []
         };
 
-        // Clear any previous Admin session keys
+        // Clear any previous Admin or Hospital Admin session keys
         localStorage.removeItem('adminEmail');
         localStorage.removeItem('adminProfile');
         localStorage.removeItem('lastKnownPassword');
+        localStorage.removeItem('hospitalAccessToken');
+        localStorage.removeItem('hospitalId');
+        localStorage.removeItem('hospitalName');
+        localStorage.removeItem('hospitalAdminName');
+        localStorage.removeItem('hospitalAdminMobile');
+        localStorage.removeItem('hospitalCountryCode');
+        localStorage.removeItem('hospitalPortalState');
+        localStorage.removeItem('tempDoctorToken');
+        localStorage.removeItem('doctor_token');
 
         // Store Doctor Session and generated JWT token
-        localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('accessToken', accessToken);
+        this.safeSetLocalStorage('isLoggedIn', 'true');
+        this.safeSetLocalStorage('accessToken', accessToken);
         if (refreshToken) {
-          localStorage.setItem('refreshToken', refreshToken);
+          this.safeSetLocalStorage('refreshToken', refreshToken);
         }
-        localStorage.setItem('tokenType', 'Bearer');
-        localStorage.setItem('expiresIn', expiresIn);
-        localStorage.setItem('userRole', 'DOCTOR');
-        localStorage.setItem('doctorCountryCode', payload.countryCode);
-        localStorage.setItem('doctorMobile', mobileNumber);
-        localStorage.setItem('doctorPortalState', JSON.stringify(doctorPortalState));
+        this.safeSetLocalStorage('tokenType', 'Bearer');
+        this.safeSetLocalStorage('expiresIn', expiresIn);
+        this.safeSetLocalStorage('userRole', 'DOCTOR');
+        this.safeSetLocalStorage('doctorCountryCode', payload.countryCode);
+        this.safeSetLocalStorage('doctorMobile', mobileNumber);
+        this.safeSetLocalStorage('doctorPortalState', JSON.stringify(doctorPortalState));
 
         this.CF.SetLS$('accessToken', accessToken);
         this.CF.SetLS$('isLoggedIn', 'true');
@@ -1965,21 +1996,21 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         localStorage.removeItem('doctor_token');
 
         // Store Hospital Admin session
-        localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('accessToken', accessToken);
-        localStorage.setItem('hospitalAccessToken', accessToken);
+        this.safeSetLocalStorage('isLoggedIn', 'true');
+        this.safeSetLocalStorage('accessToken', accessToken);
+        this.safeSetLocalStorage('hospitalAccessToken', accessToken);
         if (refreshToken) {
-          localStorage.setItem('refreshToken', refreshToken);
+          this.safeSetLocalStorage('refreshToken', refreshToken);
         }
-        localStorage.setItem('tokenType', 'Bearer');
-        localStorage.setItem('expiresIn', expiresIn);
-        localStorage.setItem('refreshExpiresIn', refreshExpiresIn);
-        localStorage.setItem('userRole', 'HOSPITAL_ADMIN');
-        localStorage.setItem('hospitalCountryCode', payload.countryCode);
-        localStorage.setItem('hospitalAdminMobile', tenDigitMobile);
-        localStorage.setItem('hospitalAdminName', adminName);
-        if (hospitalId) localStorage.setItem('hospitalId', hospitalId);
-        if (employeeId) localStorage.setItem('employeeId', employeeId);
+        this.safeSetLocalStorage('tokenType', 'Bearer');
+        this.safeSetLocalStorage('expiresIn', expiresIn);
+        this.safeSetLocalStorage('refreshExpiresIn', refreshExpiresIn);
+        this.safeSetLocalStorage('userRole', 'HOSPITAL_ADMIN');
+        this.safeSetLocalStorage('hospitalCountryCode', payload.countryCode);
+        this.safeSetLocalStorage('hospitalAdminMobile', tenDigitMobile);
+        this.safeSetLocalStorage('hospitalAdminName', adminName);
+        if (hospitalId) this.safeSetLocalStorage('hospitalId', hospitalId);
+        if (employeeId) this.safeSetLocalStorage('employeeId', employeeId);
 
         let cachedHospName = '';
         try {
@@ -1992,10 +2023,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           }
         } catch { }
         if (cachedHospName) {
-          localStorage.setItem('hospitalName', cachedHospName);
+          this.safeSetLocalStorage('hospitalName', cachedHospName);
         }
 
-        localStorage.setItem('hospitalPortalState', JSON.stringify({
+        this.safeSetLocalStorage('hospitalPortalState', JSON.stringify({
           success: true,
           hospitalId: data?.hospitalId,
           employeeId: data?.employeeId,
@@ -2262,7 +2293,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
                 : 'Unable to send OTP. Please verify your mobile number.');
           } else {
             if (isPasswordAlreadySet) {
-              this.docRegError = 'This account is already existing, please set the password to login.';
+              this.docRegError = 'Mobile number is already registered.';
             } else {
               this.docRegError = res?.data?.message || res?.message || 'Unable to send OTP. Please verify your mobile number and role access.';
             }
@@ -2281,7 +2312,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.docGeneratedOtp = serverOtp ? String(serverOtp).trim() : '';
 
         if (this.doctorModalMode === 'register' && this.docExistUser && this.docNextStep === 'LOGIN' && !this.docGeneratedOtp) {
-          this.docRegError = 'This account is already existing, please set the password to login.';
+          this.docRegError = 'Mobile number is already registered.';
           this.cdr.detectChanges();
           return;
         }
@@ -2351,7 +2382,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
               ));
         } else {
           if (isPasswordAlreadySet) {
-            this.docRegError = 'This account is already existing, please set the password to login.';
+            this.docRegError = 'Mobile number is already registered.';
           } else {
             this.docRegError = this.getDoctorAuthErrorMessage(
               err,

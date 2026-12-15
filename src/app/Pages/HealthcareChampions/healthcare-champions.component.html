@@ -467,10 +467,12 @@
             </label>
             <div class="position-relative">
               <input type="tel"
+                     inputmode="tel"
                      class="form-control"
-                     maxlength="16"
+                     maxlength="13"
                      [class.is-invalid]="phoneNumberError"
                      [(ngModel)]="formModel.phoneNumber"
+                     (keypress)="onPhoneKeyPress($event)"
                      (input)="onPhoneInput($event)"
                      (blur)="onPhoneBlur()"
                      placeholder="Enter phone number (+91XXXXXXXXXX)">

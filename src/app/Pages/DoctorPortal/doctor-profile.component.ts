@@ -846,9 +846,12 @@ export class DoctorProfileComponent implements OnInit {
       registrationStatus: nextStatus,
       isProfileComplete: true,
       isProfileVerified: false,
-      title: 'Profile Under Review',
+      title: 'Profile Pending',
       message: 'Your doctor profile has been submitted for administrator review and approval.'
     }));
+
+    const mobDigits = (localStorage.getItem('doctorMobile') || String(raw.mobileNumber || '')).replace(/\D/g, '').slice(-10);
+    this.doctorService.markDoctorResubmitted(this.existingProfile?.id, mobDigits);
 
     // Register into Admin Approvals queue so Admin sees this doctor immediately in Doctor Approvals
     try {

@@ -5,6 +5,7 @@ import { Subject } from 'rxjs';
 import { takeUntil, finalize, timeout } from 'rxjs/operators';
 import { WebapiService } from '../../services/webapi.service';
 import { CommonService } from '../../services/common.service';
+import { DoctorService } from '../../services/doctor.service';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
@@ -675,6 +676,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
   constructor(
     private webApiService: WebapiService,
     private commonService: CommonService,
+    private doctorService: DoctorService,
     private cdr: ChangeDetectorRef,
     private sanitizer: DomSanitizer
   ) {
@@ -926,8 +928,8 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
           this.updateStats();
 
-          // Switch away from Pending only if server returned 0 pending requests after stats are computed
-          if (this.serverPendingCount === 0 && this.activeTab === 'Pending' && this.requests.length > 0) {
+          // Switch away from Pending only if there are truly 0 pending requests
+          if (this.serverPendingCount === 0 && !this.requests.some(r => r.status === 'Pending') && this.activeTab === 'Pending' && this.requests.length > 0) {
             this.activeTab = 'All';
           }
 
@@ -1054,11 +1056,21 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
     const docId = doc.id ? String(doc.id) : `REQ-${101 + index}`;
     const numId = this.extractNumber(docId);
 
-    // Strictly display production API data
-    const regStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().trim().toUpperCase();
+    // Strictly display production API data (honoring fresh resubmissions awaiting Admin action)
+    const rawRegStatus = (doc.registrationStatus || doc.approvalStatus || doc.approval || doc.status || '').toString().trim().toUpperCase();
+    const rawPhone = (doc.mobileNumber || doc.phone || '').replace(/\D/g, '').slice(-10);
+    const resubmittedMarker = this.getResubmittedMarker(doc.id, numId, rawPhone);
+
+    let regStatus = rawRegStatus;
     let status: 'Pending' | 'Approved' | 'Rejected' = 'Pending';
+    let isFreshResubmission = false;
     if (regStatus === 'APPROVED' || regStatus === 'ACTIVE') {
       status = 'Approved';
+      if (resubmittedMarker) this.clearResubmittedMarker(doc.id, numId, rawPhone);
+    } else if (resubmittedMarker && (regStatus === 'REJECTED' || regStatus === 'INACTIVE')) {
+      status = 'Pending';
+      regStatus = 'PENDING';
+      isFreshResubmission = true;
     } else if (regStatus === 'REJECTED' || regStatus === 'INACTIVE') {
       status = 'Rejected';
     } else {
@@ -1128,7 +1140,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
         docName = `Certificate ${dIdx + 1}`;
       }
       const targetDocId = (d && typeof d === 'object') ? (d.id !== undefined ? Number(d.id) : (d.documentId !== undefined ? Number(d.documentId) : (index * 10 + dIdx + 1))) : (index * 10 + dIdx + 1);
-      const isExplicitBackendVerified = (d && typeof d === 'object') ? (d.verificationStatus === 'VERIFIED' || d.isVerified === true) : false;
+      const isExplicitBackendVerified = !isFreshResubmission && (d && typeof d === 'object') ? (d.verificationStatus === 'VERIFIED' || d.isVerified === true) : false;
       const isVerified = status === 'Approved' ? true : isExplicitBackendVerified;
 
       const cleanUrl = (fullUrl || rawUrl).toLowerCase().split('?')[0];
@@ -1208,8 +1220,16 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
       registrationCouncil: doc.registrationCouncil || '',
       profilePhotoUrl: profilePhoto,
       documents: finalDocs,
-      notes: doc.rejectionReason || (doc.registrationCouncil ? `${doc.registrationCouncil}` : '')
+      notes: isFreshResubmission ? 'Resubmitted for fresh administrator review' : (doc.rejectionReason || (doc.registrationCouncil ? `${doc.registrationCouncil}` : ''))
     };
+  }
+
+  private getResubmittedMarker(docId: any, numId: number | undefined, phoneLast10: string): any {
+    return this.doctorService.getResubmissionMarker(docId, numId, phoneLast10);
+  }
+
+  private clearResubmittedMarker(docId: any, numId: number | undefined, phoneLast10: string): void {
+    this.doctorService.clearResubmissionMarker(docId, numId, phoneLast10);
   }
 
   private getDoctorInitial(name: string): string {
@@ -1365,6 +1385,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
       // SYNC APPROVAL FOR DOCTOR LOGIN GATE
       const phone = (item.phone || item['mobileNumber'] || '').replace(/\D/g, '');
+      this.clearResubmittedMarker(item.id, numId, phone.slice(-10));
       if (phone) {
         localStorage.setItem(`doctor_approved_${phone}`, 'APPROVED');
         localStorage.setItem(`doctor_approved_91${phone}`, 'APPROVED');
@@ -1467,6 +1488,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
       // SYNC REJECTION FOR DOCTOR LOGIN GATE
       const phone = (targetDoc.phone || targetDoc['mobileNumber'] || '').replace(/\D/g, '');
+      this.clearResubmittedMarker(targetDoc.id, numId, phone.slice(-10));
       if (phone) {
         localStorage.removeItem(`doctor_approved_${phone}`);
         localStorage.removeItem(`doctor_approved_91${phone}`);

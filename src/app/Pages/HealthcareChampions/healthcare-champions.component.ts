@@ -997,34 +997,50 @@ export class HealthcareChampionsComponent implements OnInit, OnDestroy {
   public onPhoneInput(event?: any): void {
     const input = event?.target as HTMLInputElement;
     const raw = input ? input.value : (this.formModel.phoneNumber || '');
-    this.formModel.phoneNumber = raw;
+    const sanitized = this.sanitizePhoneInput(raw);
 
-    const digits = raw.replace(/\D/g, '');
-    if (digits.length >= 10 && this.checkDuplicatePhone(raw)) {
-      this.phoneNumberError = 'A healthcare champion with this phone number already exists. Phone number cannot be used twice.';
+    if (input && input.value !== sanitized) {
+      input.value = sanitized;
+    }
+    this.formModel.phoneNumber = sanitized;
+
+    if (!sanitized) {
+      this.phoneNumberError = this.phoneTouched ? 'Phone number is required' : '';
       return;
     }
 
-    if (this.phoneNumberError && this.phoneNumberError.includes('already exists')) {
-      if (!this.checkDuplicatePhone(raw)) {
-        this.phoneNumberError = '';
-      }
-    } else if (this.phoneNumberError) {
-      const res = this.normalizeIndianPhoneNumber(raw);
-      if (res.valid) {
-        this.phoneNumberError = '';
-      }
+    const prefixErr = this.getLivePhonePrefixError(sanitized);
+    if (prefixErr) {
+      this.phoneNumberError = prefixErr;
+      return;
+    }
+
+    const res = this.normalizeIndianPhoneNumber(sanitized);
+    if (res.valid) {
+      this.phoneNumberError = this.checkDuplicatePhone(res.normalized)
+        ? 'A healthcare champion with this phone number already exists. Phone number cannot be used twice.'
+        : '';
+      return;
+    }
+
+    const digitCount = sanitized.replace(/\D/g, '').length;
+    const targetLen = sanitized.startsWith('+91') ? 12 : (sanitized.startsWith('0') ? 11 : 10);
+    if (this.phoneTouched || digitCount >= targetLen) {
+      this.phoneNumberError = res.error || 'Phone number must start with +91 followed by 10 digits starting with 6-9 (e.g. +918693874875)';
+    } else {
+      this.phoneNumberError = '';
     }
   }
 
   public onPhoneBlur(): void {
     this.phoneTouched = true;
-    const trimmed = (this.formModel.phoneNumber || '').trim();
-    if (!trimmed) {
+    const sanitized = this.sanitizePhoneInput(this.formModel.phoneNumber || '');
+    this.formModel.phoneNumber = sanitized;
+    if (!sanitized) {
       this.phoneNumberError = 'Phone number is required';
       return;
     }
-    const res = this.normalizeIndianPhoneNumber(trimmed);
+    const res = this.normalizeIndianPhoneNumber(sanitized);
     if (!res.valid) {
       this.phoneNumberError = res.error || 'Phone number must start with +91 followed by 10 digits starting with 6-9 (e.g. +918693874875)';
       return;
@@ -1054,13 +1070,75 @@ export class HealthcareChampionsComponent implements OnInit, OnDestroy {
     this.emailError = this.validateEmailBackend(this.formModel.email);
   }
 
-  // Keypress helpers kept for template compatibility without blocking keystrokes
   public onPhoneKeyPress(event: KeyboardEvent): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return true;
+    }
+    const allowedControlKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (allowedControlKeys.includes(event.key)) {
+      return true;
+    }
+
+    const input = event.target as HTMLInputElement;
+    const value = input?.value || '';
+    const selectionStart = input?.selectionStart ?? value.length;
+    const selectionEnd = input?.selectionEnd ?? value.length;
+
+    if (event.key === '+') {
+      const replacingFromStart = selectionStart === 0;
+      const existingPlusOutsideSelection = value.includes('+') && !(selectionStart <= value.indexOf('+') && selectionEnd > value.indexOf('+'));
+      if (replacingFromStart && !existingPlusOutsideSelection) {
+        return true;
+      }
+      event.preventDefault();
+      return false;
+    }
+
+    if (!/^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      return false;
+    }
+
     return true;
   }
 
   public onEmailKeyPress(event: KeyboardEvent): boolean {
     return true;
+  }
+
+  private sanitizePhoneInput(raw: string): string {
+    const trimmedLeading = (raw || '').replace(/^\s+/, '');
+    const hasPlus = trimmedLeading.startsWith('+');
+    const digitsOnly = trimmedLeading.replace(/\D/g, '');
+    if (hasPlus) {
+      return '+' + digitsOnly.slice(0, 12);
+    }
+    if (digitsOnly.startsWith('91') && /^[6-9]/.test(digitsOnly[2] || '') && digitsOnly.length > 10) {
+      return digitsOnly.slice(0, 12);
+    }
+    if (digitsOnly.startsWith('0') && digitsOnly.length > 1) {
+      return digitsOnly.slice(0, 11);
+    }
+    return digitsOnly.slice(0, 10);
+  }
+
+  private getLivePhonePrefixError(cleaned: string): string {
+    if (cleaned.startsWith('+')) {
+      if ((cleaned.length >= 2 && !cleaned.startsWith('+9')) || (cleaned.length >= 3 && !cleaned.startsWith('+91'))) {
+        return 'Country code must be +91 for Indian phone numbers (e.g. +918693874875)';
+      }
+      if (cleaned.startsWith('+91') && cleaned.length >= 4 && !/^[6-9]/.test(cleaned[3])) {
+        return 'Indian mobile number must start with digits 6, 7, 8, or 9';
+      }
+      return '';
+    }
+    if (/^[1-5]/.test(cleaned[0])) {
+      return 'Indian mobile number must start with digits 6, 7, 8, or 9';
+    }
+    if (cleaned.startsWith('0') && cleaned.length >= 2 && !/^[6-9]/.test(cleaned[1])) {
+      return 'Indian mobile number must start with digits 6, 7, 8, or 9';
+    }
+    return '';
   }
 
   public normalizeIndianPhoneNumber(input: string | undefined | null): { valid: boolean; normalized: string; error?: string } {
@@ -1069,7 +1147,23 @@ export class HealthcareChampionsComponent implements OnInit, OnDestroy {
       return { valid: false, normalized: '', error: 'Phone number is required' };
     }
 
+    if (/[^\d+\s\-\.\(\)]/.test(raw)) {
+      return {
+        valid: false,
+        normalized: raw,
+        error: 'Phone number can contain only digits and an optional +91 prefix'
+      };
+    }
+
     let cleaned = raw.replace(/[\s\-\.\(\)]/g, '');
+
+    if (cleaned.startsWith('+') && !cleaned.startsWith('+91')) {
+      return {
+        valid: false,
+        normalized: cleaned,
+        error: 'Country code must be +91 for Indian phone numbers (e.g. +918693874875)'
+      };
+    }
 
     // Handle 0 prefix (11 digits: e.g. 08693874875)
     if (cleaned.startsWith('0') && cleaned.length === 11) {
@@ -1089,6 +1183,14 @@ export class HealthcareChampionsComponent implements OnInit, OnDestroy {
     // Strict regex required by backend API: ^\+91[6-9][0-9]{9}$
     const phoneRegex = /^\+91[6-9][0-9]{9}$/;
     if (!phoneRegex.test(cleaned)) {
+      const mobilePart = cleaned.startsWith('+91') ? cleaned.slice(3) : cleaned;
+      if (mobilePart.length > 0 && !/^[6-9]/.test(mobilePart[0])) {
+        return {
+          valid: false,
+          normalized: cleaned,
+          error: 'Indian mobile number must start with digits 6, 7, 8, or 9'
+        };
+      }
       return {
         valid: false,
         normalized: cleaned,

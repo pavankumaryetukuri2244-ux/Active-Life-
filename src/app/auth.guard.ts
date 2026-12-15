@@ -10,18 +10,20 @@ export class AuthGuard implements CanActivate {
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const targetUrl = (state?.url || '').split('?')[0];
 
-    const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
+    const userRole = (localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || '').trim().toUpperCase();
 
-    const token = localStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
     const hasValidToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
-    const isLoggedIn = (localStorage.getItem('isLoggedIn') === 'true') || hasValidToken;
+    const isLoggedIn = (localStorage.getItem('isLoggedIn') === 'true') || (sessionStorage.getItem('isLoggedIn') === 'true') || hasValidToken;
     if (!isLoggedIn) {
       // Redirect to login page if not logged in
       return this.router.parseUrl('/pages/login-boxed');
     }
 
     if (localStorage.getItem('isLoggedIn') !== 'true') {
-      localStorage.setItem('isLoggedIn', 'true');
+      try {
+        localStorage.setItem('isLoggedIn', 'true');
+      } catch {}
     }
 
     const storedEmail = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();

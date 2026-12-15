@@ -1,7 +1,9 @@
 import { Component, ElementRef, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { DoctorService } from '../../services/doctor.service';
+import { WebapiService } from '../../services/webapi.service';
 import { DoctorProfileData, SlotConfigInfo } from '../../core/models/doctor-api.models';
 
 interface WeeklySessionDraft {
@@ -72,6 +74,9 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   slotDurationLoadError = '';
   days: WeeklyDayDraft[] = WEEK_DAYS.map(item => ({ ...item, open: false, sessions: [], totalSlotsAvailable: 0, editing: false, saving: false, error: '' }));
   hospitals: Array<{ id: number; hospitalName: string }> = [];
+  registeredHospitalId = 0;
+  registeredHospitalName = '';
+  private hospitalProfileLoaded = false;
   offlineAppointments = false;
   scheduleAccessDenied = false;
   isLoadingDoctors = true;
@@ -83,6 +88,7 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
 
   constructor(
     private doctorService: DoctorService,
+    private webApiService: WebapiService,
     private elRef: ElementRef
   ) {}
 
@@ -116,6 +122,7 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.ensureRegisteredHospitalInfo();
     this.loadDoctors();
     this.loadSlotDurationOptions();
   }
@@ -214,6 +221,103 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     }
   }
 
+  private readCachedRegisteredHospital(): void {
+    const rawId = Number(localStorage.getItem('hospitalId') || 0);
+    if (rawId > 0) this.registeredHospitalId = rawId;
+    const rawName = (localStorage.getItem('hospitalName') || '').trim();
+    const adminName = (localStorage.getItem('hospitalAdminName') || '').trim();
+    if (rawName && rawName !== adminName) {
+      this.registeredHospitalName = rawName;
+    }
+
+    try {
+      const state = JSON.parse(localStorage.getItem('hospitalPortalState') || '{}');
+      if (!this.registeredHospitalId && Number(state?.hospitalId) > 0) {
+        this.registeredHospitalId = Number(state.hospitalId);
+      }
+      const stateHospName = (
+        state?.hospitalName ||
+        state?.hospitalProfile?.hospitalDetails?.name ||
+        state?.hospitalProfile?.hospitalDetails?.hospitalName ||
+        ''
+      ).trim();
+      if (!this.registeredHospitalName && stateHospName && stateHospName !== adminName) {
+        this.registeredHospitalName = stateHospName;
+      }
+    } catch {}
+
+    if (this.registeredHospitalId > 0 && !this.registeredHospitalName) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(`hospital_profile_${this.registeredHospitalId}`) || '{}');
+        const name = (cached?.hospitalDetails?.name || cached?.hospitalDetails?.hospitalName || cached?.hospitalName || '').trim();
+        if (name && name !== adminName) {
+          this.registeredHospitalName = name;
+        }
+      } catch {}
+    }
+  }
+
+  private async ensureRegisteredHospitalInfo(): Promise<void> {
+    this.readCachedRegisteredHospital();
+    if (this.hospitalProfileLoaded || (this.registeredHospitalId > 0 && this.registeredHospitalName)) {
+      return;
+    }
+    this.hospitalProfileLoaded = true;
+    try {
+      const res: any = await firstValueFrom(this.webApiService.GetHospitalAdminProfile());
+      const data = res?.data ?? res;
+      const profile = data?.hospitalProfile || data?.hospitalAdminProfile || data?.profile || data?.hospital || data;
+      const resolvedId = Number(profile?.hospitalId ?? data?.hospitalId ?? this.registeredHospitalId ?? 0);
+      const adminName = (profile?.admin?.name || profile?.admin?.adminName || localStorage.getItem('hospitalAdminName') || '').trim();
+      const resolvedName = String(
+        profile?.hospitalDetails?.name ||
+        profile?.hospitalDetails?.hospitalName ||
+        profile?.hospital?.name ||
+        profile?.hospital?.hospitalName ||
+        profile?.hospitalName ||
+        data?.hospitalName ||
+        ''
+      ).trim();
+      if (resolvedId > 0) {
+        this.registeredHospitalId = resolvedId;
+        localStorage.setItem('hospitalId', String(resolvedId));
+      }
+      if (resolvedName && resolvedName !== adminName) {
+        this.registeredHospitalName = resolvedName;
+        localStorage.setItem('hospitalName', resolvedName);
+      }
+    } catch {
+      // ignore if profile endpoint is unavailable; cached values remain in place
+    }
+  }
+
+  private filterRegisteredHospitalOnly(
+    serverHospitals: Array<{ id: number; hospitalName: string }>
+  ): Array<{ id: number; hospitalName: string }> {
+    const regNameLower = this.registeredHospitalName.trim().toLowerCase();
+    const regId = Number(this.registeredHospitalId || 0);
+
+    if (regNameLower) {
+      const byName = serverHospitals.filter(h => h.hospitalName.trim().toLowerCase() === regNameLower);
+      if (byName.length > 0) return [byName[0]];
+    }
+
+    if (regId > 0) {
+      const byId = serverHospitals.filter(h => Number(h.id) === regId);
+      if (byId.length > 0) {
+        return [{
+          id: byId[0].id,
+          hospitalName: this.registeredHospitalName || byId[0].hospitalName
+        }];
+      }
+      if (this.registeredHospitalName) {
+        return [{ id: regId, hospitalName: this.registeredHospitalName }];
+      }
+    }
+
+    return [];
+  }
+
   async loadSchedule(): Promise<void> {
     const doctorId = Number(this.selectedDoctorId);
     if (!Number.isInteger(doctorId) || doctorId <= 0) return;
@@ -221,7 +325,10 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     this.scheduleAccessDenied = false;
     this.errorMessage = '';
     this.successMessage = '';
-    const result = await this.doctorService.getWeeklySchedule(doctorId);
+    const [, result] = await Promise.all([
+      this.ensureRegisteredHospitalInfo(),
+      this.doctorService.getWeeklySchedule(doctorId)
+    ]);
     this.isLoadingSchedule = false;
     if (!result.success || !result.data) {
       this.errorMessage = result.message || 'Could not load the weekly schedule.';
@@ -233,23 +340,29 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
 
     const response: any = result.data;
     this.offlineAppointments = Boolean(response.offlineAppointments);
-    this.hospitals = Array.isArray(response.hospitals)
+    const serverHospitals: Array<{ id: number; hospitalName: string }> = Array.isArray(response.hospitals)
       ? response.hospitals.map((hospital: any) => ({
           id: Number(hospital.id),
-          hospitalName: String(hospital.hospitalName || hospital.name || `Hospital #${hospital.id}`)
-        })).filter((hospital: any) => hospital.id > 0)
+          hospitalName: String(hospital.hospitalName || hospital.name || `Hospital #${hospital.id}`).trim()
+        })).filter((hospital: { id: number; hospitalName: string }) => hospital.id > 0)
       : [];
+    this.hospitals = this.filterRegisteredHospitalOnly(serverHospitals);
+    const allowedHospitalIds = new Set(this.hospitals.map(h => Number(h.id)));
+
     const serverDays = new Map<string, any>();
     (Array.isArray(response.days) ? response.days : []).forEach((day: any) => {
       serverDays.set(String(day?.day || '').toUpperCase(), day);
     });
     this.days = WEEK_DAYS.map(definition => {
       const day: any = serverDays.get(definition.day) || {};
-      const sessions = Array.isArray(day.sessions) ? day.sessions.slice(0, 3).map((session: any) => ({
-        startTime: this.formatTime(session.startTime),
-        endTime: this.formatTime(session.endTime),
-        hospitalId: session.hospitalId != null ? Number(session.hospitalId) : null
-      })) : [];
+      const sessions = Array.isArray(day.sessions) ? day.sessions.slice(0, 3).map((session: any) => {
+        const parsedHospitalId = session.hospitalId != null ? Number(session.hospitalId) : null;
+        return {
+          startTime: this.formatTime(session.startTime),
+          endTime: this.formatTime(session.endTime),
+          hospitalId: parsedHospitalId && allowedHospitalIds.has(parsedHospitalId) ? parsedHospitalId : null
+        };
+      }) : [];
       return {
         ...definition,
         open: Boolean(day.open),
@@ -262,6 +375,10 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     });
   }
 
+  private defaultHospitalId(): number | null {
+    return this.hospitals.length === 1 ? this.hospitals[0].id : null;
+  }
+
   startEditDay(day: WeeklyDayDraft): void {
     day.error = '';
     day.snapshot = {
@@ -269,7 +386,7 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
       sessions: day.sessions.map(s => ({ ...s }))
     };
     if (day.open && day.sessions.length === 0) {
-      day.sessions.push({ startTime: '', endTime: '', hospitalId: null });
+      day.sessions.push({ startTime: '', endTime: '', hospitalId: this.defaultHospitalId() });
     }
     day.editing = true;
   }
@@ -287,13 +404,13 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   onDayOpenToggle(day: WeeklyDayDraft): void {
     day.error = '';
     if (day.open && day.sessions.length === 0) {
-      day.sessions.push({ startTime: '', endTime: '', hospitalId: null });
+      day.sessions.push({ startTime: '', endTime: '', hospitalId: this.defaultHospitalId() });
     }
   }
 
   getHospitalNameById(hospitalId: number | null | undefined): string {
     if (!hospitalId) return '';
-    return this.hospitals.find(h => Number(h.id) === Number(hospitalId))?.hospitalName || `Hospital #${hospitalId}`;
+    return this.hospitals.find(h => Number(h.id) === Number(hospitalId))?.hospitalName || '';
   }
 
   private formatTime(value: any): string {
@@ -311,7 +428,7 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
       return;
     }
     day.open = true;
-    day.sessions.push({ startTime: '', endTime: '', hospitalId: null });
+    day.sessions.push({ startTime: '', endTime: '', hospitalId: this.defaultHospitalId() });
   }
 
   removeSession(day: WeeklyDayDraft, index: number): void {
@@ -347,6 +464,13 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
       for (let index = 1; index < sorted.length; index++) {
         if (this.toMinutes(sorted[index].startTime) < this.toMinutes(sorted[index - 1].endTime)) {
           day.error = 'Sessions on the same day cannot overlap.';
+          return;
+        }
+      }
+      if (this.offlineAppointments) {
+        const missingHospital = day.sessions.some(session => !session.hospitalId || Number(session.hospitalId) <= 0);
+        if (missingHospital) {
+          day.error = 'Please select a hospital for each session.';
           return;
         }
       }

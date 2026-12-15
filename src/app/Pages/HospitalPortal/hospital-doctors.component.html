@@ -138,10 +138,17 @@
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <button type="button" class="btn btn-sm btn-outline-primary fw-semibold"
-            style="border-radius: 10px; padding: 6px 14px;" (click)="openEditModal(doc)">
-            Edit Profile
-          </button>
+          @if (doc.registrationStatus === 'REJECTED') {
+            <button type="button" class="btn btn-sm btn-danger fw-semibold"
+              style="border-radius: 10px; padding: 6px 14px;" (click)="openResubmitModal(doc)">
+              Resubmit Application
+            </button>
+          } @else {
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold"
+              style="border-radius: 10px; padding: 6px 14px;" (click)="openEditModal(doc)">
+              Edit Profile
+            </button>
+          }
         </div>
       </div>
 
@@ -220,12 +227,14 @@
         style="background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%); color: #FFFFFF; border-radius: 20px 20px 0 0;">
         <div>
           <h2 style="font-size: 18px; font-weight: 700; margin: 0; color: #FFFFFF;">
-            {{ modalMode === 'register' ? 'Register Hospital Doctor' : ('Update Profile — ' + editingDoctor?.fullName)
-            }}
+            {{ modalMode === 'register'
+              ? 'Register Hospital Doctor'
+              : (isResubmitMode ? ('Resubmit Application — ' + editingDoctor?.fullName) : ('Update Profile — ' + editingDoctor?.fullName)) }}
           </h2>
           <p style="font-size: 12px; opacity: 0.9; margin: 2px 0 0 0;">
-            {{ modalMode === 'register' ? 'Fill in all required doctor details and upload verification documents' :
-            'Update doctor details (mobile number cannot be changed)' }}
+            {{ modalMode === 'register'
+              ? 'Fill in all required doctor details and upload verification documents'
+              : (isResubmitMode ? 'Review rejection details, update profile or certificates, and resubmit for approval' : 'Update doctor details (mobile number cannot be changed)') }}
           </p>
         </div>
         <button type="button" class="btn-close btn-close-white" (click)="closeModal()"
@@ -278,6 +287,11 @@
             style="border-radius: 8px;" (click)="backToLookupStep()">
             &larr; Change Reg. No.
           </button>
+        </div>
+        }
+        @if (modalMode === 'edit' && isResubmitMode && editingDoctor?.rejectionReason) {
+        <div class="alert alert-danger border-0 rounded-3 mb-3 py-2 px-3" style="font-size: 12.5px;">
+          <strong>Rejection Reason:</strong> {{ editingDoctor?.rejectionReason }}
         </div>
         }
         @if (modalErrorMsg) {
@@ -534,8 +548,11 @@
           </button>
           <button type="submit" class="btn btn-primary fw-semibold px-4" style="border-radius: 10px;"
             [disabled]="isSubmitting">
-            {{ isSubmitting ? 'Saving...' : (modalMode === 'register' ? (isExistingDoctorMatch ? 'Link / Register
-            Doctor' : 'Register Doctor') : 'Save Changes') }}
+            {{ isSubmitting
+              ? (isResubmitMode ? 'Resubmitting...' : 'Saving...')
+              : (modalMode === 'register'
+                ? (isExistingDoctorMatch ? 'Link / Register Doctor' : 'Register Doctor')
+                : (isResubmitMode ? 'Resubmit Application' : 'Save Changes')) }}
           </button>
         </div>
       </form>

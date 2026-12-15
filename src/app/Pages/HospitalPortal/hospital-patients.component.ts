@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CommonService } from '../../services/common.service';
@@ -56,6 +57,118 @@ import { DoctorProfileData, PatientDirectoryItem } from '../../core/models/docto
     .hp-q-today { background: #DBEAFE; color: #1D4ED8; }
     .hp-q-scheduled { background: #FEF3C7; color: #B45309; }
     .hp-q-completed { background: #DCFCE7; color: #15803D; }
+
+    .hp-doc-backdrop {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 256px;
+      z-index: 2200;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    :host-context(.closed-sidebar:not(.closed-sidebar-open):not(.closed-sidebar-md)) .hp-doc-backdrop {
+      left: 76px;
+    }
+
+    @media (max-width: 991.98px) {
+      .hp-doc-backdrop {
+        left: 0 !important;
+        padding: 12px;
+      }
+    }
+
+    .hp-doc-modal {
+      width: auto;
+      max-width: min(960px, 100%);
+      max-height: min(88vh, 100%);
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .hp-doc-modal.hp-doc-modal-pdf {
+      width: min(960px, 100%);
+      height: min(88vh, 100%);
+    }
+
+    .hp-doc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 2px 4px 10px;
+      flex-shrink: 0;
+    }
+
+    .hp-doc-title {
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0F172A;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hp-doc-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 0;
+      background: #F1F5F9;
+      color: #0F172A;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hp-doc-close:hover {
+      background: #E2E8F0;
+    }
+
+    .hp-doc-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .hp-doc-frame {
+      width: 100%;
+      height: 100%;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      background: #F8FAFC;
+    }
+
+    .hp-doc-img {
+      max-width: 100%;
+      max-height: calc(88vh - 80px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+    }
   `]
 })
 export class HospitalPatientsComponent implements OnInit, OnDestroy {
@@ -69,13 +182,15 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
 
   isLoading = true;
   errorMsg = '';
+  enlargedDoc: { url: string; safeUrl?: SafeResourceUrl; name: string; isPdf: boolean } | null = null;
 
   private searchSubject = new Subject<string>();
   private searchSub?: Subscription;
 
   constructor(
     private doctorService: DoctorService,
-    public commonService: CommonService
+    public commonService: CommonService,
+    private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
@@ -148,9 +263,27 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
     this.selectedPatient = visible.length ? visible[0] : null;
   }
 
+  setQueueFilter(grp: 'ALL' | 'TODAY' | 'SCHEDULED' | 'COMPLETED'): void {
+    this.queueFilter = grp;
+    const visible = this.filteredPatients;
+    if (!this.selectedPatient || !visible.includes(this.selectedPatient)) {
+      this.selectedPatient = visible.length ? visible[0] : null;
+    }
+  }
+
   get filteredPatients(): PatientDirectoryItem[] {
     if (this.queueFilter === 'ALL') return this.patients;
-    return this.patients.filter(p => (p.queueGroup || '').toUpperCase() === this.queueFilter);
+    return this.patients.filter(p => {
+      const qGroup = (p.queueGroup || '').trim().toUpperCase();
+      const apptStatus = (p.appointmentStatus || '').trim().toUpperCase();
+      if (this.queueFilter === 'SCHEDULED') {
+        return qGroup === 'SCHEDULED' || apptStatus === 'SCHEDULED';
+      }
+      if (this.queueFilter === 'COMPLETED') {
+        return qGroup === 'COMPLETED' || apptStatus === 'COMPLETED';
+      }
+      return qGroup === this.queueFilter || apptStatus === this.queueFilter;
+    });
   }
 
   selectPatient(p: PatientDirectoryItem): void {
@@ -178,5 +311,20 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
     if (g === 'COMPLETED') return 'hp-q-completed';
     if (g === 'SCHEDULED') return 'hp-q-scheduled';
     return 'hp-q-today';
+  }
+
+  openDocumentViewer(url: string, name?: string): void {
+    if (!url) return;
+    const isPdf = /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name || '');
+    this.enlargedDoc = {
+      url,
+      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined,
+      name: name || 'Document Preview',
+      isPdf
+    };
+  }
+
+  closeDocumentViewer(): void {
+    this.enlargedDoc = null;
   }
 }

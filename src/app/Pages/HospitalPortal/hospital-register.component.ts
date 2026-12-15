@@ -13,45 +13,84 @@ import { DoctorService } from '../../services/doctor.service';
   styles: [`
     .hr-bg {
       min-height: 100vh;
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 45%, #0F4C81 100%);
-      padding: 32px 16px;
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 52%, #0EA5E9 100%);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-sizing: border-box;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
+    .hr-bg-photo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: blur(6px);
+      transform: scale(1.04);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hr-bg-tint {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .hr-container {
-      max-width: 920px;
+      width: 100%;
+      max-width: 740px;
       margin: 0 auto;
+      position: relative;
+      z-index: 1;
     }
 
     .hr-card {
       background: #FFFFFF;
-      border-radius: 22px;
+      border-radius: 16px;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 32px);
     }
 
     .hr-hero {
       background: linear-gradient(135deg, #0369A1 0%, #0284C7 55%, #0EA5E9 100%);
       color: #FFFFFF;
-      padding: 26px 32px;
+      padding: 16px 24px;
+      flex-shrink: 0;
+    }
+
+    .hr-hero h1 {
+      color: #FFFFFF !important;
     }
 
     .hr-step-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 18px;
+      gap: 8px;
+      margin-top: 12px;
     }
 
     .hr-step-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 7px 14px;
+      gap: 6px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
       color: rgba(255, 255, 255, 0.85);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid rgba(255, 255, 255, 0.25);
@@ -70,35 +109,52 @@ import { DoctorService } from '../../services/doctor.service';
     }
 
     .hr-body {
-      padding: 28px 32px;
+      padding: 18px 24px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: #0284C7 #F1F5F9;
+    }
+
+    .hr-body::-webkit-scrollbar {
+      width: 6px;
+    }
+    .hr-body::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .hr-body::-webkit-scrollbar-thumb {
+      background: #0284C7;
+      border-radius: 4px;
     }
 
     .hr-section-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: #0284C7;
       text-transform: uppercase;
       letter-spacing: 0.6px;
-      margin: 0 0 14px 0;
-      padding-bottom: 8px;
+      margin: 0 0 10px 0;
+      padding-bottom: 5px;
       border-bottom: 1px solid #E2E8F0;
     }
 
     .hr-label {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       color: #334155;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       display: block;
     }
 
     .hr-input {
       width: 100%;
+      height: 38px;
       border: 1px solid #CBD5E1;
       background: #F8FAFC;
-      border-radius: 10px;
-      padding: 10px 13px;
-      font-size: 14px;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
       color: #0F172A;
       outline: none;
       transition: all 0.15s ease;
@@ -111,9 +167,9 @@ import { DoctorService } from '../../services/doctor.service';
     }
 
     .hr-err {
-      font-size: 11.5px;
+      font-size: 11px;
       color: #DC2626;
-      margin-top: 4px;
+      margin-top: 3px;
       font-weight: 500;
     }
 
@@ -121,12 +177,12 @@ import { DoctorService } from '../../services/doctor.service';
       background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
       color: #FFFFFF;
       border: none;
-      border-radius: 12px;
-      padding: 11px 24px;
-      font-size: 14.5px;
+      border-radius: 10px;
+      padding: 9px 20px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
     }
 
     .hr-btn-primary:disabled {
@@ -136,7 +192,7 @@ import { DoctorService } from '../../services/doctor.service';
 
     @media (max-width: 576px) {
       .hr-hero, .hr-body {
-        padding: 20px 18px;
+        padding: 14px 16px;
       }
     }
   `]

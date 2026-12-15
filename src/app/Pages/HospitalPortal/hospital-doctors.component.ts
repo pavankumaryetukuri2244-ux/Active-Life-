@@ -246,6 +246,7 @@ export class HospitalDoctorsComponent implements OnInit {
   // Modal state (Register OR Update)
   isModalOpen = false;
   modalMode: 'register' | 'edit' = 'register';
+  isResubmitMode = false;
   registerStep: 'lookup' | 'form' = 'lookup';
   lookupRegNumber = '';
   isLookingUp = false;
@@ -566,18 +567,23 @@ export class HospitalDoctorsComponent implements OnInit {
       const digits = (doc.mobileNumber || '').replace(/\D/g, '');
       const last10 = digits.slice(-10);
       const docId = doc.id != null ? String(doc.id) : '';
+      const isResubmitted = Boolean(this.doctorService.getResubmissionMarker(doc.id, undefined, doc.mobileNumber));
 
       const localApproved =
-        (digits && localStorage.getItem(`doctor_approved_${digits}`) === 'APPROVED') ||
-        (last10 && localStorage.getItem(`doctor_approved_${last10}`) === 'APPROVED') ||
-        (last10 && localStorage.getItem(`doctor_approved_91${last10}`) === 'APPROVED') ||
-        (docId && localStorage.getItem(`doctor_approved_${docId}`) === 'APPROVED');
+        !isResubmitted && (
+          (digits && localStorage.getItem(`doctor_approved_${digits}`) === 'APPROVED') ||
+          (last10 && localStorage.getItem(`doctor_approved_${last10}`) === 'APPROVED') ||
+          (last10 && localStorage.getItem(`doctor_approved_91${last10}`) === 'APPROVED') ||
+          (docId && localStorage.getItem(`doctor_approved_${docId}`) === 'APPROVED')
+        );
 
       const localRejected =
-        (digits && localStorage.getItem(`doctor_rejected_${digits}`) === 'REJECTED') ||
-        (last10 && localStorage.getItem(`doctor_rejected_${last10}`) === 'REJECTED') ||
-        (last10 && localStorage.getItem(`doctor_rejected_91${last10}`) === 'REJECTED') ||
-        (docId && localStorage.getItem(`doctor_rejected_${docId}`) === 'REJECTED');
+        !isResubmitted && (
+          (digits && localStorage.getItem(`doctor_rejected_${digits}`) === 'REJECTED') ||
+          (last10 && localStorage.getItem(`doctor_rejected_${last10}`) === 'REJECTED') ||
+          (last10 && localStorage.getItem(`doctor_rejected_91${last10}`) === 'REJECTED') ||
+          (docId && localStorage.getItem(`doctor_rejected_${docId}`) === 'REJECTED')
+        );
 
       const rawStatus = (
         doc.registrationStatus ||
@@ -588,26 +594,40 @@ export class HospitalDoctorsComponent implements OnInit {
       ).toString().trim().toUpperCase();
 
       let finalStatus = rawStatus || 'PENDING';
-      if (finalStatus !== 'APPROVED' && finalStatus !== 'REJECTED') {
-        if (doc.isProfileVerified === true || localApproved) {
-          finalStatus = 'APPROVED';
-        } else if (localRejected) {
-          finalStatus = 'REJECTED';
+      let finalRejectionReason = doc.rejectionReason;
+      let steps = Array.isArray(doc.steps) ? doc.steps.map(s => ({ ...s })) : [];
+
+      if (rawStatus === 'APPROVED' || doc.isProfileVerified === true || localApproved) {
+        finalStatus = 'APPROVED';
+        if (isResubmitted) this.doctorService.clearResubmissionMarker(doc.id, undefined, doc.mobileNumber);
+      } else if (isResubmitted) {
+        if (rawStatus === 'PENDING' || rawStatus === 'UNDER_REVIEW') {
+          this.doctorService.clearResubmissionMarker(doc.id, undefined, doc.mobileNumber);
         }
+        finalStatus = 'PENDING';
+        finalRejectionReason = '';
+        steps = [
+          { label: 'Profile submitted', completed: true },
+          { label: 'Admin review', completed: false },
+          { label: 'Profile approved', completed: false }
+        ];
+      } else if (finalStatus !== 'REJECTED' && localRejected) {
+        finalStatus = 'REJECTED';
       }
 
       let finalLabel = doc.registrationStatusLabel || '';
       if (finalStatus === 'APPROVED') {
         finalLabel = 'Approved';
       } else if (finalStatus === 'REJECTED') {
-        finalLabel = 'Profile not approved';
+        finalLabel = 'Profile Rejected';
+      } else if (isResubmitted) {
+        finalLabel = 'Profile Pending';
       } else if (finalStatus === 'UNDER_REVIEW') {
         finalLabel = finalLabel || 'Under admin review';
       } else if (!finalLabel) {
-        finalLabel = 'Profile Submitted!';
+        finalLabel = 'Profile Pending';
       }
 
-      const steps = Array.isArray(doc.steps) ? [...doc.steps] : [];
       if (finalStatus === 'APPROVED' && steps.length > 0) {
         for (const s of steps) {
           s.completed = true;
@@ -618,6 +638,7 @@ export class HospitalDoctorsComponent implements OnInit {
         ...doc,
         registrationStatus: finalStatus,
         registrationStatusLabel: finalLabel,
+        rejectionReason: finalRejectionReason,
         steps
       };
     });
@@ -695,6 +716,7 @@ export class HospitalDoctorsComponent implements OnInit {
     this.existingProfilePhotoUrl = '';
     this.matchedDoctorDocs = [];
     this.isHospitalDropdownOpen = false;
+    this.isResubmitMode = false;
     this.hospitalSearchQuery = '';
     this.editingDoctor = null;
     this.submitted = false;
@@ -727,14 +749,16 @@ export class HospitalDoctorsComponent implements OnInit {
     this.isModalOpen = true;
   }
 
-  openEditModal(doc: DoctorProfileData): void {
+  openEditModal(doc: DoctorProfileData, resubmit: boolean = false): void {
     this.modalMode = 'edit';
+    this.isResubmitMode = resubmit || (doc.registrationStatus || '').toUpperCase() === 'REJECTED';
     this.registerStep = 'form';
     this.isExistingDoctorMatch = false;
     this.matchedDoctorId = 0;
     this.existingProfilePhotoUrl = '';
     this.matchedDoctorDocs = [];
     this.isHospitalDropdownOpen = false;
+    this.isResubmitMode = false;
     this.hospitalSearchQuery = '';
     this.lookupStatusMsg = '';
     this.lookupErrorMsg = '';
@@ -789,6 +813,10 @@ export class HospitalDoctorsComponent implements OnInit {
       pinCode: doc.pinCode || ''
     });
     this.isModalOpen = true;
+  }
+
+  openResubmitModal(doc: DoctorProfileData): void {
+    this.openEditModal(doc, true);
   }
 
   openPhotoViewer(url: string): void {
@@ -937,6 +965,7 @@ export class HospitalDoctorsComponent implements OnInit {
   selectHospitalOption(name: string): void {
     this.doctorForm.get('hospitalName')?.setValue(name);
     this.isHospitalDropdownOpen = false;
+    this.isResubmitMode = false;
     this.hospitalSearchQuery = '';
   }
 
@@ -945,12 +974,14 @@ export class HospitalDoctorsComponent implements OnInit {
     const target = event.target as HTMLElement | null;
     if (!target || !target.closest('.hd-hosp-wrap')) {
       this.isHospitalDropdownOpen = false;
+    this.isResubmitMode = false;
     }
   }
 
   closeModal(): void {
     if (this.isSubmitting) return;
     this.isHospitalDropdownOpen = false;
+    this.isResubmitMode = false;
     this.isModalOpen = false;
   }
 
@@ -1076,6 +1107,10 @@ export class HospitalDoctorsComponent implements OnInit {
     if (this.modalMode === 'edit' && this.editingDoctor?.id) {
       formData.append('id', String(this.editingDoctor.id));
     }
+    if (this.modalMode === 'edit' && this.isResubmitMode) {
+      formData.append('registrationStatus', 'PENDING');
+      formData.append('approvalStatus', 'PENDING');
+    }
 
     formData.append('fullName', String(raw.fullName || '').trim());
 
@@ -1140,8 +1175,35 @@ export class HospitalDoctorsComponent implements OnInit {
       return;
     }
 
+    if (this.modalMode === 'edit' && this.isResubmitMode && this.editingDoctor) {
+      const cleanMobile = (this.editingDoctor.mobileNumber || '').replace(/\D/g, '').slice(-10);
+      this.doctorService.markDoctorResubmitted(this.editingDoctor.id, this.editingDoctor.mobileNumber);
+      try {
+        const pendingRaw = localStorage.getItem('pending_doctor_registrations');
+        if (pendingRaw) {
+          const list = JSON.parse(pendingRaw);
+          if (Array.isArray(list)) {
+            const updated = list.map((d: any) => {
+              const dMob = (d?.phone || d?.mobileNumber || '').replace(/\D/g, '').slice(-10);
+              if ((cleanMobile && dMob === cleanMobile) || String(d?.id || '') === String(this.editingDoctor?.id || '')) {
+                return { ...d, status: 'Pending', registrationStatus: 'PENDING', approvalStatus: 'PENDING', notes: '' };
+              }
+              return d;
+            });
+            localStorage.setItem('pending_doctor_registrations', JSON.stringify(updated));
+          }
+        }
+      } catch {}
+    }
+
+    const wasResubmit = this.modalMode === 'edit' && this.isResubmitMode;
     this.isModalOpen = false;
-    this.successMessage = res.message || (this.modalMode === 'register' ? 'Doctor registered successfully.' : 'Doctor profile updated successfully.');
+    this.isResubmitMode = false;
+    this.successMessage = res.message || (
+      this.modalMode === 'register'
+        ? 'Doctor registered successfully.'
+        : (wasResubmit ? 'Doctor application resubmitted successfully for administrator review.' : 'Doctor profile updated successfully.')
+    );
     await this.loadDoctorsAndMasterData();
   }
 }
