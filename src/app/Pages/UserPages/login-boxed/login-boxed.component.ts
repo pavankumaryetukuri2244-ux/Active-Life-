@@ -18,7 +18,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
        LOGIN PAGE
        ============================================================ */
 
-    /* Background: Clean, plain unified Medical Blue gradient matching HealthFamily portals */
+    /* Background: Clean Medical Blue gradient + healthcare backdrop */
     .login-bg {
       background: linear-gradient(135deg, #0369A1 0%, #0284C7 52%, #0EA5E9 100%) !important;
       position: fixed;
@@ -39,6 +39,25 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       scrollbar-width: thin;
     }
 
+    .login-bg-photo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .login-bg-tint {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(2, 78, 122, 0.28) 0%, rgba(3, 105, 161, 0.18) 50%, rgba(2, 132, 199, 0.28) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
     /* Webkit scrollbar — small sleek scrollbar at browser right edge */
     .login-bg::-webkit-scrollbar {
       width: 8px;
@@ -54,22 +73,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     }
     .login-bg::-webkit-scrollbar-thumb:hover {
       background: rgba(255, 255, 255, 0.75);
-    }
-
-    /* Ambient Glass / Glow Circle */
-    .ambient-glow-circle {
-      position: fixed;
-      width: 480px !important;
-      height: 480px !important;
-      border-radius: 50% !important;
-      background: rgba(255, 255, 255, 0.06) !important;
-      backdrop-filter: blur(128px) !important;
-      -webkit-backdrop-filter: blur(128px) !important;
-      transform: translate(-50%, -50%) !important;
-      top: 50% !important;
-      left: 50% !important;
-      pointer-events: none !important;
-      z-index: 0 !important;
     }
 
     /* Inner scroll wrapper — vertically centered without top clipping */
@@ -109,7 +112,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       align-items: center !important;
       justify-content: center !important;
       opacity: 1 !important;
-      transform: rotate(0deg) !important;
       margin: 0 0 14px 0 !important;
       box-sizing: border-box !important;
       padding: 0 !important;
@@ -131,7 +133,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .logo-box {
       width: 64px !important;
       height: 64px !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       border-radius: 18px !important;
       background: #FFFFFF !important;
@@ -147,7 +148,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .brand-title {
       width: 198px !important;
       height: 36px !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 700 !important;
@@ -165,35 +165,12 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       box-sizing: border-box !important;
     }
 
-    /* "Admin Portal" subtitle */
-    .brand-subtitle {
-      width: 94px !important;
-      height: 24px !important;
-      transform: rotate(0deg) !important;
-      opacity: 1 !important;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-      font-weight: 400 !important;
-      font-style: normal !important;
-      font-size: 16px !important;
-      line-height: 24px !important;
-      letter-spacing: -0.31px !important;
-      color: rgba(255, 255, 255, 0.7) !important;
-      text-align: center !important;
-      margin: 0 auto !important;
-      padding: 0 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      box-sizing: border-box !important;
-    }
-
     /* Login card container */
     .login-card-custom {
       width: 520px !important;
       max-width: 94vw !important;
       min-height: auto !important;
       height: auto !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       display: flex !important;
       flex-direction: column !important;
@@ -212,7 +189,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       min-width: 173px !important;
       height: 32px !important;
       white-space: nowrap !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 700 !important;
@@ -234,7 +210,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       min-height: 20px !important;
       height: auto !important;
       white-space: normal !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 400 !important;
@@ -254,7 +229,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 100% !important;
       max-width: 100% !important;
       height: auto !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       padding-bottom: 4px !important;
       box-sizing: border-box !important;
@@ -286,7 +260,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 100% !important;
       max-width: 100% !important;
       min-height: auto !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       display: flex !important;
       flex-direction: column !important;
@@ -310,7 +283,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 100% !important;
       max-width: 100% !important;
       height: 44px !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       padding: 11px 14px !important; /* Balanced inner spacing for text inside box */
       border-radius: 10px !important;
@@ -428,7 +400,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 100% !important;
       max-width: 100% !important;
       height: 24px !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       display: flex !important;
       align-items: center !important;
@@ -444,7 +415,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .remember-group {
       width: 129px !important;
       height: 24px !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       display: flex !important;
       align-items: center !important;
@@ -459,7 +429,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 108px !important;
       height: 24px !important;
       white-space: nowrap !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 500 !important;
@@ -484,7 +453,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       max-width: 13px !important;
       min-height: 13px !important;
       max-height: 13px !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       border-radius: 2px !important;
       border-width: 1px !important;
@@ -535,7 +503,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 133px !important;
       height: 24px !important;
       white-space: nowrap !important;
-      transform: rotate(0deg) !important;
       opacity: 1 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
       font-weight: 500 !important;
@@ -594,67 +561,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       cursor: not-allowed;
     }
 
-    .btn-login-custom-wrap {
-      margin-bottom: 0;
-    }
-
-    /* ---- SSL footer text: Inter 400, 11.5px, #94A3B8 ---- */
-    .ssl-text-custom {
-      font-family: 'Inter', sans-serif !important;
-      font-size: 11.5px !important;
-      font-weight: 400 !important;
-      color: #94A3B8 !important;
-      letter-spacing: 0.1px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-
-    .ssl-footer {
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid #F1F5F9;
-    }
-
-    /* Demo credentials container */
-    .demo-credentials-container {
-      width: 448px !important;
-      max-width: 448px !important;
-      height: 32px !important;
-      transform: rotate(0deg) !important;
-      opacity: 1 !important;
-      padding-top: 16px !important;
-      box-sizing: border-box !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      margin: 20px auto 0 auto !important;
-    }
-
-    /* Demo credentials text */
-    .demo-credentials-text {
-      width: 248px !important;
-      height: 16px !important;
-      transform: rotate(0deg) !important;
-      opacity: 1 !important;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-      font-weight: 400 !important;
-      font-style: normal !important;
-      font-size: 12px !important;
-      line-height: 16px !important;
-      letter-spacing: 0px !important;
-      color: rgba(255, 255, 255, 0.75) !important; /* Clearly visible on dark gradient */
-      text-align: center !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      white-space: nowrap !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      box-sizing: border-box !important;
-    }
-
     /* Alert feedback blocks */
     .alert-box-error {
       background-color: #FEF2F2 !important;
@@ -697,14 +603,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       margin-top: 2px;
     }
 
-    /* ---- Validation feedback text ---- */
-    .invalid-feedback {
-      font-family: 'Inter', sans-serif !important;
-      font-size: 12px !important;
-      color: #ef4444 !important;
-      margin-top: 5px !important;
-    }
-
     /* ---- Fade-in animation ---- */
     .animate-fade-in {
       animation: lgFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -721,11 +619,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       }
     }
 
-    /* ---- Responsive: tighten card padding on small screens ---- */
     @media (max-width: 480px) {
-      .login-card-custom .card-body {
-        padding: 28px 22px 24px 22px;
-      }
       .brand-title {
         font-size: 22px;
       }
@@ -798,14 +692,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       height: auto !important;
       min-height: unset !important;
       display: block !important;
-    }
-
-    /* Password Strength and Rules Box in Doctor Registration / Reset Step 3 */
-    .password-rules-box {
-      background: #F8FAFC !important;
-      border: 1px solid #E2E8F0 !important;
-      border-radius: 8px !important;
-      padding: 10px 12px !important;
     }
 
     .doc-strength-bar-bg {
@@ -1550,7 +1436,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         }
         this.applyPortalValidators();
         this.cdr.markForCheck();
-      } catch {}
+      } catch { }
     });
     this.applyPortalValidators();
 
@@ -2459,10 +2345,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             (isUserNotFound
               ? 'Account not found. Please register first.'
               : this.getDoctorAuthErrorMessage(
-                  err,
-                  'Failed to send OTP. Please check your mobile number and try again.',
-                  this.doctorRole === 'HOSPITAL_ADMIN' ? 'Hospital Admin password reset' : 'Doctor password reset'
-                ));
+                err,
+                'Failed to send OTP. Please check your mobile number and try again.',
+                this.doctorRole === 'HOSPITAL_ADMIN' ? 'Hospital Admin password reset' : 'Doctor password reset'
+              ));
         } else {
           if (isPasswordAlreadySet) {
             this.docRegError = 'This account is already existing, please set the password to login.';
