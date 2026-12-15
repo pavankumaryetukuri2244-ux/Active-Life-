@@ -1195,6 +1195,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   successMessage = '';
   isDoctorPasswordError = false;
   passwordResetRequiresManualLogin = false;
+  loginIdInputUnlocked = false;
+  loginPasswordInputUnlocked = false;
   loginPortalMode: 'admin' | 'doctor' | 'hospital' = 'admin';
 
   // Doctor Registration & Forgot Password Flow State: Phone -> OTP -> Password -> Profile -> Submitted
@@ -1624,10 +1626,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.Form.get('loginid')?.updateValueAndValidity({ emitEvent: false });
   }
 
+  unlockLoginIdInput(): void {
+    this.loginIdInputUnlocked = true;
+  }
+
+  unlockLoginPasswordInput(): void {
+    this.loginPasswordInputUnlocked = true;
+  }
+
   setLoginPortalMode(mode: 'admin' | 'doctor' | 'hospital'): void {
     if (this.loginPortalMode !== mode) {
       this.Form.reset({ loginid: '', password: '' });
     }
+    this.loginIdInputUnlocked = false;
+    this.loginPasswordInputUnlocked = false;
     this.loginPortalMode = mode;
     this.applyPortalValidators();
     this.submitted = false;
@@ -1745,9 +1757,6 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           localStorage.setItem('expiresIn', expiresIn);
           localStorage.setItem('userRole', 'ADMIN');
           localStorage.setItem('adminEmail', enteredEmail);
-          if (password) {
-            localStorage.setItem('lastKnownPassword', password);
-          }
 
           let adminProfile: any = {};
           try {
@@ -2184,7 +2193,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     mode: 'register' | 'forgot_password' = 'register',
     role: 'DOCTOR' | 'HOSPITAL_ADMIN' = 'DOCTOR'
   ): void {
-    const phoneToPreserve = initialPhone || this.doctorPhone;
+    const phoneToPreserve = initialPhone ? String(initialPhone).replace(/\D/g, '').slice(-10) : '';
     this.doctorModalMode = mode;
     this.isDoctorRegisterModalOpen = true;
     this.docRegStep = 'phone';
@@ -2220,15 +2229,11 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   closeDoctorRegisterModal(): void {
-    const registeredPhone = this.doctorPhone;
     this.isDoctorRegisterModalOpen = false;
     this.docRegError = '';
     this.docRegSuccessMsg = '';
     this.docProfileFormError = '';
     this.clearDoctorTimers();
-    if (registeredPhone && registeredPhone.length === 10) {
-      this.Form.patchValue({ loginid: registeredPhone });
-    }
     this.resetDoctorFlow();
     this.cdr.detectChanges();
   }
@@ -2801,15 +2806,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.closeDoctorRegisterModal();
         this.errorMessage = '';
 
-        if (roleUsed === 'HOSPITAL_ADMIN' && isReset) {
+        if (isReset) {
           this.passwordResetRequiresManualLogin = true;
-          this.loginPortalMode = 'hospital';
+          this.loginIdInputUnlocked = false;
+          this.loginPasswordInputUnlocked = false;
+          this.loginPortalMode = roleUsed === 'HOSPITAL_ADMIN' ? 'hospital' : 'doctor';
           this.submitted = false;
           this.Form.patchValue({
             loginid: '',
             password: ''
           });
-          this.successMessage = 'Hospital Admin password reset successfully! Please sign in with your credentials.';
+          this.successMessage = roleUsed === 'HOSPITAL_ADMIN'
+            ? 'Hospital Admin password reset successfully! Please sign in with your credentials.'
+            : 'Doctor password reset successfully! Please sign in with your credentials.';
           this.cdr.detectChanges();
           return;
         }
