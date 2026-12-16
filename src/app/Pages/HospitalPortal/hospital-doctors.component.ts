@@ -870,7 +870,14 @@ export class HospitalDoctorsComponent implements OnInit {
 
       this.existingProfilePhotoUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
       this.photoPreviewUrl = this.existingProfilePhotoUrl;
-      this.matchedDoctorDocs = Array.isArray(doc.documents) ? doc.documents : [];
+      this.matchedDoctorDocs = Array.isArray(doc.documents) && doc.documents.length > 0
+        ? doc.documents
+        : (Array.isArray(doc.documentUrls)
+          ? doc.documentUrls.filter(Boolean).map((url, idx) => ({
+              documentUrl: url,
+              documentName: String(url).split('/').pop()?.split('?')[0] || `Document ${idx + 1}`
+            }))
+          : []);
 
       let mobileFormatted = (doc.mobileNumber || '').trim();
       if (mobileFormatted && !mobileFormatted.startsWith('+91')) {
@@ -1064,8 +1071,7 @@ export class HospitalDoctorsComponent implements OnInit {
 
   removeCertFile(idx: number): void {
     this.selectedCertFiles.splice(idx, 1);
-    const hasExistingDocs = this.isExistingDoctorMatch && this.matchedDoctorDocs.length > 0;
-    if (this.modalMode === 'register' && this.selectedCertFiles.length === 0 && !hasExistingDocs && this.submitted) {
+    if (this.modalMode === 'register' && !this.isExistingDoctorMatch && this.selectedCertFiles.length === 0 && this.submitted) {
       this.certErrorMsg = 'At least one certificate document (PDF/JPEG/PNG) is required.';
     }
   }
@@ -1079,8 +1085,8 @@ export class HospitalDoctorsComponent implements OnInit {
     this.certErrorMsg = '';
     this.doctorForm.markAllAsTouched();
 
-    const hasValidPhoto = !!this.selectedPhotoFile || (this.isExistingDoctorMatch && !!this.existingProfilePhotoUrl);
-    const hasValidDocs = this.selectedCertFiles.length > 0 || (this.isExistingDoctorMatch && this.matchedDoctorDocs.length > 0);
+    const hasValidPhoto = !!this.selectedPhotoFile || this.isExistingDoctorMatch;
+    const hasValidDocs = this.selectedCertFiles.length > 0 || this.isExistingDoctorMatch;
     const missingModes = this.selectedModeIds.length === 0;
     const missingPhoto = this.modalMode === 'register' && !hasValidPhoto;
     const missingCerts = this.modalMode === 'register' && !hasValidDocs;

@@ -212,8 +212,9 @@
             <h2 class="h5 fw-bold mb-1">Create Hospital Prescription</h2>
             <div class="text-muted small">
               {{ prescriptionAppointment.patientName || prescriptionAppointment.fullName }}
-              · Appointment #{{ prescriptionAppointment.appointmentId }}
-              · Doctor ID {{ prescriptionDoctorId }}
+              @if (prescriptionAppointment.doctorName) {
+                <span> &bull; {{ prescriptionAppointment.doctorName }}</span>
+              }
             </div>
           </div>
           <button type="button" class="btn-close" aria-label="Close" (click)="closePrescription()"
@@ -231,15 +232,25 @@
           <div class="row g-3 mb-4">
             <div class="col-md-6">
               <label class="form-label fw-semibold">Category</label>
-              <input class="form-control" maxlength="100" [(ngModel)]="prescriptionCategory" placeholder="e.g. Cardiology">
+              <select class="form-select" [(ngModel)]="prescriptionCategory">
+                <option value="">Select category</option>
+                @for (cat of categoryOptions; track cat) {
+                  <option [value]="cat">{{ cat }}</option>
+                }
+              </select>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Report name</label>
-              <input class="form-control" maxlength="255" [(ngModel)]="prescriptionReportName">
+              <input class="form-control" maxlength="255" [(ngModel)]="prescriptionReportName" placeholder="Enter report name">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Hospital name</label>
-              <input class="form-control" maxlength="255" [(ngModel)]="prescriptionHospitalName">
+              <select class="form-select" [(ngModel)]="prescriptionHospitalName">
+                <option value="">Select hospital</option>
+                @for (hosp of hospitalOptions; track hosp) {
+                  <option [value]="hosp">{{ hosp }}</option>
+                }
+              </select>
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold">Description</label>

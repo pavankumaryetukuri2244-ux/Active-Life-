@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { DoctorService } from '../../services/doctor.service';
+import { WebapiService } from '../../services/webapi.service';
 import {
   ConsultationRecord,
   DoctorDashboardResponse,
@@ -79,33 +81,81 @@ export class HospitalConsultationsComponent implements OnInit {
   prescriptionSubmitting = false;
   prescriptionError = '';
   frequencyOptions: string[] = [];
+  categoryOptions: string[] = [];
+  hospitalOptions: string[] = [];
   prescriptionAppointment: ConsultationRecord | null = null;
   prescriptionDoctorId = 0;
   prescriptionCategory = '';
-  prescriptionReportName = 'Prescription';
+  prescriptionReportName = '';
   prescriptionDescription = '';
-  prescriptionHospitalName = localStorage.getItem('hospitalName') || '';
+  prescriptionHospitalName = '';
   prescriptionMedicines: HospitalPrescriptionMedicine[] = [this.newPrescriptionMedicine()];
   prescriptionFiles: File[] = [];
 
-  constructor(private doctorService: DoctorService) {}
+  constructor(
+    private doctorService: DoctorService,
+    private webApiService: WebapiService
+  ) {}
 
   ngOnInit(): void {
     this.loadConsultations();
-    this.loadPrescriptionFrequencies();
+    this.loadPrescriptionMasterOptions();
+    this.loadRegisteredHospitalOptions();
+  }
+
+  private addHospitalOption(set: Set<string>, rawName: any, adminName: string): void {
+    const clean = String(rawName || '').trim();
+    if (!clean || (adminName && clean.toLowerCase() === adminName.toLowerCase())) {
+      return;
+    }
+    set.add(clean);
+  }
+
+  async loadRegisteredHospitalOptions(): Promise<void> {
+    const set = new Set<string>();
+    const adminName = (localStorage.getItem('hospitalAdminName') || '').trim();
+    this.addHospitalOption(set, localStorage.getItem('hospitalName'), adminName);
+
+    try {
+      const state = JSON.parse(localStorage.getItem('hospitalPortalState') || '{}');
+      this.addHospitalOption(set, state?.hospitalName, adminName);
+      this.addHospitalOption(set, state?.hospitalProfile?.hospitalDetails?.name, adminName);
+      this.addHospitalOption(set, state?.hospitalProfile?.hospitalDetails?.hospitalName, adminName);
+    } catch {}
+
+    try {
+      const res: any = await firstValueFrom(this.webApiService.GetHospitalAdminProfile());
+      const data = res?.data ?? res;
+      const profile = data?.hospitalProfile || data?.hospitalAdminProfile || data?.profile || data?.hospital || data;
+      const resolvedAdmin = (profile?.admin?.name || profile?.admin?.adminName || adminName).trim();
+      const apiSet = new Set<string>();
+      this.addHospitalOption(apiSet, profile?.hospitalDetails?.name, resolvedAdmin);
+      this.addHospitalOption(apiSet, profile?.hospitalDetails?.hospitalName, resolvedAdmin);
+      this.addHospitalOption(apiSet, profile?.hospital?.name, resolvedAdmin);
+      this.addHospitalOption(apiSet, profile?.hospital?.hospitalName, resolvedAdmin);
+      this.addHospitalOption(apiSet, profile?.hospitalName, resolvedAdmin);
+      this.addHospitalOption(apiSet, data?.hospitalName, resolvedAdmin);
+      if (apiSet.size > 0) {
+        this.hospitalOptions = Array.from(apiSet);
+        return;
+      }
+    } catch {}
+
+    this.hospitalOptions = Array.from(set);
   }
 
   private newPrescriptionMedicine(): HospitalPrescriptionMedicine {
     return { medicineName: '', dosage: '', frequency: '', durationDays: 1, medicationForm: '' };
   }
 
-  async loadPrescriptionFrequencies(): Promise<void> {
-    const result = await this.doctorService.getPrescriptionFrequencyOptions();
-    const values = Array.isArray(result.data) ? result.data : [];
+  async loadPrescriptionMasterOptions(): Promise<void> {
+    const result = await this.doctorService.getPrescriptionMasterData();
+    const values = Array.isArray(result.data?.frequencies) ? result.data!.frequencies : [];
     this.frequencyOptions = values
       .map(item => typeof item === 'string' ? item : item?.name || '')
       .map(value => value.trim())
       .filter(Boolean);
+    this.categoryOptions = Array.isArray(result.data?.categories) ? result.data!.categories : [];
   }
 
   openPrescription(appt: ConsultationRecord): void {
@@ -125,10 +175,15 @@ export class HospitalConsultationsComponent implements OnInit {
     this.prescriptionAppointment = appt;
     this.prescriptionDoctorId = doctorId;
     this.prescriptionCategory = '';
-    this.prescriptionReportName = 'Prescription';
+    this.prescriptionReportName = '';
+    this.prescriptionHospitalName = '';
     this.prescriptionDescription = '';
     this.prescriptionMedicines = [this.newPrescriptionMedicine()];
     this.prescriptionFiles = [];
+    if (!this.categoryOptions.length || !this.frequencyOptions.length) {
+      void this.loadPrescriptionMasterOptions();
+    }
+    void this.loadRegisteredHospitalOptions();
     this.prescriptionModalOpen = true;
   }
 

@@ -9,7 +9,6 @@ import {
 import { Router } from '@angular/router';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../models/doctor-api.models';
 
 @Injectable()
 export class DoctorAuthInterceptor implements HttpInterceptor {
@@ -22,7 +21,7 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
       req.url.includes('healthappdashboard') ||
       req.url.includes(':8095');
 
-    if (!isDoctorEndpoint) {
+    if (!isDoctorEndpoint || req.url.includes('master-data')) {
       return next.handle(req);
     }
 
@@ -35,18 +34,13 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
       req.url.includes('verify-otp') ||
       req.url.includes('send-otp');
 
-    let token = (
+    const token = (
       localStorage.getItem('accessToken') ||
       localStorage.getItem('tempDoctorToken') ||
       localStorage.getItem('doctor_token') ||
       sessionStorage.getItem('accessToken') ||
       ''
     ).trim();
-
-    // Only inject fallback token for read-only master data endpoints if no token exists, NEVER for doctor profile registration!
-    if (!token && req.url.includes('master-data')) {
-      token = FALLBACK_DOCTOR_AUTH_TOKEN;
-    }
 
     let clonedRequest = req;
     if (token && !req.headers.has('Authorization')) {

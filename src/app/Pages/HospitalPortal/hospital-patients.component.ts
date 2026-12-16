@@ -306,6 +306,52 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
     return arr ? String(arr) : 'None';
   }
 
+  getPatientRecords(p: PatientDirectoryItem | null): any[] {
+    const records = Array.isArray(p?.medicalRecords) ? p!.medicalRecords : [];
+    if (!p || records.length === 0) return [];
+
+    const patientMemberId =
+      p.patientId ??
+      p.memberId ??
+      (p as any).familyMemberId ??
+      (p as any).patientProfileId ??
+      (p as any).profileId ??
+      (p.profile as any)?.id ??
+      (p.profile as any)?.memberId;
+    const patientName = this.getDisplayName(p).trim().toLowerCase();
+
+    return records.filter((rec: any) => {
+      if (!rec) return false;
+      const recMemberId =
+        rec.patientId ??
+        rec.memberId ??
+        rec.familyMemberId ??
+        rec.patientProfileId ??
+        rec.profileId ??
+        rec.patient?.id ??
+        rec.member?.id;
+      if (patientMemberId != null && recMemberId != null) {
+        return String(recMemberId) === String(patientMemberId);
+      }
+      const recPatientName = String(
+        rec.patientName ||
+        rec.memberName ||
+        rec.familyMemberName ||
+        rec.patientFullName ||
+        rec.forPatient ||
+        rec.member?.fullName ||
+        rec.member?.name ||
+        rec.patient?.fullName ||
+        rec.patient?.name ||
+        ''
+      ).trim().toLowerCase();
+      if (patientName && patientName !== 'patient' && recPatientName) {
+        return recPatientName === patientName;
+      }
+      return true;
+    });
+  }
+
   getQueueClass(group?: string): string {
     const g = (group || '').toUpperCase();
     if (g === 'COMPLETED') return 'hp-q-completed';

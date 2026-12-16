@@ -13,7 +13,10 @@ export class HospitalLicenseGuard implements CanActivate {
 
   async canActivate(): Promise<boolean | UrlTree> {
     const res = await this.doctorService.getHospitalLicenseStatus(true);
-    if (res.success && res.data?.licenseExpired) {
+    const isExpired = res.success
+      ? Boolean(res.data?.licenseExpired)
+      : Boolean(this.doctorService.currentHospitalLicenseStatus?.licenseExpired);
+    if (isExpired) {
       return this.router.parseUrl('/hospital/dashboard');
     }
     return true;

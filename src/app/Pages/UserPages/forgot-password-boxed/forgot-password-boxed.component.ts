@@ -6,9 +6,9 @@ import { WebapiService } from '../../../services/webapi.service';
   templateUrl: './forgot-password-boxed.component.html',
   standalone: false,
   styles: [`
-    /* Background: diagonal gradient */
+    /* Background: Clean Medical Blue gradient + healthcare backdrop (matches login-boxed) */
     .login-bg {
-      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 26%, #7C3AED 52%, #9333EA 76%, #A855F7 100%) !important;
+      background: linear-gradient(135deg, #0369A1 0%, #0284C7 52%, #0EA5E9 100%) !important;
       position: fixed;
       top: 0;
       left: 0;
@@ -25,20 +25,27 @@ import { WebapiService } from '../../../services/webapi.service';
       -moz-osx-font-smoothing: grayscale;
     }
 
-    .ambient-glow-circle {
+    .login-bg-photo {
       position: fixed;
-      width: 384px !important;
-      height: 384px !important;
-      border-radius: 33554400px !important;
-      background: rgba(255, 255, 255, 0.05) !important;
-      backdrop-filter: blur(128px) !important;
-      -webkit-backdrop-filter: blur(128px) !important;
-      transform: translate(-50%, -50%) rotate(0deg) !important;
-      opacity: 1 !important;
-      top: 50% !important;
-      left: 50% !important;
-      pointer-events: none !important;
-      z-index: 0 !important;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: blur(6px);
+      transform: scale(1.04);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .login-bg-tint {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(2, 78, 122, 0.42) 0%, rgba(3, 105, 161, 0.34) 50%, rgba(2, 132, 199, 0.42) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      z-index: 0;
     }
 
     .login-wrapper {
@@ -89,16 +96,31 @@ import { WebapiService } from '../../../services/webapi.service';
       margin: 0 auto 12px auto !important;
     }
 
-    /* "HealthFamily" title: exact same as login page */
+    /* Highlighted "HealthFamily" title: exact same as login-boxed */
     .brand-title {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-      font-weight: 700 !important;
-      font-size: 30px !important;
-      line-height: 36px !important;
-      letter-spacing: 0.4px !important;
+      font-weight: 800 !important;
+      font-size: 32px !important;
+      line-height: 38px !important;
+      letter-spacing: 0.5px !important;
       color: #FFFFFF !important;
       text-align: center !important;
-      margin: 0 auto 4px auto !important;
+      margin: 0 auto 8px auto !important;
+      padding: 10px 30px !important;
+      border-radius: 999px !important;
+      background: rgba(255, 255, 255, 0.14) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.32) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      box-shadow: 0 10px 28px rgba(2, 52, 84, 0.28) !important;
+      text-shadow: 0 2px 10px rgba(2, 52, 84, 0.35) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    .brand-title-accent {
+      color: #7DD3FC !important;
     }
 
     /* "Admin Portal" subtitle: exact same as login page */
@@ -180,8 +202,8 @@ import { WebapiService } from '../../../services/webapi.service';
       width: 44px !important;
       height: 44px !important;
       border-radius: 12px !important;
-      background: #EFF6FF !important;
-      color: #2563EB !important;
+      background: #E0F2FE !important;
+      color: #0284C7 !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
@@ -287,12 +309,12 @@ import { WebapiService } from '../../../services/webapi.service';
     .otp-input:active {
       background: #ffffff !important;
       background-color: #ffffff !important;
-      border: 2px solid #2563EB !important;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+      border: 2px solid #0284C7 !important;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14) !important;
     }
 
     .btn-login-custom {
-      background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%) !important;
+      background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
       color: #ffffff !important;
       border: none !important;
       font-size: 14.5px !important;
@@ -302,12 +324,12 @@ import { WebapiService } from '../../../services/webapi.service';
       height: 46px !important;
       width: 100% !important;
       transition: all 0.2s ease !important;
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35) !important;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.32) !important;
       cursor: pointer !important;
     }
     .btn-login-custom:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.45) !important;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.42) !important;
       opacity: 0.95;
     }
     .btn-login-custom:active:not(:disabled) {

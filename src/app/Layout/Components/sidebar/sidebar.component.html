@@ -34,16 +34,18 @@
 
             <!-- Direct Links -->
             @if (item.type === 'link') {
-            <div class="vsm-item">
+            <div class="vsm-item"
+                 [style.cursor]="isHospitalMenuDisabled(item) ? 'not-allowed' : null"
+                 [title]="isHospitalMenuDisabled(item) ? 'Renew hospital license to unlock this module' : ''">
               <a [routerLink]="isHospitalMenuDisabled(item) ? null : item.route"
                  [queryParams]="item.queryParams || null"
                  routerLinkActive="active-item"
                  [routerLinkActiveOptions]="{exact: true}"
                  class="vsm-link d-flex align-items-center"
                  [attr.aria-disabled]="isHospitalMenuDisabled(item) ? 'true' : null"
-                 [title]="isHospitalMenuDisabled(item) ? 'Renew hospital license to unlock this module' : ''"
+                 [attr.tabindex]="isHospitalMenuDisabled(item) ? '-1' : null"
                  [style.opacity]="isHospitalMenuDisabled(item) ? '0.45' : null"
-                 [style.cursor]="isHospitalMenuDisabled(item) ? 'not-allowed' : null"
+                 [style.pointer-events]="isHospitalMenuDisabled(item) ? 'none' : null"
                  (click)="isHospitalMenuDisabled(item) ? $event.preventDefault() : selectDashboard()">
                 <!-- Render Premium SVGs for all menu items -->
                 @if (item.title === 'Dashboard' || item.title === 'Doctor Portal' || item.title === 'Home') {
@@ -140,7 +142,7 @@
                 }
                 <span class="vsm-title" [class.vsm-title-dashboard]="item.title === 'Dashboard'" [class.vsm-title-users]="item.title === 'Users'">{{ item.title }}</span>
                 @if (isHospitalMenuDisabled(item)) {
-                  <span style="margin-left: auto; font-size: 10px; font-weight: 700; color: #DC2626; background: #FEE2E2; padding: 2px 7px; border-radius: 999px;">Locked</span>
+                  <span class="vsm-locked-badge">Locked</span>
                 }
               </a>
             </div>

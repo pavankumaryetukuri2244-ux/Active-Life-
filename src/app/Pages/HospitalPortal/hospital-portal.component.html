@@ -606,7 +606,7 @@
               </svg>
             </div>
             <div>
-              <h2 style="font-size: 18px; font-weight: 700; margin: 0; color: #0F172A;">License Expiring Soon</h2>
+              <h2 style="font-size: 18px; font-weight: 700; margin: 0; color: #0F172A;">{{ licenseWarningTitle }}</h2>
               <div style="font-size: 12px; color: #B45309; font-weight: 600;">Auto-closing in {{ warningSecondsLeft }}s</div>
             </div>
           </div>
@@ -617,7 +617,7 @@
         </div>
 
         <p style="font-size: 13.5px; color: #334155; margin: 0 0 18px 0;">
-          Your hospital license is set to expire on <strong>{{ licenseStatus?.licenseExpiry }}</strong> (within 1 month). Please renew your license before the expiry date to avoid interruption of portal modules.
+          {{ licenseWarningMessage }}
         </p>
 
         <div class="d-flex justify-content-end gap-2">

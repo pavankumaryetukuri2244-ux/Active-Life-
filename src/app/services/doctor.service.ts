@@ -13,8 +13,7 @@ import {
   PrescriptionSubmissionPayload,
   ServiceResult,
   SlotConfigInfo,
-  WeeklyScheduleResponse,
-  FALLBACK_DOCTOR_AUTH_TOKEN
+  WeeklyScheduleResponse
 } from '../core/models/doctor-api.models';
 
 export interface HospitalLicenseStatus {
@@ -140,6 +139,23 @@ export class DoctorService {
     return '';
   }
 
+  private isJwtExpired(token: string): boolean {
+    if (!token) return true;
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return true;
+      const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=');
+      const payload = JSON.parse(atob(padded));
+      if (typeof payload?.exp === 'number') {
+        return payload.exp * 1000 <= Date.now() + 5000;
+      }
+      return false;
+    } catch {
+      return true;
+    }
+  }
+
   private jwtHasRole(token: string, expectedRole: string): boolean {
     try {
       const parts = token.split('.');
@@ -262,8 +278,8 @@ export class DoctorService {
     };
   }
 
-  private getAuthHeaders(includeJsonContentType: boolean = true): HttpHeaders {
-    const token = this.getToken();
+  private getAuthHeaders(includeJsonContentType: boolean = true, tokenOverride?: string): HttpHeaders {
+    const token = (tokenOverride || '').trim() || this.getToken();
     const headersObj: Record<string, string> = {};
     if (includeJsonContentType) {
       headersObj['Content-Type'] = 'application/json';
@@ -301,6 +317,20 @@ export class DoctorService {
           message: 'No internet connection or backend server unreachable. Please try again.'
         };
       }
+      const lowerBackendMsg = String(backendMsg || '').toLowerCase();
+      if (lowerBackendMsg.includes('license') && lowerBackendMsg.includes('expir')) {
+        const isHospitalRoute = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/hospital');
+        if (isHospitalRoute) {
+          const prev = this.hospitalLicenseStatusSubject.value;
+          this.hospitalLicenseStatusSubject.next({
+            licenseExpiry: prev?.licenseExpiry || null,
+            licenseExpired: true,
+            warningRequired: false,
+            licenseDocumentUrl: prev?.licenseDocumentUrl || null
+          });
+        }
+      }
+
       if (httpStatus === 400) {
         return {
           success: false,
@@ -384,21 +414,34 @@ export class DoctorService {
   }
 
   // 1. MASTER DATA
+  private async fetchMasterDataAll<T = MasterDataResponse & Record<string, any>>(): Promise<ApiResponse<T>> {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    const runPost = (url: string) =>
+      firstValueFrom(this.http.post<ApiResponse<T>>(url, {}, { headers, withCredentials: false }));
+    try {
+      return await runPost(`${this.baseUrl}/master-data/all`);
+    } catch (err: any) {
+      if (err?.status === 0 && !this.baseUrl.startsWith('/')) {
+        return await runPost('/doctorservice/api/v1/master-data/all');
+      }
+      if (err?.status === 405) {
+        return await firstValueFrom(this.http.get<ApiResponse<T>>(`${this.baseUrl}/master-data/all`, { withCredentials: false }));
+      }
+      throw err;
+    }
+  }
+
   async getMasterDataHospitals(): Promise<ServiceResult<Array<{ id: number; hospitalName: string; location?: string | null }>>> {
     try {
-      const token = this.getToken() || FALLBACK_DOCTOR_AUTH_TOKEN;
-      const headers = new HttpHeaders({
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      const res = await this.fetchMasterDataAll<MasterDataResponse>();
+      const rawHospitals = Array.isArray(res?.data?.hospitals) ? res.data.hospitals : [];
+      const seenNames = new Set<string>();
+      const hospitals = rawHospitals.filter(h => {
+        const key = String(h?.hospitalName || '').trim().toLowerCase();
+        if (!key || seenNames.has(key)) return false;
+        seenNames.add(key);
+        return true;
       });
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<MasterDataResponse>>(
-          `${this.baseUrl}/master-data/all`,
-          {},
-          { headers }
-        )
-      );
-      const hospitals = Array.isArray(res?.data?.hospitals) ? res.data.hospitals : [];
       return {
         success: this.isApiSuccess(res),
         data: hospitals,
@@ -412,13 +455,7 @@ export class DoctorService {
 
   async getAllMasterData(): Promise<ServiceResult<MasterDataResponse>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<MasterDataResponse>>(
-          `${this.baseUrl}/master-data/all`,
-          {},
-          { headers: this.getAuthHeaders() }
-        )
-      );
+      const res = await this.fetchMasterDataAll<MasterDataResponse>();
       if (res?.data && (res.data.specializations?.length || res.data.qualifications?.length || res.data.hospitals?.length)) {
         return {
           success: true,
@@ -451,25 +488,60 @@ export class DoctorService {
     }
   }
 
-  async getPrescriptionFrequencyOptions(): Promise<ServiceResult<Array<{ id?: number; name: string } | string>>> {
+  async getPrescriptionMasterData(): Promise<ServiceResult<{
+    frequencies: Array<{ id?: number; name: string } | string>;
+    categories: string[];
+  }>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<MasterDataResponse>>(
-          `${this.baseUrl}/master-data/all`,
-          {},
-          { headers: this.getAuthHeaders() }
-        )
-      );
-      const frequencies = Array.isArray(res?.data?.frequencies) ? res.data.frequencies : [];
+      const res = await this.fetchMasterDataAll<MasterDataResponse & Record<string, any>>();
+      const data: any = res?.data || {};
+      const frequencies = Array.isArray(data.frequencies) ? data.frequencies : [];
+      const rawCatSources = [
+        data.categories,
+        data.prescriptionCategories,
+        data.recordCategories,
+        data.medicalRecordCategories,
+        data.specializations,
+        data.departments
+      ];
+      const catSet = new Set<string>();
+      for (const source of rawCatSources) {
+        if (!Array.isArray(source) || source.length === 0) continue;
+        for (const item of source) {
+          const val = typeof item === 'string'
+            ? item
+            : (item?.categoryName || item?.name || item?.displayName || '');
+          const trimmed = String(val || '').trim();
+          if (trimmed) catSet.add(trimmed);
+        }
+        // Prefer dedicated categories arrays when returned; otherwise combine specializations/departments
+        if (source === data.categories || source === data.prescriptionCategories || source === data.recordCategories || source === data.medicalRecordCategories) {
+          if (catSet.size > 0) break;
+        }
+      }
       return {
-        success: this.isApiSuccess(res) && frequencies.length > 0,
-        data: frequencies,
+        success: this.isApiSuccess(res),
+        data: {
+          frequencies,
+          categories: Array.from(catSet)
+        },
         message: res?.message || '',
         errors: res?.errors || null
       };
     } catch (err) {
-      return this.mapHttpError(err, 'Failed to load prescription frequencies.');
+      return this.mapHttpError(err, 'Failed to load prescription master data.');
     }
+  }
+
+  async getPrescriptionFrequencyOptions(): Promise<ServiceResult<Array<{ id?: number; name: string } | string>>> {
+    const masterRes = await this.getPrescriptionMasterData();
+    const frequencies = masterRes.data?.frequencies || [];
+    return {
+      success: masterRes.success && frequencies.length > 0,
+      data: frequencies,
+      message: masterRes.message,
+      errors: masterRes.errors
+    };
   }
 
   // 2. DOCTOR ONBOARDING & PROFILE
@@ -593,14 +665,14 @@ export class DoctorService {
     }
   }
 
-  async getProfile(doctorId?: number | null): Promise<ServiceResult<DoctorProfileData>> {
+  async getProfile(doctorId?: number | null, tokenOverride?: string): Promise<ServiceResult<DoctorProfileData>> {
     try {
       const payload = doctorId ? { id: doctorId } : {};
       const res = await firstValueFrom(
         this.http.post<ApiResponse<DoctorProfileData>>(
           `${this.baseUrl}/doctors/getProfile`,
           payload,
-          { headers: this.getAuthHeaders() }
+          { headers: this.getAuthHeaders(true, tokenOverride) }
         )
       );
       return {
@@ -704,13 +776,7 @@ export class DoctorService {
 
   async getSlotDurationOptions(): Promise<ServiceResult<Array<{ id: number; durationMinutes: number; displayName: string }>>> {
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<any>>(
-          `${this.baseUrl}/master-data/all`,
-          {},
-          { headers: this.getAuthHeaders() }
-        )
-      );
+      const res = await this.fetchMasterDataAll<any>();
       const data = res?.data?.data || res?.data || res;
       const raw = data?.slotDurations;
       const options = Array.isArray(raw) ? raw.map((item: any) => ({
@@ -1058,6 +1124,16 @@ export class DoctorService {
     return this.hospitalLicenseStatusSubject.value;
   }
 
+  private normalizeHospitalLicenseStatus(raw: Partial<HospitalLicenseStatus> | null | undefined): HospitalLicenseStatus {
+    const isExpired = Boolean(raw?.licenseExpired);
+    return {
+      licenseExpiry: raw?.licenseExpiry || null,
+      licenseExpired: isExpired,
+      warningRequired: isExpired ? false : Boolean(raw?.warningRequired),
+      licenseDocumentUrl: raw?.licenseDocumentUrl || null
+    };
+  }
+
   clearHospitalLicenseStatus(): void {
     this.hospitalLicenseStatusSubject.next(null);
   }
@@ -1072,24 +1148,19 @@ export class DoctorService {
       };
     }
     try {
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<HospitalLicenseStatus>>(
-          `${this.baseUrl}/hospital/license/status`,
-          null,
-          { headers: this.getAuthHeaders(false) }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<HospitalLicenseStatus>>(
+            `${this.baseUrl}/hospital/license/status`,
+            null,
+            { headers: this.getAuthHeaders(false) }
+          )
         )
       );
       const ok = this.isApiSuccess(res);
-      let normalizedData: HospitalLicenseStatus | undefined = res?.data;
+      let normalizedData: HospitalLicenseStatus | undefined;
       if (ok && res?.data) {
-        const d = new Date();
-        const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const isExpired = Boolean(res.data.licenseExpired || !res.data.licenseExpiry || res.data.licenseExpiry < todayStr);
-        normalizedData = {
-          ...res.data,
-          licenseExpired: isExpired,
-          warningRequired: isExpired ? false : Boolean(res.data.warningRequired)
-        };
+        normalizedData = this.normalizeHospitalLicenseStatus(res.data);
         this.hospitalLicenseStatusSubject.next(normalizedData);
       }
       return {
@@ -1109,20 +1180,24 @@ export class DoctorService {
       formData.append('licenseExpiry', licenseExpiry);
       formData.append('licenseDocument', licenseDocument);
 
-      const res = await firstValueFrom(
-        this.http.post<ApiResponse<HospitalLicenseStatus>>(
-          `${this.baseUrl}/hospital/license/renewal`,
-          formData,
-          { headers: this.getAuthHeaders(false) }
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<HospitalLicenseStatus>>(
+            `${this.baseUrl}/hospital/license/renewal`,
+            formData,
+            { headers: this.getAuthHeaders(false) }
+          )
         )
       );
       const ok = this.isApiSuccess(res);
+      let normalizedData: HospitalLicenseStatus | undefined;
       if (ok && res?.data) {
-        this.hospitalLicenseStatusSubject.next(res.data);
+        normalizedData = this.normalizeHospitalLicenseStatus(res.data);
+        this.hospitalLicenseStatusSubject.next(normalizedData);
       }
       return {
         success: ok,
-        data: res?.data,
+        data: normalizedData,
         message: res?.message || 'Hospital license renewed successfully.',
         errors: res?.errors || null
       };

@@ -63,7 +63,7 @@
 
                 <div class="d-inline-flex align-items-center gap-2 flex-shrink-0">
                   <span class="badge bg-light text-dark border fw-semibold" style="font-size: 11.5px; padding: 5px 10px; border-radius: 999px;">
-                    {{ p.recordCount ?? (p.medicalRecords?.length || 0) }} records
+                    {{ p.medicalRecords ? getPatientRecords(p).length : (p.recordCount || 0) }} records
                   </span>
                   @if (p.appointmentStatus) {
                     <span class="badge border fw-semibold"
@@ -190,19 +190,19 @@
             <!-- Medical Records -->
             <div>
               <div style="font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 10px;">
-                Medical Records ({{ selectedPatient.medicalRecords?.length || 0 }})
+                Medical Records ({{ getPatientRecords(selectedPatient).length }})
               </div>
-              @if (!selectedPatient.medicalRecords?.length) {
+              @if (!getPatientRecords(selectedPatient).length) {
                 <div style="font-size: 13px; color: #94A3B8;">No active medical records returned for this patient.</div>
               } @else {
                 <div class="d-flex flex-column gap-2">
-                  @for (rec of selectedPatient.medicalRecords!; track (rec.recordId || $index)) {
+                  @for (rec of getPatientRecords(selectedPatient); track (rec.recordId || $index)) {
                     <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
                       <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                         <div>
                           <strong style="font-size: 14px; color: #0F172A;">{{ rec.reportName || rec.recordType || 'Medical Record' }}</strong>
                           @if (rec.categoryName) {
-                            <span class="badge bg-white text-secondary border ms-2" style="font-size: 11px;">{{ rec.categoryName }}</span>
+                            <span class="badge ms-2" style="font-size: 11.5px; font-weight: 600; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 4px 9px; border-radius: 999px;">{{ rec.categoryName }}</span>
                           }
                         </div>
                         <span style="font-size: 11.5px; color: #64748B;">{{ rec.recordDate }}</span>

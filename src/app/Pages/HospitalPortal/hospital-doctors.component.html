@@ -506,7 +506,7 @@
 
           <div class="col-md-6 d-flex flex-column">
             <label class="hd-label">
-              Degree / Reg. Certificates (PDF/JPEG/PNG, max 10 MB) {{ modalMode === 'register' && !(isExistingDoctorMatch && matchedDoctorDocs.length > 0) ? '*' : '(Optional)' }}
+              Degree / Reg. Certificates (PDF/JPEG/PNG, max 10 MB) {{ modalMode === 'register' && !isExistingDoctorMatch ? '*' : '(Optional)' }}
             </label>
             <input type="file" class="form-control form-control-sm" [class.is-invalid]="!!certErrorMsg" multiple
               accept=".pdf,image/jpeg,image/png,image/jpg" (change)="onCertFilesSelected($event)" />
@@ -551,7 +551,7 @@
             {{ isSubmitting
               ? (isResubmitMode ? 'Resubmitting...' : 'Saving...')
               : (modalMode === 'register'
-                ? (isExistingDoctorMatch ? 'Link / Register Doctor' : 'Register Doctor')
+                ? (isExistingDoctorMatch ? 'Submit' : 'Register Doctor')
                 : (isResubmitMode ? 'Resubmit Application' : 'Save Changes')) }}
           </button>
         </div>

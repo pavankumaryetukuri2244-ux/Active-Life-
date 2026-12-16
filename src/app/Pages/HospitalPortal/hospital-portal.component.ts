@@ -236,6 +236,10 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
 
     if (!res.success || !res.data) {
       this.licenseCheckError = res.message || 'Unable to check hospital license status.';
+      if (this.doctorService.currentHospitalLicenseStatus?.licenseExpired) {
+        this.licenseStatus = this.doctorService.currentHospitalLicenseStatus;
+        return;
+      }
       if (!this.isProfilePage) {
         this.loadDoctorsAndDashboardMetrics();
       }
@@ -306,6 +310,38 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+  }
+
+  get daysUntilLicenseExpiry(): number | null {
+    const rawExpiry = (this.licenseStatus?.licenseExpiry || '').trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(rawExpiry);
+    if (!match) return null;
+    const expiryDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    const now = new Date();
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((expiryDate.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24));
+  }
+
+  get licenseWarningTitle(): string {
+    const days = this.daysUntilLicenseExpiry;
+    if (days === 0) return 'License Expires Today';
+    if (days === 1) return 'License Expiring Tomorrow';
+    return 'License Expiring Soon';
+  }
+
+  get licenseWarningMessage(): string {
+    const expiry = this.licenseStatus?.licenseExpiry || '';
+    const days = this.daysUntilLicenseExpiry;
+    if (days === 0) {
+      return `Your hospital license expires today (${expiry}). Starting tomorrow, portal modules (Doctors, Block Dates, Consultations, Weekly Schedule, Patients, and Profile) will be locked until you renew your license.`;
+    }
+    if (days === 1) {
+      return `Your hospital license expires tomorrow (${expiry}). Please renew your license today to avoid interruption of portal modules.`;
+    }
+    if (days != null && days > 1) {
+      return `Your hospital license expires on ${expiry} (in ${days} days — within 1 month). Please renew your license before the expiry date to avoid interruption of portal modules.`;
+    }
+    return 'Your hospital license is expiring soon. Please renew your license before the expiry date to avoid interruption of portal modules.';
   }
 
   onRenewalFileSelected(event: any): void {
@@ -485,7 +521,10 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     normalized.statutory = normalizedStatutory;
     const adminEmailJwt = this.getJwtClaim('email');
     const sessionAdminName = this.adminName && this.adminName !== 'Hospital Admin' ? this.adminName : undefined;
-    const rawAdminName = pickValue(admin.name, admin.adminName, admin.fullName, profile.adminName, profile.name, sessionAdminName);
+    const pickedAdminName = pickValue(admin.name, admin.adminName, admin.fullName, profile.adminName, profile.name, sessionAdminName);
+    const rawAdminName = pickedAdminName != null && String(pickedAdminName).trim().toLowerCase() === 'hospital adin'
+      ? 'Hospital Admin'
+      : pickedAdminName;
     const rawAdminCode = pickValue(profile.employeeId, admin.employeeId, this.employeeId, admin.employeeCode, profile.employeeCode);
     const rawAdminPhone = pickValue(admin.phone, admin.mobileNumber, admin.phoneNumber, admin.mobile, profile.adminMobile, profile.phone, profile.mobile, this.adminMobile);
     const rawAdminEmail = pickValue(admin.email, admin.adminEmail, admin.emailAddress, admin.officialEmail, profile.adminEmail, profile.email, adminEmailJwt);

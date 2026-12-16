@@ -426,6 +426,21 @@ import { DoctorService } from '../../../services/doctor.service';
         padding: 8px 12px !important;
       }
     }
+
+    .vsm-locked-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 700;
+      color: #DC2626;
+      background: #FEE2E2;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    :host-context(.closed-sidebar:not(.closed-sidebar-open)) .vsm-locked-badge {
+      display: none !important;
+    }
   `]
 })
 export class SidebarComponent implements OnInit, OnDestroy {
@@ -590,8 +605,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.isHospitalLicenseExpired = Boolean(status?.licenseExpired);
       this.cdr.markForCheck();
     });
-    if (this.isHospitalPortal && !this.doctorService.currentHospitalLicenseStatus) {
-      this.doctorService.getHospitalLicenseStatus(false);
+    if (this.isHospitalPortal) {
+      this.doctorService.getHospitalLicenseStatus(true);
     }
 
     // Get the extraParameter from the route to determine which menu should be open
@@ -608,7 +623,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   isHospitalMenuDisabled(item: any): boolean {
-    return this.isHospitalPortal && this.isHospitalLicenseExpired && item?.route !== '/hospital/dashboard';
+    const expired = this.isHospitalLicenseExpired || Boolean(this.doctorService.currentHospitalLicenseStatus?.licenseExpired);
+    return this.isHospitalPortal && expired && item?.route !== '/hospital/dashboard';
   }
 
   loadAdminProfile(): void {
@@ -649,7 +665,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.isDoctorPortal = false;
         const countryCode = localStorage.getItem('hospitalCountryCode') || '91';
         const mobile = localStorage.getItem('hospitalAdminMobile') || '';
-        const hospAdminName = localStorage.getItem('hospitalAdminName') || localStorage.getItem('hospitalName') || 'Hospital Admin';
+        const rawAdminName = (localStorage.getItem('hospitalAdminName') || localStorage.getItem('hospitalName') || 'Hospital Admin').trim();
+        const hospAdminName = rawAdminName.toLowerCase() === 'hospital adin' ? 'Hospital Admin' : rawAdminName;
         const displayMobile = mobile ? `+${countryCode} ${mobile}` : (decodedJwt?.preferred_username || 'Hospital Portal');
 
         this.adminName = hospAdminName;

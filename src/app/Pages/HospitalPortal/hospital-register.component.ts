@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -190,6 +190,88 @@ import { DoctorService } from '../../services/doctor.service';
       cursor: not-allowed;
     }
 
+    .hr-hosp-dropdown {
+      position: relative;
+      width: 100%;
+    }
+
+    .hr-hosp-trigger {
+      width: 100%;
+      height: 38px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      color: #0F172A;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .hr-hosp-trigger.open,
+    .hr-hosp-trigger:focus {
+      border-color: #0284C7;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+      outline: none;
+    }
+
+    .hr-hosp-panel {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+      z-index: 40;
+      overflow: hidden;
+    }
+
+    .hr-hosp-search-wrap {
+      padding: 8px;
+      border-bottom: 1px solid #E2E8F0;
+      background: #F8FAFC;
+    }
+
+    .hr-hosp-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .hr-hosp-opt {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      color: #0F172A;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hr-hosp-opt:hover {
+      background: #EFF6FF;
+      color: #0369A1;
+    }
+
+    .hr-hosp-opt.active {
+      background: #E0F2FE;
+      color: #0369A1;
+      font-weight: 600;
+    }
+
     @media (max-width: 576px) {
       .hr-hero, .hr-body {
         padding: 14px 16px;
@@ -209,6 +291,8 @@ export class HospitalRegisterComponent implements OnInit {
   masterHospitals: Array<{ id: number; hospitalName: string; location?: string | null }> = [];
   isLoadingHospitals = false;
   hospitalLoadError = '';
+  isHospitalDropdownOpen = false;
+  hospitalSearchTerm = '';
 
   hospitalTypes = [
     { id: 1, name: 'Multi-Specialty Hospital' },
@@ -224,11 +308,47 @@ export class HospitalRegisterComponent implements OnInit {
     private fb: FormBuilder,
     private webApiService: WebapiService,
     private doctorService: DoctorService,
-    private router: Router
+    private router: Router,
+    private elRef: ElementRef
   ) {}
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (this.isHospitalDropdownOpen && !this.elRef.nativeElement.querySelector('.hr-hosp-dropdown')?.contains(event.target as Node)) {
+      this.isHospitalDropdownOpen = false;
+      this.registerForm.get('hospitalDetails.name')?.markAsTouched();
+    }
+  }
+
+  get filteredMasterHospitals(): Array<{ id: number; hospitalName: string; location?: string | null }> {
+    const q = (this.hospitalSearchTerm || '').trim().toLowerCase();
+    if (!q) return this.masterHospitals;
+    return this.masterHospitals.filter(h => (h.hospitalName || '').toLowerCase().includes(q));
+  }
+
+  get selectedHospitalName(): string {
+    return String(this.registerForm?.get('hospitalDetails.name')?.value || '').trim();
+  }
+
+  toggleHospitalDropdown(): void {
+    if (this.isLoadingHospitals && !this.masterHospitals.length) return;
+    this.isHospitalDropdownOpen = !this.isHospitalDropdownOpen;
+    if (this.isHospitalDropdownOpen) {
+      this.hospitalSearchTerm = '';
+    } else {
+      this.registerForm.get('hospitalDetails.name')?.markAsTouched();
+    }
+  }
+
+  selectMasterHospital(hospitalName: string): void {
+    this.registerForm.get('hospitalDetails.name')?.setValue(hospitalName);
+    this.registerForm.get('hospitalDetails.name')?.markAsDirty();
+    this.registerForm.get('hospitalDetails.name')?.markAsTouched();
+    this.isHospitalDropdownOpen = false;
+    this.hospitalSearchTerm = '';
+  }
+
   ngOnInit(): void {
-    this.loadMasterHospitals();
     this.registerForm = this.fb.group({
       hospitalDetails: this.fb.group({
         name: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -278,6 +398,7 @@ export class HospitalRegisterComponent implements OnInit {
       }),
       termsAccepted: [true, [Validators.requiredTrue]]
     });
+    this.loadMasterHospitals();
   }
 
   async loadMasterHospitals(): Promise<void> {
@@ -289,7 +410,9 @@ export class HospitalRegisterComponent implements OnInit {
       this.masterHospitals = res.data.filter(h => !!h?.hospitalName);
     } else {
       this.masterHospitals = [];
-      this.hospitalLoadError = res.message || 'Unable to load hospital names.';
+      this.hospitalLoadError = res.status === 401
+        ? 'Master data API (/doctorservice/api/v1/master-data/all) returned 401 Unauthorized. Backend must allow public (unauthenticated) access to load hospitals before login.'
+        : (res.message || 'Unable to load hospital names.');
     }
   }
 
