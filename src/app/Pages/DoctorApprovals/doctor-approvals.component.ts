@@ -926,6 +926,16 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
 
           this.requests = mapped.length > 0 ? this.sortApprovalsAscending(mapped) : [];
 
+          const freshResubmittedCount = this.requests.filter(r => r['isFreshResubmission']).length;
+          if (freshResubmittedCount > 0) {
+            if (this.serverPendingCount !== null) {
+              this.serverPendingCount = this.serverPendingCount + freshResubmittedCount;
+            }
+            if (this.serverRejectedCount !== null) {
+              this.serverRejectedCount = Math.max(0, this.serverRejectedCount - freshResubmittedCount);
+            }
+          }
+
           this.updateStats();
 
           // Switch away from Pending only if there are truly 0 pending requests
@@ -1220,6 +1230,7 @@ export class DoctorApprovalsComponent implements OnInit, OnDestroy {
       registrationCouncil: doc.registrationCouncil || '',
       profilePhotoUrl: profilePhoto,
       documents: finalDocs,
+      isFreshResubmission,
       notes: isFreshResubmission ? 'Resubmitted for fresh administrator review' : (doc.rejectionReason || (doc.registrationCouncil ? `${doc.registrationCouncil}` : ''))
     };
   }

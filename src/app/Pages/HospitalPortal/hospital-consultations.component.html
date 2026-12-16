@@ -83,7 +83,7 @@
                     {{ item.doctorName || 'Doctor' }} &bull; {{ item.appointmentTime }} &bull; {{ item.consultationLabel || item.consultationMode }}
                   </div>
                 </div>
-                <span class="badge bg-primary-subtle text-primary-emphasis" style="font-size: 11px;">
+                <span class="hc-status-pill">
                   {{ item.scheduleStatus || item.status }}
                 </span>
               </div>
@@ -110,7 +110,7 @@
                     {{ item.doctorName || 'Doctor' }} &bull; {{ item.appointmentTime }} &bull; {{ item.consultationLabel || item.consultationMode }}
                   </div>
                 </div>
-                <span class="badge bg-success-subtle text-success-emphasis" style="font-size: 11px;">
+                <span class="hc-status-pill hc-status-pill--completed">
                   {{ item.scheduleStatus || item.status }}
                 </span>
               </div>
@@ -158,9 +158,9 @@
         No active appointments in today's consultation queue.
       </div>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0" style="font-size: 13.5px;">
-          <thead class="table-light">
+      <div class="table-responsive hc-appt-table-wrap">
+        <table class="table align-middle mb-0 hc-appt-table">
+          <thead>
             <tr>
               <th>Patient</th>
               <th>Doctor</th>
@@ -175,16 +175,16 @@
             @for (appt of filteredAppointments; track (appt.appointmentId || $index)) {
               <tr>
                 <td>
-                  <strong>{{ appt.patientName || 'Patient' }}</strong>
-                  @if (appt.age) { <span class="text-muted"> ({{ appt.age }} yrs)</span> }
+                  <strong style="font-size: 15px; font-weight: 700; color: #0F172A;">{{ appt.patientName || 'Patient' }}</strong>
+                  @if (appt.age) { <span class="text-muted" style="font-size: 13.5px;"> ({{ appt.age }} yrs)</span> }
                 </td>
                 <td>{{ appt.doctorName || 'Doctor' }}</td>
                 <td>{{ appt.consultationLabel || appt.consultationMode }}</td>
-                <td>{{ appt.appointmentTime }}</td>
-                <td>{{ appt.chiefComplaint || appt.appointmentType || '—' }}</td>
+                <td style="font-weight: 600; color: #0F172A;">{{ appt.appointmentTime }}</td>
+                <td class="hc-appt-complaint">{{ appt.chiefComplaint || appt.appointmentType || '—' }}</td>
                 <td>
-                  <span class="badge border"
-                    [ngClass]="(appt.status || '').toUpperCase() === 'COMPLETED' ? 'bg-success-subtle text-success-emphasis' : 'bg-primary-subtle text-primary-emphasis'">
+                  <span class="hc-status-pill"
+                    [class.hc-status-pill--completed]="(appt.status || '').toUpperCase() === 'COMPLETED'">
                     {{ appt.status }}
                   </span>
                 </td>

@@ -64,6 +64,81 @@ interface HospitalPrescriptionMedicine {
       color: #0F172A;
       line-height: 1.2;
     }
+
+    .hc-appt-table-wrap {
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .hc-appt-table {
+      --bs-table-bg: #FFFFFF;
+      --bs-table-accent-bg: #FFFFFF;
+      --bs-table-hover-bg: #F8FAFC;
+      --bs-table-hover-color: #0F172A;
+      --bs-table-border-color: #F1F5F9;
+      font-size: 14.5px;
+      margin-bottom: 0;
+    }
+
+    .hc-appt-table thead th {
+      background-color: #F8FAFC !important;
+      color: #475569 !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 13px 16px;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+    }
+
+    .hc-appt-table tbody tr {
+      background-color: #FFFFFF !important;
+      transition: background-color 0.15s ease;
+    }
+
+    .hc-appt-table tbody tr:hover > td {
+      background-color: #F8FAFC !important;
+      box-shadow: none !important;
+    }
+
+    .hc-appt-table tbody td {
+      background-color: transparent !important;
+      border-bottom: 1px solid #F1F5F9 !important;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #1E293B;
+      padding: 14px 16px;
+    }
+
+    .hc-appt-table tbody td.hc-appt-complaint {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #475569;
+    }
+
+    .hc-appt-table tbody tr:last-child td {
+      border-bottom: none !important;
+    }
+
+    .hc-status-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #F0F9FF;
+      color: #0369A1;
+      border: 1px solid #DBEAFE;
+      letter-spacing: 0.2px;
+    }
+
+    .hc-status-pill--completed {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #D1FAE5;
+    }
   `]
 })
 export class HospitalConsultationsComponent implements OnInit {

@@ -29,20 +29,97 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
       color: #0F172A;
     }
 
-    .hd-hero {
-      background: linear-gradient(135deg, #0369A1 0%, #0284C7 60%, #0EA5E9 100%);
-      border-radius: 20px;
-      padding: 24px 28px;
-      color: #FFFFFF;
-      box-shadow: 0 10px 28px rgba(2, 132, 199, 0.2);
-      margin-bottom: 22px;
+    .hd-admin-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
     }
 
-    .hd-stat-pill {
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+    .hd-admin-title {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      color: #0F172A !important;
+      letter-spacing: -0.4px;
+    }
+
+    .hd-admin-subtitle {
+      font-size: 13.5px;
+      color: #64748B;
+      margin: 0;
+    }
+
+    .hd-register-btn {
+      background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hd-register-btn:hover {
+      color: #FFFFFF;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.32);
+    }
+
+    .hd-admin-stat-card {
+      background: #FFFFFF;
       border-radius: 14px;
-      padding: 12px 16px;
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 100%;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hd-admin-stat-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+    }
+
+    .hd-admin-stat-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hd-admin-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #64748B;
+      margin: 0;
+    }
+
+    .hd-admin-val {
+      font-size: 26px;
+      font-weight: 700;
+      color: #1E293B;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .hd-admin-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
     }
 
     .hd-card {
@@ -254,6 +331,9 @@ export class HospitalDoctorsComponent implements OnInit {
   lookupStatusMsg = '';
   isExistingDoctorMatch = false;
   matchedDoctorId = 0;
+  duplicateExistingDoctor: DoctorProfileData | null = null;
+  showProfileExistsPopup = false;
+  profileExistsMessage = '';
   existingProfilePhotoUrl = '';
   matchedDoctorDocs: any[] = [];
   isHospitalDropdownOpen = false;
@@ -713,6 +793,9 @@ export class HospitalDoctorsComponent implements OnInit {
     this.lookupStatusMsg = '';
     this.isExistingDoctorMatch = false;
     this.matchedDoctorId = 0;
+    this.duplicateExistingDoctor = null;
+    this.showProfileExistsPopup = false;
+    this.profileExistsMessage = '';
     this.existingProfilePhotoUrl = '';
     this.matchedDoctorDocs = [];
     this.isHospitalDropdownOpen = false;
@@ -755,10 +838,12 @@ export class HospitalDoctorsComponent implements OnInit {
     this.registerStep = 'form';
     this.isExistingDoctorMatch = false;
     this.matchedDoctorId = 0;
+    this.duplicateExistingDoctor = null;
+    this.showProfileExistsPopup = false;
+    this.profileExistsMessage = '';
     this.existingProfilePhotoUrl = '';
     this.matchedDoctorDocs = [];
     this.isHospitalDropdownOpen = false;
-    this.isResubmitMode = false;
     this.hospitalSearchQuery = '';
     this.lookupStatusMsg = '';
     this.lookupErrorMsg = '';
@@ -829,9 +914,61 @@ export class HospitalDoctorsComponent implements OnInit {
     this.enlargedPhotoUrl = '';
   }
 
+  private openProfileExistsPopup(message: string, existingDoc?: DoctorProfileData | null): void {
+    this.successMessage = '';
+    this.duplicateExistingDoctor = existingDoc || null;
+    this.profileExistsMessage = message;
+    this.isModalOpen = false;
+    this.showProfileExistsPopup = true;
+  }
+
+  closeProfileExistsPopup(): void {
+    this.showProfileExistsPopup = false;
+    this.profileExistsMessage = '';
+  }
+
+  openDuplicateDoctorEdit(): void {
+    const doc = this.duplicateExistingDoctor;
+    this.closeProfileExistsPopup();
+    if (doc) {
+      this.openEditModal(doc);
+    }
+  }
+
+  private findExistingHospitalDoctor(regNo?: string, mobile?: string, doctorId?: number): DoctorProfileData | undefined {
+    const cleanReg = String(regNo || '').trim().toLowerCase();
+    const cleanMobile = String(mobile || '').replace(/\D/g, '').slice(-10);
+    const idNum = Number(doctorId || 0);
+    return this.doctors.find(d => {
+      if (idNum > 0 && Number(d.id || 0) === idNum) return true;
+      const dReg = String(d.registrationNumber || '').trim().toLowerCase();
+      if (cleanReg && dReg && dReg === cleanReg) return true;
+      const dMob = String(d.mobileNumber || '').replace(/\D/g, '').slice(-10);
+      if (cleanMobile && dMob && dMob === cleanMobile) return true;
+      return false;
+    });
+  }
+
+  private isAlreadyLinkedToCurrentHospital(doc: DoctorProfileData | null | undefined, existingInList?: DoctorProfileData): boolean {
+    if (existingInList) return true;
+    if (!doc) return false;
+    const curHospId = Number(localStorage.getItem('hospitalId') || 0);
+    const curHospName = (localStorage.getItem('hospitalName') || '').trim().toLowerCase();
+    if (curHospId > 0) {
+      if (Number(doc.hospitalId || 0) === curHospId) return true;
+      if (Array.isArray(doc.hospitalIds) && doc.hospitalIds.some(id => Number(id) === curHospId)) return true;
+      if (Array.isArray(doc.hospitals) && doc.hospitals.some(h => Number(h?.id || 0) === curHospId)) return true;
+    }
+    if (curHospName && Array.isArray(doc.hospitals)) {
+      if (doc.hospitals.some(h => String(h?.hospitalName || '').trim().toLowerCase() === curHospName)) return true;
+    }
+    return false;
+  }
+
   async submitRegistrationLookup(): Promise<void> {
     this.lookupErrorMsg = '';
     this.lookupStatusMsg = '';
+    this.duplicateExistingDoctor = null;
     const regNo = (this.lookupRegNumber || '').trim();
     if (!regNo) {
       this.lookupErrorMsg = 'Medical registration number is required.';
@@ -855,7 +992,12 @@ export class HospitalDoctorsComponent implements OnInit {
       const doc = res.data.doctor;
       this.isExistingDoctorMatch = true;
       this.matchedDoctorId = doc.id ? Number(doc.id) : 0;
-      this.lookupStatusMsg = 'Doctor profile found! Details have been auto-filled. Review and submit to link this doctor to your hospital.';
+      const linkedMatch = this.findExistingHospitalDoctor(doc.registrationNumber || regNo, doc.mobileNumber, this.matchedDoctorId);
+      const isAlreadyLinked = this.isAlreadyLinkedToCurrentHospital(doc, linkedMatch);
+      this.duplicateExistingDoctor = linkedMatch || (isAlreadyLinked ? doc : null);
+      this.lookupStatusMsg = isAlreadyLinked
+        ? `Doctor profile already exists under your hospital (${doc.registrationNumber || regNo}).`
+        : 'Doctor profile found! Details have been auto-filled. Review and submit to link this doctor to your hospital.';
 
       const specId = (typeof doc.specialization === 'object' ? doc.specialization?.id : undefined) ?? doc.specializationId ?? '';
       const deptId = (typeof doc.department === 'object' ? doc.department?.id : undefined) ?? doc.departmentId ?? '';
@@ -1109,6 +1251,26 @@ export class HospitalDoctorsComponent implements OnInit {
       return;
     }
 
+    let preCheckMobile = String(raw.mobileNumber || '').trim().replace(/\s+/g, '');
+    if (!preCheckMobile.startsWith('+91')) {
+      preCheckMobile = '+91' + preCheckMobile.replace(/^\+?91/, '');
+    }
+    if (this.modalMode === 'register') {
+      const existingHospitalDoc =
+        this.findExistingHospitalDoctor(raw.registrationNumber, preCheckMobile, this.matchedDoctorId) ||
+        this.duplicateExistingDoctor;
+      if (existingHospitalDoc) {
+        const regLabel = String(raw.registrationNumber || existingHospitalDoc.registrationNumber || '').trim();
+        this.openProfileExistsPopup(
+          regLabel
+            ? `Doctor profile already exists (Reg. No: ${regLabel}). This doctor is already registered under your hospital.`
+            : 'Doctor profile already exists. This doctor is already registered under your hospital.',
+          existingHospitalDoc
+        );
+        return;
+      }
+    }
+
     const formData = new FormData();
     if (this.modalMode === 'edit' && this.editingDoctor?.id) {
       formData.append('id', String(this.editingDoctor.id));
@@ -1174,6 +1336,25 @@ export class HospitalDoctorsComponent implements OnInit {
       : await this.doctorService.updateProfile(formData);
     this.isSubmitting = false;
 
+    const combinedResMsg = String(res.message || '');
+    const isDuplicateResponse =
+      this.modalMode === 'register' &&
+      (res.status === 409 ||
+        Boolean(res.data?.alreadyExists || res.data?.alreadyLinked) ||
+        /(already\s*(exist|regist|link)|profile.*already|duplicate)/i.test(combinedResMsg));
+
+    if (isDuplicateResponse) {
+      const regLabel = String(raw.registrationNumber || '').trim();
+      const dupDoc =
+        this.findExistingHospitalDoctor(raw.registrationNumber, formattedMobile, this.matchedDoctorId) ||
+        this.duplicateExistingDoctor;
+      this.openProfileExistsPopup(
+        combinedResMsg || (regLabel ? `Doctor profile already exists (Reg. No: ${regLabel}).` : 'Doctor profile already exists.'),
+        dupDoc
+      );
+      return;
+    }
+
     if (!res.success) {
       this.modalErrorMsg = res.message || `Request failed (${res.status || 'error'}).`;
       this.modalFieldErrors = this.parseServerFieldErrors(res.errors);
@@ -1205,11 +1386,9 @@ export class HospitalDoctorsComponent implements OnInit {
     const wasResubmit = this.modalMode === 'edit' && this.isResubmitMode;
     this.isModalOpen = false;
     this.isResubmitMode = false;
-    this.successMessage = res.message || (
-      this.modalMode === 'register'
-        ? 'Doctor registered successfully.'
-        : (wasResubmit ? 'Doctor application resubmitted successfully for administrator review.' : 'Doctor profile updated successfully.')
-    );
+    this.successMessage = wasResubmit
+      ? 'Doctor application resubmitted successfully for administrator review.'
+      : (res.message || (this.modalMode === 'register' ? 'Doctor registered successfully.' : 'Doctor profile updated successfully.'));
     await this.loadDoctorsAndMasterData();
   }
 }

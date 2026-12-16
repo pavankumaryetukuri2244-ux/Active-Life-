@@ -328,5 +328,13 @@ All API interactions flow through [`WebapiService`](file:///src/app/services/web
 | **Production** | Azure Static Web App / Managed API Gateway | [`src/environments/environment.prod.ts`](file:///src/environments/environment.prod.ts) |
 | **Static Web App Config** | Azure routing fallback to `/index.html` | [`src/staticwebapp.config.json`](file:///src/staticwebapp.config.json) |
 
+## 8. Feature Specifications (`specs/`)
+
+| Feature | Specification | Implementation Plan | Tasks |
+|:---|:---|:---|:---|
+| Multi-Portal Auth & Onboarding | [spec.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/001-multi-portal-auth-and-onboarding/spec.md) | [plan.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/001-multi-portal-auth-and-onboarding/plan.md) | [tasks.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/001-multi-portal-auth-and-onboarding/tasks.md) |
+| Hospital License & Portal Modules | [spec.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/002-hospital-license-and-portal-modules/spec.md) | [plan.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/002-hospital-license-and-portal-modules/plan.md) | [tasks.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/002-hospital-license-and-portal-modules/tasks.md) |
+| Healthcare Champions Validation | [spec.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/003-healthcare-champions-validation/spec.md) | [plan.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/003-healthcare-champions-validation/plan.md) | [tasks.md](file:///c:/Users/Y.PAVAN%20CHOWDARY/Downloads/src%201/specs/003-healthcare-champions-validation/tasks.md) |
+
 ---
 *Created and maintained as the canonical SpecKit document for the Active Life project.*

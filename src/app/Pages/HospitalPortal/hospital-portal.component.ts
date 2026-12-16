@@ -19,13 +19,239 @@ import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '
       color: #0F172A;
     }
 
-    .hp-hero {
-      background: linear-gradient(135deg, #0369A1 0%, #0284C7 55%, #0EA5E9 100%);
-      border-radius: 20px;
-      padding: 26px 30px;
+    .hp-admin-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .hp-hospital-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%);
       color: #FFFFFF;
-      box-shadow: 0 10px 28px rgba(2, 132, 199, 0.22);
-      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+
+    .hp-admin-title {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 0 0 2px 0;
+      color: #0369A1 !important;
+      letter-spacing: -0.4px;
+      line-height: 1.2;
+      text-transform: capitalize;
+    }
+
+    .hp-admin-subtitle {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #64748B;
+      margin: 0;
+    }
+
+    .hp-appt-card {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .hp-appt-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+      color: #0F172A;
+      letter-spacing: -0.3px;
+    }
+
+    .hp-appt-subtitle {
+      font-size: 14px;
+      font-weight: 400;
+      color: #64748B;
+      margin: 4px 0 0 0;
+    }
+
+    .hp-appt-metric-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #64748B;
+      margin-bottom: 4px;
+    }
+
+    .hp-appt-metric-val {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .hp-appt-section-heading {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 12px;
+      letter-spacing: -0.2px;
+    }
+
+    .hp-appt-item-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.3;
+    }
+
+    .hp-appt-item-meta {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #64748B;
+      margin-top: 2px;
+    }
+
+    .hp-appt-table-wrap {
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .hp-appt-table {
+      --bs-table-bg: #FFFFFF;
+      --bs-table-accent-bg: #FFFFFF;
+      --bs-table-hover-bg: #F8FAFC;
+      --bs-table-hover-color: #0F172A;
+      --bs-table-border-color: #F1F5F9;
+      font-size: 14.5px;
+      margin-bottom: 0;
+    }
+
+    .hp-appt-table thead th {
+      background-color: #F8FAFC !important;
+      color: #475569 !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 13px 16px;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+    }
+
+    .hp-appt-table tbody tr {
+      background-color: #FFFFFF !important;
+      transition: background-color 0.15s ease;
+    }
+
+    .hp-appt-table tbody tr:hover > td {
+      background-color: #F8FAFC !important;
+      box-shadow: none !important;
+    }
+
+    .hp-appt-table tbody td {
+      background-color: transparent !important;
+      border-bottom: 1px solid #F1F5F9 !important;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #1E293B;
+      padding: 14px 16px;
+    }
+
+    .hp-appt-table tbody tr:last-child td {
+      border-bottom: none !important;
+    }
+
+    .hp-status-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #F0F9FF;
+      color: #0369A1;
+      border: 1px solid #DBEAFE;
+      letter-spacing: 0.2px;
+    }
+
+    .hp-appt-table tbody td.hp-appt-complaint {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #475569;
+    }
+
+    .hp-status-pill--completed {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #D1FAE5;
+    }
+
+    .hp-admin-stat-card {
+      background: #FFFFFF;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 100%;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hp-admin-stat-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+    }
+
+    .hp-admin-stat-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hp-admin-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #64748B;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .hp-admin-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1E293B;
+      margin: 0;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .hp-admin-val--reg {
+      font-size: 18px;
+      letter-spacing: -0.2px;
+    }
+
+    .hp-admin-val--active {
+      font-size: 20px;
+      color: #059669;
+    }
+
+    .hp-admin-val--inactive {
+      font-size: 20px;
+      color: #DC2626;
+    }
+
+    .hp-admin-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
     }
 
     .hp-tabs {
@@ -95,26 +321,6 @@ import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '
       border-color: #0284C7;
       background: #FFFFFF;
       box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
-    }
-
-    .hp-kpi-tile {
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 14px;
-      padding: 14px 18px;
-    }
-
-    .hp-kpi-label {
-      font-size: 12px;
-      opacity: 0.88;
-      margin: 0 0 4px 0;
-    }
-
-    .hp-kpi-val {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
-      color: #FFFFFF;
     }
 
     .hp-btn-primary {
@@ -429,7 +635,17 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
           this.hospitalProfileLoadError = 'The hospital profile response was empty.';
           return;
         }
-        this.applyHospitalProfile(profile);
+        const backendHospitalId = responseData?.hospitalId ?? res?.hospitalId;
+        const backendEmployeeId = responseData?.employeeId ?? responseData?.hospitalEmployeeId ?? res?.employeeId;
+        const backendStatus = responseData?.operationalStatus ?? res?.operationalStatus;
+        const backendRegNo = responseData?.registrationNumber ?? responseData?.registrationNo ?? res?.registrationNumber;
+        this.applyHospitalProfile({
+          ...profile,
+          ...(backendHospitalId != null && profile.hospitalId == null ? { hospitalId: backendHospitalId } : {}),
+          ...(backendEmployeeId != null && profile.employeeId == null ? { employeeId: backendEmployeeId } : {}),
+          ...(backendStatus != null && profile.operationalStatus == null ? { operationalStatus: backendStatus } : {}),
+          ...(backendRegNo != null && profile.registrationNumber == null ? { registrationNumber: backendRegNo } : {})
+        });
       },
       error: (err: any) => {
         this.isLoadingHospitalProfile = false;
@@ -546,7 +762,8 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     this.cachedProfile = merged;
 
     this.hospitalId = profile.hospitalId ?? merged.hospitalId ?? this.hospitalId;
-    this.employeeId = profile.employeeId ?? admin.employeeId ?? merged.employeeId ?? this.employeeId;
+    const backendEmployeeId = profile.employeeId ?? admin.employeeId ?? merged.employeeId ?? this.employeeId;
+    this.employeeId = backendEmployeeId != null ? String(backendEmployeeId).trim() : '';
     this.operationalStatus = profile.operationalStatus ?? merged.operationalStatus ?? this.operationalStatus;
     this.adminName = merged.admin?.name || this.adminName;
     const resolvedHospitalName = merged.hospitalDetails?.name || merged.hospitalDetails?.hospitalName || '';
@@ -678,7 +895,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
 
   private loadSessionAndCachedProfile(): void {
     this.hospitalId = localStorage.getItem('hospitalId') || '';
-    this.employeeId = localStorage.getItem('employeeId') || '';
+    this.employeeId = localStorage.getItem('employeeId') || this.getJwtClaim('employeeId') || '';
     this.adminName = localStorage.getItem('hospitalAdminName') || 'Hospital Admin';
     this.adminMobile = localStorage.getItem('hospitalAdminMobile') || '';
     this.adminCountryCode = localStorage.getItem('hospitalCountryCode') || '91';

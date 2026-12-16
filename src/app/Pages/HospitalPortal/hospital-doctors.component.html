@@ -1,48 +1,81 @@
 <div class="hd-page">
-  <!-- Hero -->
-  <div class="hd-hero">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-      <div>
-        <h1 style="font-size: 24px; font-weight: 700; margin: 0 0 4px 0; color: #FFFFFF;">
-          Hospital Doctors Directory
-        </h1>
-        <p style="font-size: 13.5px; opacity: 0.92; margin: 0;">
-          Register, verify onboarding progress, and manage doctors linked to your hospital
-        </p>
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-sm fw-bold"
-          style="background: #FFFFFF; color: #0369A1; border: none; border-radius: 10px; padding: 8px 16px;"
-          (click)="openRegisterModal()">
-          + Register Doctor
-        </button>
+  <!-- Header & KPI Cards (Admin Portal style matching Home) -->
+  <div class="hd-admin-header">
+    <div>
+      <h1 class="hd-admin-title">
+        Hospital Doctors Directory
+      </h1>
+      <p class="hd-admin-subtitle">
+        Register, verify onboarding progress, and manage doctors linked to your hospital
+      </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn hd-register-btn" (click)="openRegisterModal()">
+        + Register Doctor
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6 col-12">
+      <div class="hd-admin-stat-card">
+        <div class="hd-admin-stat-info">
+          <p class="hd-admin-label">Total Linked Doctors</p>
+          <h3 class="hd-admin-val">{{ doctors.length }}</h3>
+        </div>
+        <div class="hd-admin-icon-box" style="background: #2563EB; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
       </div>
     </div>
 
-    <div class="row g-3">
-      <div class="col-md-3 col-6">
-        <div class="hd-stat-pill">
-          <div style="font-size: 12px; opacity: 0.88;">Total Linked Doctors</div>
-          <div style="font-size: 22px; font-weight: 700;">{{ doctors.length }}</div>
+    <div class="col-xl-3 col-md-6 col-12">
+      <div class="hd-admin-stat-card">
+        <div class="hd-admin-stat-info">
+          <p class="hd-admin-label">Approved</p>
+          <h3 class="hd-admin-val" style="color: #059669;">{{ countByStatus('APPROVED') }}</h3>
+        </div>
+        <div class="hd-admin-icon-box" style="background: #10B981; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
         </div>
       </div>
-      <div class="col-md-3 col-6">
-        <div class="hd-stat-pill">
-          <div style="font-size: 12px; opacity: 0.88;">Approved</div>
-          <div style="font-size: 22px; font-weight: 700;">{{ countByStatus('APPROVED') }}</div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 col-12">
+      <div class="hd-admin-stat-card">
+        <div class="hd-admin-stat-info">
+          <p class="hd-admin-label">Pending / Under Review</p>
+          <h3 class="hd-admin-val" style="color: #D97706;">{{ countByStatus('PENDING') + countByStatus('UNDER_REVIEW') }}</h3>
+        </div>
+        <div class="hd-admin-icon-box" style="background: #F59E0B; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
         </div>
       </div>
-      <div class="col-md-3 col-6">
-        <div class="hd-stat-pill">
-          <div style="font-size: 12px; opacity: 0.88;">Pending / Under Review</div>
-          <div style="font-size: 22px; font-weight: 700;">{{ countByStatus('PENDING') + countByStatus('UNDER_REVIEW') }}
-          </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 col-12">
+      <div class="hd-admin-stat-card">
+        <div class="hd-admin-stat-info">
+          <p class="hd-admin-label">Rejected</p>
+          <h3 class="hd-admin-val" style="color: #DC2626;">{{ countByStatus('REJECTED') }}</h3>
         </div>
-      </div>
-      <div class="col-md-3 col-6">
-        <div class="hd-stat-pill">
-          <div style="font-size: 12px; opacity: 0.88;">Rejected</div>
-          <div style="font-size: 22px; font-weight: 700;">{{ countByStatus('REJECTED') }}</div>
+        <div class="hd-admin-icon-box" style="background: #EF4444; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
         </div>
       </div>
     </div>
@@ -162,7 +195,7 @@
           <div class="fw-semibold text-dark text-break">{{ doc.email || '—' }}</div>
         </div>
         <div class="col-lg-3 col-sm-6">
-          <div style="font-size: 11.5px; color: #64748B; font-weight: 600;">Registration No</div>
+          <div style="font-size: 11.5px; color: #64748B; font-weight: 600;">Doctor Reg. No.</div>
           <div class="fw-semibold text-dark">{{ doc.registrationNumber || '—' }}</div>
         </div>
         <div class="col-lg-3 col-sm-6">
@@ -557,6 +590,50 @@
         </div>
       </form>
       }
+    </div>
+  </div>
+  }
+
+  @if (showProfileExistsPopup) {
+  <div (click)="closeProfileExistsPopup()"
+    style="position: fixed; inset: 0; z-index: 2100; background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 20px;">
+    <div (click)="$event.stopPropagation()"
+      style="width: 100%; max-width: 440px; background: #FFFFFF; border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); border: 1px solid #FDE68A;">
+      <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3">
+          <div style="width: 44px; height: 44px; border-radius: 12px; background: #FEF3C7; color: #D97706; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div>
+            <h3 style="font-size: 17px; font-weight: 700; color: #0F172A; margin: 0;">Profile Already Exists</h3>
+          </div>
+        </div>
+        <button type="button" (click)="closeProfileExistsPopup()" aria-label="Close"
+          style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: #F1F5F9; color: #475569; font-size: 18px; line-height: 1; cursor: pointer;">
+          &times;
+        </button>
+      </div>
+
+      <p style="font-size: 14px; color: #334155; line-height: 1.55; margin: 0 0 20px 0;">
+        {{ profileExistsMessage || 'Doctor profile already exists under your hospital.' }}
+      </p>
+
+      <div class="d-flex justify-content-end gap-2">
+        @if (duplicateExistingDoctor && doctors.includes(duplicateExistingDoctor)) {
+        <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" style="border-radius: 10px; padding: 8px 16px;"
+          (click)="openDuplicateDoctorEdit()">
+          Edit Existing Profile
+        </button>
+        }
+        <button type="button" class="btn btn-primary btn-sm fw-semibold" style="border-radius: 10px; padding: 8px 18px;"
+          (click)="closeProfileExistsPopup()">
+          OK
+        </button>
+      </div>
     </div>
   </div>
   }

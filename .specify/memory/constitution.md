@@ -3,13 +3,13 @@
 ## 1. Core Principles
 
 ### Principle 1: Architectural Separation & Service Centralization
-- **Strict I/O Boundary:** Components must never instantiate or invoke `HttpClient` directly. All network I/O, endpoint URLs, query parameter construction, and Bearer token attachments MUST reside exclusively within [`WebapiService`](file:///src/app/services/webapi.service.ts) or domain services.
+- **Strict I/O Boundary:** Components must never instantiate or invoke `HttpClient` directly. All network I/O, endpoint URLs, query parameter construction, and Bearer token attachments MUST reside exclusively within [`WebapiService`](file:///src/app/services/webapi.service.ts), [`DoctorService`](file:///src/app/services/doctor.service.ts), or domain services.
 - **Component Role:** Components are responsible for view-model presentation, user interaction handling, reactive subscriptions, and UI state (pagination, modals, toasts).
 
 ### Principle 2: Defensive Authentication & Role Scoping
-- **Token Handling:** Authenticated sessions use JWT bearer tokens saved in `localStorage` under `accessToken`.
-- **Role Isolation:** Specific restricted accounts (e.g., `testadmin@healthfamily.com`) must only access explicitly permitted routes (`/dashboards/users`, `/dashboards/content`).
-- **Route Guarding:** Unauthenticated navigation attempts to protected dashboard routes must immediately redirect to `/pages/login-boxed` via [`AuthGuard`](file:///src/app/auth.guard.ts).
+- **Token Handling:** Authenticated sessions use JWT bearer tokens saved via `StorageService` / `localStorage` (`accessToken`, `hospitalAccessToken`, `refreshToken`, `userRole`). Public pre-login endpoints (such as `master-data/all`) must never receive stale or fallback `Authorization` headers (`DoctorAuthInterceptor`).
+- **Role Isolation:** Admin (`HealthAdmin`), Doctor (`HealthDoctor`), and Hospital Admin (`HealthHospital`) routes are strictly scoped. Hospital portal modules (`/hospital/doctors`, `/hospital/block-dates`, `/hospital/consultations`, `/hospital/weekly-schedule`, `/hospital/patients`, `/hospital/profile`) are gated by [`HospitalLicenseGuard`](file:///src/app/hospital-license.guard.ts) and backend `licenseExpired` state.
+- **Route Guarding:** Unauthenticated navigation attempts to protected routes must redirect to `/pages/login-boxed` via [`AuthGuard`](file:///src/app/auth.guard.ts).
 
 ### Principle 3: Design Tokens & Visual Hierarchy
 - **Typography:** All headings, titles, and body text must respect the design system defined in [`src/styles.scss`](file:///src/styles.scss) (`Inter` typography, letter spacing, line height standards).

@@ -2070,7 +2070,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const rawAdminName = String(data?.name || 'Hospital Admin').trim();
         const adminName = rawAdminName.toLowerCase() === 'hospital adin' ? 'Hospital Admin' : rawAdminName;
 
-        // Clear any previous Admin or Doctor session keys
+        // Clear any previous Admin, Doctor, or stale Hospital session keys
         localStorage.removeItem('adminEmail');
         localStorage.removeItem('adminProfile');
         localStorage.removeItem('lastKnownPassword');
@@ -2080,6 +2080,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         localStorage.removeItem('doctorLoginExpiresIn');
         localStorage.removeItem('tempDoctorToken');
         localStorage.removeItem('doctor_token');
+        localStorage.removeItem('hospitalId');
+        localStorage.removeItem('employeeId');
+        localStorage.removeItem('hospitalName');
+        localStorage.removeItem('hospitalPortalState');
 
         // Store Hospital Admin session
         this.safeSetLocalStorage('isLoggedIn', 'true');

@@ -270,8 +270,7 @@ export interface HealthAwarenessForm {
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
-      height: auto !important;
-      min-height: auto !important;
+      height: 100% !important;
       background: #FFFFFF !important;
       border: 1px solid rgba(0, 0, 0, 0.1) !important;
       border-radius: 14px !important;
@@ -380,7 +379,7 @@ export interface HealthAwarenessForm {
       font-size: 13.5px;
       line-height: 1.5;
       color: #1E293B;
-      max-height: 240px;
+      max-height: 175px;
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-width: thin;
