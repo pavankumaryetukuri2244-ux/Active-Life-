@@ -272,6 +272,74 @@ const WEEK_DAYS: Array<{ day: string; label: string }> = [
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
+    .da-access-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .da-access-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid #CBD5E1;
+      color: #64748B;
+      background: #F8FAFC;
+    }
+
+    .da-access-pill.on {
+      border-color: #A7F3D0;
+      color: #059669;
+      background: #ECFDF5;
+    }
+
+    .da-switch-btn {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: #CBD5E1;
+      padding: 0;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .da-switch-btn.on {
+      background: #10B981;
+    }
+
+    .da-switch-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .da-switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    .da-switch-btn.on .da-switch-knob {
+      transform: translateX(22px);
+    }
+
     .da-schedule-banner {
       background: linear-gradient(135deg, #00A8E8 0%, #0095D6 100%);
       color: #FFFFFF;
@@ -437,6 +505,8 @@ export class DoctorAppointmentsComponent implements OnInit {
   }));
   scheduleErrorMsg = '';
   scheduleSavedMsg = '';
+  allowAdminWeeklySchedule = false;
+  togglingAdminAccess = false;
   availableHospitalList: string[] = [];
   profileHospitalIdMap: Record<string, number> = {};
   scheduleHospitalsFromApi: any[] = [];
@@ -477,6 +547,31 @@ export class DoctorAppointmentsComponent implements OnInit {
       }
     });
     this.loadAllAppointmentData();
+  }
+
+  async toggleAdminWeeklyScheduleAccess(): Promise<void> {
+    if (this.togglingAdminAccess) return;
+    const nextState = !this.allowAdminWeeklySchedule;
+    this.togglingAdminAccess = true;
+    this.scheduleErrorMsg = '';
+    this.scheduleSavedMsg = '';
+
+    const res = await this.doctorService.updateAdminWeeklyScheduleAccess(nextState);
+    this.togglingAdminAccess = false;
+
+    if (!res.success) {
+      this.scheduleErrorMsg = res.message || 'Could not update Hospital Admin Access.';
+      return;
+    }
+
+    this.allowAdminWeeklySchedule = typeof res.data?.allowAdminWeeklySchedule === 'boolean'
+      ? res.data.allowAdminWeeklySchedule
+      : nextState;
+    this.scheduleSavedMsg = res.message || (
+      this.allowAdminWeeklySchedule
+        ? 'Hospital Admin Access enabled.'
+        : 'Hospital Admin Access disabled.'
+    );
   }
 
   async loadAllAppointmentData(): Promise<void> {
@@ -521,6 +616,9 @@ export class DoctorAppointmentsComponent implements OnInit {
         this.specializationId = matched ? matched.id : '';
       }
       this.hospitalClinic = profileRes.data.hospitalName || '';
+      if (typeof profileRes.data.allowAdminWeeklySchedule === 'boolean') {
+        this.allowAdminWeeklySchedule = profileRes.data.allowAdminWeeklySchedule;
+      }
       this.updateAvailableHospitalList();
     } else if (profileRes.message) {
       this.profileErrorMsg = profileRes.message;
@@ -563,11 +661,18 @@ export class DoctorAppointmentsComponent implements OnInit {
       }
     }
 
-    if (scheduleRes.success && scheduleRes.data?.days) {
+    if (scheduleRes.success && scheduleRes.data) {
       const schedAny = scheduleRes.data as any;
-      this.scheduleHospitalsFromApi = Array.isArray(schedAny?.hospitals) ? schedAny.hospitals : [];
-      this.updateAvailableHospitalList();
-      this.applyWeeklyScheduleResponse(scheduleRes.data.days);
+      if (typeof schedAny?.allowAdminWeeklySchedule === 'boolean') {
+        this.allowAdminWeeklySchedule = schedAny.allowAdminWeeklySchedule;
+      } else if (typeof profileRes.data?.allowAdminWeeklySchedule === 'boolean') {
+        this.allowAdminWeeklySchedule = profileRes.data.allowAdminWeeklySchedule;
+      }
+      if (scheduleRes.data.days) {
+        this.scheduleHospitalsFromApi = Array.isArray(schedAny?.hospitals) ? schedAny.hospitals : [];
+        this.updateAvailableHospitalList();
+        this.applyWeeklyScheduleResponse(scheduleRes.data.days);
+      }
     } else if (scheduleRes.message) {
       this.scheduleErrorMsg = scheduleRes.message;
     }

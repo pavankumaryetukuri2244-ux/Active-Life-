@@ -370,6 +370,7 @@ export class DoctorService {
         return {
           success: false,
           status: 409,
+          errorCode: body?.errorCode,
           message: backendMsg || 'A conflict occurred with existing doctor or schedule records.',
           errors: fieldErrors
         };
@@ -858,6 +859,48 @@ export class DoctorService {
       };
     } catch (err) {
       return this.mapHttpError(err, 'Failed to update weekly day schedule.');
+    }
+  }
+
+  async updateAdminWeeklyScheduleAccess(allowAdminWeeklySchedule: boolean): Promise<ServiceResult<{ allowAdminWeeklySchedule?: boolean }>> {
+    const payload = { allowAdminWeeklySchedule: Boolean(allowAdminWeeklySchedule) };
+    try {
+      const res = await this.runWithAuthRefresh(() =>
+        firstValueFrom(
+          this.http.post<ApiResponse<{ allowAdminWeeklySchedule?: boolean }>>(
+            `${this.baseUrl}/doctors/schedule/weekly/admin-access`,
+            payload,
+            { headers: this.getAuthHeaders() }
+          )
+        )
+      );
+      return {
+        success: this.isApiSuccess(res),
+        data: res?.data,
+        message: res?.message || (allowAdminWeeklySchedule ? 'Weekly schedule admin access enabled.' : 'Weekly schedule admin access disabled.'),
+        errors: res?.errors || null
+      };
+    } catch (err: any) {
+      if (err?.status === 0 && !this.baseUrl.startsWith('/')) {
+        try {
+          const proxyRes = await firstValueFrom(
+            this.http.post<ApiResponse<{ allowAdminWeeklySchedule?: boolean }>>(
+              '/doctorservice/api/v1/doctors/schedule/weekly/admin-access',
+              payload,
+              { headers: this.getAuthHeaders() }
+            )
+          );
+          return {
+            success: this.isApiSuccess(proxyRes),
+            data: proxyRes?.data,
+            message: proxyRes?.message || (allowAdminWeeklySchedule ? 'Weekly schedule admin access enabled.' : 'Weekly schedule admin access disabled.'),
+            errors: proxyRes?.errors || null
+          };
+        } catch {
+          // Fall through
+        }
+      }
+      return this.mapHttpError(err, 'Failed to update hospital admin schedule access.');
     }
   }
 

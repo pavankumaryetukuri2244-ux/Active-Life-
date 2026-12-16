@@ -122,6 +122,7 @@ export interface WeeklyScheduleDay {
 }
 
 export interface WeeklyScheduleResponse {
+  allowAdminWeeklySchedule?: boolean;
   offlineAppointments?: boolean;
   days: WeeklyScheduleDay[];
   hospitals?: Array<{ id: number; hospitalName: string }>;

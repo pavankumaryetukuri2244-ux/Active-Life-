@@ -1542,7 +1542,7 @@
             style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%); border: none; border-radius: 10px; font-size: 14px; height: 42px; padding: 0 28px; min-width: 180px; width: auto !important; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);"
             (click)="submitDoctorProfileFromLogin()" [disabled]="docRegLoading">
             <span *ngIf="docRegLoading" class="spinner-border spinner-border-sm me-2" role="status"></span>
-            <span>Submit Profile</span>
+            <span>{{ (isResubmittingRejectedProfile || hasExistingBackendProfile) ? 'Update & Submit Profile' : 'Submit Profile' }}</span>
           </button>
         </div>
       </div>

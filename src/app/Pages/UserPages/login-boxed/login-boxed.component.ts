@@ -46,8 +46,6 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       height: 100%;
       object-fit: cover;
       object-position: center;
-      filter: blur(6px);
-      transform: scale(1.04);
       pointer-events: none;
       z-index: 0;
     }
@@ -55,9 +53,7 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .login-bg-tint {
       position: fixed;
       inset: 0;
-      background: linear-gradient(135deg, rgba(2, 78, 122, 0.34) 0%, rgba(3, 105, 161, 0.24) 50%, rgba(2, 132, 199, 0.34) 100%);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: linear-gradient(135deg, rgba(2, 78, 122, 0.28) 0%, rgba(3, 105, 161, 0.18) 50%, rgba(2, 132, 199, 0.28) 100%);
       pointer-events: none;
       z-index: 0;
     }
@@ -1247,6 +1243,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   docUploadedRawFiles: File[] = [];
   docProfileFormError = '';
   docProfileSubmittedData: any = null;
+  isResubmittingRejectedProfile = false;
+  hasExistingBackendProfile = false;
+  lastBackendDoctorProfile: any = null;
+  specializationIdMap: Record<string, number> = {};
+  departmentIdMap: Record<string, number> = {};
+  hospitalIdMap: Record<string, number> = {};
+  consultationModeIdMap: Record<string, { id: number; code: string }> = {};
 
   departmentsList: string[] = [
     'General Medicine',
@@ -1948,6 +1951,16 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     const tenDigitMobile = mobileNumber.replace(/\D/g, '').slice(-10);
 
+    // Clear any stale Hospital Admin / Super Admin session keys so doctorService.getToken() uses this doctor's token
+    localStorage.removeItem('hospitalAccessToken');
+    localStorage.removeItem('hospitalId');
+    localStorage.removeItem('hospitalPortalState');
+    localStorage.removeItem('adminEmail');
+    localStorage.removeItem('adminProfile');
+    this.safeSetLocalStorage('userRole', 'DOCTOR');
+    this.hasExistingBackendProfile = false;
+    this.lastBackendDoctorProfile = null;
+
     // Store active token in temp storage so doctor profile API can use it
     this.safeSetLocalStorage('tempDoctorToken', accessToken);
     this.safeSetLocalStorage('doctor_token', accessToken);
@@ -1960,6 +1973,12 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       const profileRes = await this.doctorService.getProfile(null, accessToken);
       if (profileRes.success && profileRes.data) {
         backendProfile = profileRes.data;
+        this.lastBackendDoctorProfile = backendProfile;
+        this.hasExistingBackendProfile = Boolean(
+          backendProfile?.id ||
+          backendProfile?.doctorId ||
+          this.isBackendProfileSubmitted(backendProfile, data)
+        );
         this.populateDoctorFormFields(backendProfile);
       }
     } catch { }
@@ -2244,6 +2263,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const phoneToPreserve = initialPhone ? String(initialPhone).replace(/\D/g, '').slice(-10) : '';
     this.doctorModalMode = mode;
     this.isDoctorRegisterModalOpen = true;
+    this.isResubmittingRejectedProfile = false;
     this.docRegStep = 'phone';
     this.docRegError = '';
     this.docRegSuccessMsg = '';
@@ -2278,6 +2298,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   closeDoctorRegisterModal(): void {
     this.isDoctorRegisterModalOpen = false;
+    this.isResubmittingRejectedProfile = false;
     this.docRegError = '';
     this.docRegSuccessMsg = '';
     this.docProfileFormError = '';
@@ -3074,8 +3095,10 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     d.setFullYear(d.getFullYear() - Math.max(1, expYears));
     this.docProfileExperienceDate = d.toISOString().split('T')[0];
 
-    // Ensure fallback avatar canvas blob is synthesized if no photo file is attached (Figma has no photo box)
-    if (!this.docProfilePhotoFile) {
+    const isEditFlow = this.isResubmittingRejectedProfile || this.hasExistingBackendProfile;
+
+    // Ensure fallback avatar canvas blob is synthesized only for first-time registration when no photo exists
+    if (!this.docProfilePhotoFile && !isEditFlow) {
       try {
         const canvas = document.createElement('canvas');
         canvas.width = 120;
@@ -3107,8 +3130,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       }
     }
 
-    // Ensure supporting document blob exists so backend multipart requirement is satisfied
-    if (this.docUploadedRawFiles.length === 0 && this.docUploadedFiles.length === 0) {
+    // Ensure supporting document blob exists for first-time registration
+    let hasSynthesizedDummyDoc = false;
+    if (!isEditFlow && this.docUploadedRawFiles.length === 0 && this.docUploadedFiles.length === 0) {
       const dummyCert = new Blob(['Medical Registration Certificate'], { type: 'application/pdf' });
       const certFile = new File([dummyCert], 'medical-registration-certificate.pdf', { type: 'application/pdf' });
       this.docUploadedRawFiles.push(certFile);
@@ -3118,6 +3142,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         type: 'PDF',
         url: ''
       });
+      hasSynthesizedDummyDoc = true;
     }
 
     this.docRegLoading = true;
@@ -3265,67 +3290,120 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         }
       }
 
-      // Strictly clear login session flag so doctor cannot bypass admin approval
+      // Ensure master data IDs (specializationId, departmentId, hospitalIds, consultationModeIds) are loaded
+      if (Object.keys(this.specializationIdMap).length === 0) {
+        await this.loadDoctorCouncilsFromMasterData(false);
+      }
+
+      // Strictly clear login session flag so doctor cannot bypass admin approval, and clear any stale hospital token
       localStorage.removeItem('isLoggedIn');
       localStorage.removeItem('accessToken');
+      localStorage.removeItem('hospitalAccessToken');
       if (this.CF) {
         this.CF.showAuth = true;
       }
 
-      // 4. Submit to Backend API with all required files and fields
+      // 4. Submit to Backend API (Edit API for existing/rejected profiles, Register API for brand-new profiles)
       let backendValidationErrors: string | null = null;
-      if (this.doctorService && typeof this.doctorService.registerDoctor === 'function') {
+      if (this.doctorService && (typeof this.doctorService.updateProfile === 'function' || typeof this.doctorService.registerDoctor === 'function')) {
         try {
-          const formData = new FormData();
-          formData.append('fullName', fullNameClean);
-          formData.append('mobileNumber', formattedMobile);
-          formData.append('phone', cleanMobile);
-          formData.append('email', this.docProfileEmail.trim().toLowerCase());
-          formData.append('gender', (this.docProfileGender || 'MALE').toUpperCase());
-          formData.append('qualification', this.docProfileQualification || 'MBBS');
-          formData.append('specialization', this.docProfileSpecialization);
-          const specIdx = this.specializationsList.indexOf(this.docProfileSpecialization);
-          formData.append('specializationId', String(specIdx >= 0 ? specIdx + 1 : 1));
-          formData.append('professionalExperienceDate', this.docProfileExperienceDate);
-          formData.append('experienceDate', this.docProfileExperienceDate);
-          formData.append('registrationNumber', this.docProfileRegNumber.trim());
-          formData.append('registrationCouncil', this.docProfileRegCouncil.trim());
-          formData.append('hospitalName', this.docProfileHospitalName.trim());
-          formData.append('address', this.docProfileAddress.trim());
-          formData.append('pinCode', this.docProfilePinCode.trim());
-          formData.append('experienceYears', String(this.docProfileExperienceYears || 1));
+          const buildFormData = (forUpdateApi: boolean): FormData => {
+            const fd = new FormData();
+            fd.append('fullName', fullNameClean);
+            fd.append('mobileNumber', formattedMobile);
+            fd.append('phone', cleanMobile);
+            fd.append('email', this.docProfileEmail.trim().toLowerCase());
+            fd.append('gender', (this.docProfileGender || 'MALE').toUpperCase());
+            fd.append('qualification', this.docProfileQualification || 'MBBS');
+            fd.append('specialization', this.docProfileSpecialization);
 
-          // Consultation Modes
-          formData.append('consultationModeIds', '1');
-          formData.append('consultationModeIds', '2');
-          formData.append('consultationModeIds', '3');
-          formData.append('consultationModes', 'VIDEO');
-          formData.append('consultationModes', 'AUDIO');
-          formData.append('consultationModes', 'OFFLINE');
+            const specKey = this.docProfileSpecialization.trim().toLowerCase();
+            const specIdx = this.specializationsList.indexOf(this.docProfileSpecialization);
+            const resolvedSpecId = this.specializationIdMap[specKey] || (specIdx >= 0 ? specIdx + 1 : 1);
+            fd.append('specializationId', String(resolvedSpecId));
 
-          // Append profilePhoto (Required)
-          if (this.docProfilePhotoFile) {
-            formData.append('profilePhoto', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
-            formData.append('uploadPhoto', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
-            formData.append('photo', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
-            formData.append('profileImage', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
-          }
+            if (this.docProfileDepartment && this.docProfileDepartment.trim()) {
+              const deptKey = this.docProfileDepartment.trim().toLowerCase();
+              const deptId = this.departmentIdMap[deptKey];
+              if (deptId) {
+                fd.append('departmentId', String(deptId));
+              }
+            }
 
-          // Append uploadFiles (Required)
-          if (this.docUploadedRawFiles.length > 0) {
-            this.docUploadedRawFiles.forEach(file => {
-              formData.append('uploadFiles', file, file.name);
-              formData.append('documents', file, file.name);
+            fd.append('professionalExperienceDate', this.docProfileExperienceDate);
+            fd.append('experienceDate', this.docProfileExperienceDate);
+            fd.append('registrationNumber', this.docProfileRegNumber.trim());
+            fd.append('registrationCouncil', this.docProfileRegCouncil.trim());
+            fd.append('hospitalName', this.docProfileHospitalName.trim());
+            fd.append('address', this.docProfileAddress.trim());
+            fd.append('pinCode', this.docProfilePinCode.trim());
+            fd.append('experienceYears', String(this.docProfileExperienceYears || 1));
+
+            if (Array.isArray(this.docSelectedHospitals) && this.docSelectedHospitals.length > 0) {
+              this.docSelectedHospitals.forEach(hospName => {
+                const hospId = this.hospitalIdMap[String(hospName || '').trim().toLowerCase()];
+                if (hospId) {
+                  fd.append('hospitalIds', String(hospId));
+                }
+              });
+            }
+
+            // Consultation Modes (map selected cards cleanly)
+            const selectedModes = this.docProfileConsultationModes?.length ? this.docProfileConsultationModes : ['Video Call'];
+            const fallbackModeLookup: Record<string, { id: number; code: string }> = {
+              'video call': { id: 1, code: 'VIDEO' },
+              'video': { id: 1, code: 'VIDEO' },
+              'audio call': { id: 2, code: 'AUDIO' },
+              'audio': { id: 2, code: 'AUDIO' },
+              'offline': { id: 3, code: 'OFFLINE' }
+            };
+            selectedModes.forEach(m => {
+              const key = String(m).trim().toLowerCase();
+              const entry = this.consultationModeIdMap[key] || fallbackModeLookup[key];
+              if (entry) {
+                fd.append('consultationModeIds', String(entry.id));
+                fd.append('consultationModes', entry.code);
+              }
             });
-          } else if (this.docUploadedFiles.length > 0) {
-            this.docUploadedFiles.forEach((file, idx) => {
-              const dummyBlob = new Blob([file.name], { type: 'application/pdf' });
-              formData.append('uploadFiles', dummyBlob, file.name || `certificate-${idx + 1}.pdf`);
-              formData.append('documents', dummyBlob, file.name || `certificate-${idx + 1}.pdf`);
-            });
-          }
 
-          const res = await this.doctorService.registerDoctor(formData);
+            // Append profilePhoto (Required on register; optional on update — omit when keeping existing photo)
+            if (this.docProfilePhotoFile) {
+              fd.append('profilePhoto', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+              fd.append('uploadPhoto', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+              fd.append('photo', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+              fd.append('profileImage', this.docProfilePhotoFile, this.docProfilePhotoFile.name);
+            }
+
+            // Append newly selected certificate files (omit synthesized dummy blobs when updating an existing profile)
+            if (this.docUploadedRawFiles.length > 0 && !(forUpdateApi && hasSynthesizedDummyDoc)) {
+              this.docUploadedRawFiles.forEach(file => {
+                fd.append('uploadFiles', file, file.name);
+                fd.append('documents', file, file.name);
+              });
+            } else if (!forUpdateApi && this.docUploadedFiles.length > 0) {
+              this.docUploadedFiles.forEach((file, idx) => {
+                const dummyBlob = new Blob([file.name], { type: 'application/pdf' });
+                fd.append('uploadFiles', dummyBlob, file.name || `certificate-${idx + 1}.pdf`);
+                fd.append('documents', dummyBlob, file.name || `certificate-${idx + 1}.pdf`);
+              });
+            }
+
+            return fd;
+          };
+
+          const shouldUseUpdateApi = isEditFlow && typeof this.doctorService.updateProfile === 'function';
+          const formData = buildFormData(shouldUseUpdateApi);
+          const res = shouldUseUpdateApi
+            ? await this.doctorService.updateProfile(formData)
+            : await this.doctorService.registerDoctor(formData);
+          if (res?.success) {
+            this.hasExistingBackendProfile = true;
+            this.isResubmittingRejectedProfile = false;
+            this.doctorService.markDoctorResubmitted(
+              res?.data?.id || res?.data?.doctorId || pendingDoc.numericId || pendingDoc.id,
+              cleanMobile
+            );
+          }
           if (res?.data) {
             const remoteDocId = res.data.id || res.data.doctorId || res.data.doctor?.id;
             if (remoteDocId) {
@@ -3348,22 +3426,34 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
               res.errors ? JSON.stringify(res.errors) : ''
             ].join(' ').toLowerCase();
 
+            const isOwnAccountProfileExists =
+              res.errorCode === 11005 ||
+              errCombined.includes('keycloakuserid') ||
+              errCombined.includes('already exists for this account');
+
             const isConflictDuplicateField =
-              res.status === 409 ||
-              errCombined.includes('email') ||
-              errCombined.includes('registrationnumber') ||
-              errCombined.includes('registration number');
+              !isOwnAccountProfileExists &&
+              (res.status === 409 ||
+               errCombined.includes('email') ||
+               errCombined.includes('registrationnumber') ||
+               errCombined.includes('registration number'));
 
             const isProfileAlreadyExists =
-              !isConflictDuplicateField &&
-              (res.errorCode === 11005 || errCombined.includes('already exists'));
+              isOwnAccountProfileExists ||
+              (!isConflictDuplicateField && errCombined.includes('already exists'));
 
-            if (isProfileAlreadyExists) {
-              // Doctor profile already exists for this mobile in backend. Attempt updateProfile to resubmit details!
-              console.log('Doctor profile already exists. Resubmitting profile with updated details...');
+            if (!shouldUseUpdateApi && isProfileAlreadyExists) {
+              // Doctor profile already exists for this account in backend (e.g. rejected resubmission). Call Edit API!
+              this.hasExistingBackendProfile = true;
+              this.isResubmittingRejectedProfile = true;
               try {
-                const updateRes = await this.doctorService.updateProfile(formData);
+                const updateRes = await this.doctorService.updateProfile(buildFormData(true));
                 if (updateRes?.success) {
+                  this.isResubmittingRejectedProfile = false;
+                  this.doctorService.markDoctorResubmitted(
+                    updateRes?.data?.id || updateRes?.data?.doctorId || pendingDoc.numericId || pendingDoc.id,
+                    cleanMobile
+                  );
                   if (updateRes?.data) {
                     const remoteDocId = updateRes.data.id || updateRes.data.doctorId || updateRes.data.doctor?.id;
                     if (remoteDocId) {
@@ -3375,7 +3465,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
                 } else {
                   backendValidationErrors =
                     updateRes?.message ||
-                    'Failed to update existing doctor profile. Please verify your email and registration number.';
+                    'Failed to update existing doctor profile. Please verify your details.';
                 }
               } catch (updErr: any) {
                 backendValidationErrors = updErr?.message || 'Failed to update existing doctor profile.';
@@ -3393,7 +3483,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
                   backendValidationErrors = errList.join(' | ');
                 }
               }
-              if (!backendValidationErrors && res.message && res.message !== 'Doctor profile registration failed.') {
+              if (!backendValidationErrors && res.message && res.message !== 'Doctor profile registration failed.' && res.message !== 'Failed to update doctor profile.') {
                 backendValidationErrors = res.message;
               }
               if (!backendValidationErrors && res.status === 409) {
@@ -3402,7 +3492,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
             }
           }
         } catch (apiErr: any) {
-          console.warn('Backend doctor registration call notice:', apiErr);
+          console.warn('Backend doctor registration/update call notice:', apiErr);
         }
       }
 
@@ -3570,26 +3660,109 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   async loadDoctorCouncilsFromMasterData(forceRefresh = false): Promise<void> {
     if (this.isLoadingCouncils) return;
-    if (!forceRefresh && this.councilsList.length > 0) return;
+    if (!forceRefresh && this.councilsList.length > 0 && Object.keys(this.specializationIdMap).length > 0) return;
     this.isLoadingCouncils = true;
     this.councilsLoadError = '';
     try {
-      const res = await this.doctorService.getMasterDataRegistrationCouncils();
-      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-        this.councilsList = res.data;
-        if (this.docProfileRegCouncil) {
-          const match = this.councilsList.find(
-            item => item.toLowerCase() === this.docProfileRegCouncil.trim().toLowerCase()
-          );
-          if (match) {
-            this.docProfileRegCouncil = match;
-          } else {
-            this.docProfileRegCouncil = '';
+      const masterRes = await this.doctorService.getAllMasterData();
+      const masterData = masterRes?.success ? masterRes.data : null;
+
+      if (masterData) {
+        if (Array.isArray(masterData.specializations) && masterData.specializations.length > 0) {
+          this.specializationIdMap = {};
+          this.specializationsList = masterData.specializations.map(s => {
+            const name = String(s.categoryName || '').trim();
+            if (name && s.id) {
+              this.specializationIdMap[name.toLowerCase()] = Number(s.id);
+            }
+            return name;
+          }).filter(Boolean);
+        }
+
+        if (Array.isArray(masterData.departments) && masterData.departments.length > 0) {
+          this.departmentIdMap = {};
+          this.departmentsList = masterData.departments.map(d => {
+            const name = String(d.categoryName || '').trim();
+            if (name && d.id) {
+              this.departmentIdMap[name.toLowerCase()] = Number(d.id);
+            }
+            return name;
+          }).filter(Boolean);
+        }
+
+        if (Array.isArray(masterData.hospitals) && masterData.hospitals.length > 0) {
+          this.hospitalIdMap = {};
+          const uniqueHospitals: string[] = [];
+          masterData.hospitals.forEach(h => {
+            const name = String(h.hospitalName || '').trim();
+            if (name) {
+              if (!this.hospitalIdMap[name.toLowerCase()] && h.id) {
+                this.hospitalIdMap[name.toLowerCase()] = Number(h.id);
+              }
+              if (!uniqueHospitals.some(u => u.toLowerCase() === name.toLowerCase())) {
+                uniqueHospitals.push(name);
+              }
+            }
+          });
+          if (uniqueHospitals.length > 0) {
+            this.affiliatedHospitalsList = uniqueHospitals;
           }
         }
-      } else {
-        this.councilsList = [];
-        this.councilsLoadError = res.message || 'Could not load medical councils from backend API.';
+
+        if (Array.isArray(masterData.qualifications) && masterData.qualifications.length > 0) {
+          this.qualificationsList = masterData.qualifications.map(q => String(q || '').trim()).filter(Boolean);
+        }
+
+        if (Array.isArray(masterData.consultationModes) && masterData.consultationModes.length > 0) {
+          this.consultationModeIdMap = {};
+          masterData.consultationModes.forEach(m => {
+            const code = String(m.modeCode || '').trim().toUpperCase();
+            const label = String(m.displayName || m.modeCode || '').trim();
+            const id = Number(m.id);
+            if (id && code) {
+              if (label) this.consultationModeIdMap[label.toLowerCase()] = { id, code };
+              this.consultationModeIdMap[code.toLowerCase()] = { id, code };
+            }
+          });
+        }
+      }
+
+      let councils = Array.isArray(masterData?.registrationCouncils)
+        ? masterData!.registrationCouncils.map(c => String(c || '').trim()).filter(Boolean)
+        : [];
+      if (councils.length === 0) {
+        const res = await this.doctorService.getMasterDataRegistrationCouncils();
+        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+          councils = res.data;
+        } else {
+          this.councilsLoadError = res.message || 'Could not load medical councils from backend API.';
+        }
+      }
+
+      this.councilsList = councils;
+      if (this.docProfileRegCouncil) {
+        const match = this.councilsList.find(
+          item => item.toLowerCase() === this.docProfileRegCouncil.trim().toLowerCase()
+        );
+        this.docProfileRegCouncil = match || '';
+      }
+      if (this.docProfileSpecialization) {
+        const match = this.specializationsList.find(
+          item => item.toLowerCase() === this.docProfileSpecialization.trim().toLowerCase()
+        );
+        if (match) this.docProfileSpecialization = match;
+      }
+      if (this.docProfileDepartment) {
+        const match = this.departmentsList.find(
+          item => item.toLowerCase() === this.docProfileDepartment.trim().toLowerCase()
+        );
+        if (match) this.docProfileDepartment = match;
+      }
+      if (this.docProfileQualification) {
+        const match = this.qualificationsList.find(
+          item => item.toLowerCase() === this.docProfileQualification.trim().toLowerCase()
+        );
+        if (match) this.docProfileQualification = match;
       }
     } catch {
       this.councilsList = [];
@@ -3607,20 +3780,34 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }
     const cleanMobile = (this.doctorPhone || '').replace(/\D/g, '').slice(-10);
 
-    // If an existing profile is found (resubmit or update), load ALL fields so doctor does not re-enter anything
+    // Load saved profile fields (prefer live backend profile when already fetched)
     this.loadDoctorProfileData(cleanMobile);
+    if (this.lastBackendDoctorProfile) {
+      this.hasExistingBackendProfile = Boolean(
+        this.lastBackendDoctorProfile?.id ||
+        this.lastBackendDoctorProfile?.doctorId ||
+        this.isBackendProfileSubmitted(this.lastBackendDoctorProfile)
+      );
+      this.populateDoctorFormFields(this.lastBackendDoctorProfile);
+    }
 
+    const backendStatus = String(this.lastBackendDoctorProfile?.registrationStatus || '').trim().toUpperCase();
     const isRejected =
+      backendStatus === 'REJECTED' ||
       localStorage.getItem(`doctor_rejected_${cleanMobile}`) === 'REJECTED' ||
       localStorage.getItem(`doctor_rejected_91${cleanMobile}`) === 'REJECTED';
 
     if (isRejected) {
+      this.isResubmittingRejectedProfile = true;
+      this.hasExistingBackendProfile = true;
       const reason =
+        this.lastBackendDoctorProfile?.rejectionReason ||
         localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) ||
         localStorage.getItem(`doctor_rejection_reason_91${cleanMobile}`) ||
         'Your profile was not approved by the Administrator.';
       this.docProfileFormError = `⚠ Profile Rejected: ${reason} Please review your details and resubmit.`;
     } else {
+      this.isResubmittingRejectedProfile = false;
       this.docProfileFormError = '';
     }
 
@@ -3637,6 +3824,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
    * Used for REJECTED doctors who need to review and resubmit without re-entering everything.
    */
   openDoctorProfileStepPreFilled(phone?: string, rejectionReason?: string): void {
+    this.isResubmittingRejectedProfile = true;
+    this.hasExistingBackendProfile = true;
     void this.loadDoctorCouncilsFromMasterData(true);
     if (phone) {
       this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
@@ -3645,6 +3834,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     // Load ALL previously saved profile fields so doctor doesn't re-enter anything
     this.loadDoctorProfileData(cleanMobile);
+    if (this.lastBackendDoctorProfile) {
+      this.populateDoctorFormFields(this.lastBackendDoctorProfile);
+    }
 
     const reason =
       rejectionReason ||
