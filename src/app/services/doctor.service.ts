@@ -453,6 +453,30 @@ export class DoctorService {
     }
   }
 
+  async getMasterDataRegistrationCouncils(): Promise<ServiceResult<string[]>> {
+    try {
+      const res = await this.fetchMasterDataAll<MasterDataResponse>();
+      const rawCouncils = Array.isArray(res?.data?.registrationCouncils) ? res.data.registrationCouncils : [];
+      const seen = new Set<string>();
+      const councils: string[] = [];
+      for (const entry of rawCouncils) {
+        const name = String(entry || '').trim();
+        const key = name.toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        councils.push(name);
+      }
+      return {
+        success: this.isApiSuccess(res),
+        data: councils,
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to load state medical councils from master data.');
+    }
+  }
+
   async getAllMasterData(): Promise<ServiceResult<MasterDataResponse>> {
     try {
       const res = await this.fetchMasterDataAll<MasterDataResponse>();

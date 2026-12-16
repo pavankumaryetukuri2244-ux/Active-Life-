@@ -46,6 +46,8 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       height: 100%;
       object-fit: cover;
       object-position: center;
+      filter: blur(6px);
+      transform: scale(1.04);
       pointer-events: none;
       z-index: 0;
     }
@@ -53,7 +55,9 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
     .login-bg-tint {
       position: fixed;
       inset: 0;
-      background: linear-gradient(135deg, rgba(2, 78, 122, 0.28) 0%, rgba(3, 105, 161, 0.18) 50%, rgba(2, 132, 199, 0.28) 100%);
+      background: linear-gradient(135deg, rgba(2, 78, 122, 0.34) 0%, rgba(3, 105, 161, 0.24) 50%, rgba(2, 132, 199, 0.34) 100%);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       pointer-events: none;
       z-index: 0;
     }
@@ -647,8 +651,8 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       width: 100vw !important;
       height: 100vh !important;
       background: rgba(15, 23, 42, 0.72) !important;
-      backdrop-filter: blur(6px) !important;
-      -webkit-backdrop-filter: blur(6px) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
       z-index: 1050 !important;
       display: flex !important;
       align-items: center !important;
@@ -719,12 +723,12 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease !important;
     }
 
-    /* Expanded card for Step 4 (Profile Details & Uploads) - Generous width & height */
+    /* Expanded card for Profile Details & Uploads */
     .doctor-modal-card.doctor-modal-card-profile {
-      width: 960px !important;
+      width: min(1180px, 96vw) !important;
       max-width: 96vw !important;
-      height: 90vh !important;
-      max-height: 880px !important;
+      height: 92vh !important;
+      max-height: 920px !important;
     }
 
     @media (max-width: 992px) {
@@ -944,64 +948,60 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       resize: vertical;
     }
 
-    /* Consultation Modes Offered Pills - matching Figma clean radio pills */
-    .consult-mode-pill {
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 10px !important;
-      padding: 9px 20px !important;
-      border-radius: 9999px !important;
-      font-family: 'Inter', sans-serif !important;
-      font-size: 13.5px !important;
-      font-weight: 600 !important;
-      cursor: pointer !important;
-      background: #FFFFFF !important;
-      border: 1.5px solid #CBD5E1 !important;
-      color: #1E293B !important;
-      transition: all 0.16s ease !important;
-      user-select: none !important;
-      outline: none !important;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    /* Consultation Modes Offered Cards */
+    .consult-mode-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
 
-    .consult-mode-pill:hover {
-      border-color: #0369A1 !important;
-      background: #F0F9FF !important;
-      color: #0369A1 !important;
+    .consult-mode-card:hover {
+      border-color: #38BDF8;
+      background: #F8FAFC;
+      transform: translateY(-1px);
     }
 
-    .consult-mode-pill.selected {
-      background: #004D8C !important;
-      border-color: #004D8C !important;
-      color: #FFFFFF !important;
-      font-weight: 600 !important;
-      box-shadow: 0 3px 10px rgba(0, 77, 140, 0.3) !important;
+    .consult-mode-card.selected {
+      background: #F0F9FF;
+      border-color: #0284C7;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.14);
     }
 
-    .mode-radio-circle {
-      width: 16px !important;
-      height: 16px !important;
-      border-radius: 50% !important;
-      border: 1.5px solid #94A3B8 !important;
-      background: #FFFFFF !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      flex-shrink: 0 !important;
-      transition: all 0.15s ease !important;
+    .consult-mode-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    .consult-mode-pill.selected .mode-radio-circle {
-      border-color: #FFFFFF !important;
-      background: #FFFFFF !important;
+    .consult-mode-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
     }
 
-    .mode-radio-dot {
-      width: 8px !important;
-      height: 8px !important;
-      border-radius: 50% !important;
-      background: #004D8C !important;
-      display: block !important;
+    .consult-mode-card.selected .consult-mode-check {
+      border-color: #0284C7;
+      background: #0284C7;
     }
 
     /* Affiliated Hospitals Custom Dropdown Menu - strictly opens DOWNWARDS */
@@ -1050,6 +1050,8 @@ import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.mode
       background-color: #0284C7 !important;
       border-color: #0284C7 !important;
     }
+
+    .hospital-option-row.selected { background: #EFF6FF !important; color: #0369A1 !important; font-weight: 600 !important; }
 
     /* Modal Submit Button matching cyan / blue palette */
     .doc-modal-submit-btn {
@@ -1274,17 +1276,59 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   docSelectedHospitals: string[] = [];
   isHospitalsDropdownOpen = false;
+  activeDocDropdown: 'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospitals' | null = null;
+  docDropdownSearch: Record<string, string> = {
+    gender: '',
+    qualification: '',
+    specialization: '',
+    department: '',
+    council: '',
+    hospitals: ''
+  };
 
   @HostListener('document:click')
   onDocClickOutside(): void {
     this.isHospitalsDropdownOpen = false;
+    this.activeDocDropdown = null;
   }
 
-  toggleHospitalsDropdown(event?: Event): void {
+  toggleDocDropdown(key: 'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospitals', event?: Event): void {
     if (event) {
       event.stopPropagation();
     }
-    this.isHospitalsDropdownOpen = !this.isHospitalsDropdownOpen;
+    const next = this.activeDocDropdown === key ? null : key;
+    this.activeDocDropdown = next;
+    this.isHospitalsDropdownOpen = next === 'hospitals';
+    if (next) {
+      this.docDropdownSearch[next] = '';
+    }
+  }
+
+  getFilteredDocOptions(key: 'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospitals'): string[] {
+    const sourceMap: Record<string, string[]> = {
+      gender: ['Male', 'Female', 'Other'],
+      qualification: this.qualificationsList,
+      specialization: this.specializationsList,
+      department: this.departmentsList,
+      council: this.councilsList,
+      hospitals: this.affiliatedHospitalsList
+    };
+    const q = (this.docDropdownSearch[key] || '').trim().toLowerCase();
+    const list = sourceMap[key] || [];
+    return q ? list.filter(item => item.toLowerCase().includes(q)) : list;
+  }
+
+  selectDocDropdownOption(key: 'gender' | 'qualification' | 'specialization' | 'department' | 'council', value: string): void {
+    if (key === 'gender') this.docProfileGender = value;
+    else if (key === 'qualification') this.docProfileQualification = value;
+    else if (key === 'specialization') this.docProfileSpecialization = value;
+    else if (key === 'department') this.docProfileDepartment = value;
+    else if (key === 'council') this.docProfileRegCouncil = value;
+    this.activeDocDropdown = null;
+  }
+
+  toggleHospitalsDropdown(event?: Event): void {
+    this.toggleDocDropdown('hospitals', event);
   }
 
   isHospitalSelected(hospital: string): boolean {
@@ -1357,14 +1401,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     'Pathology'
   ];
 
-  councilsList: string[] = [
-    'State Medical Council',
-    'National Medical Commission (NMC)',
-    'Medical Council of India (MCI)',
-    'Dental Council of India (DCI)',
-    'Central Council of Indian Medicine (CCIM)',
-    'Other Medical Council'
-  ];
+  councilsList: string[] = [];
+  isLoadingCouncils = false;
+  councilsLoadError = '';
 
   qualificationsList: string[] = [
     'MBBS',
@@ -1418,6 +1457,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.initDefaultExperienceDate();
+    void this.loadDoctorCouncilsFromMasterData();
     this.Form = this.fb.group({
       loginid: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required]]
@@ -1617,7 +1657,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         if (key === 'accessToken' || key === 'refreshToken' || key === 'isLoggedIn' || key === 'userRole') {
           try {
             sessionStorage.setItem(key, value);
-          } catch {}
+          } catch { }
         }
       }
     }
@@ -1640,9 +1680,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       keysToRemove.forEach(k => {
         try {
           localStorage.removeItem(k);
-        } catch {}
+        } catch { }
       });
-    } catch {}
+    } catch { }
   }
 
   private navigateAfterLogin(targetDashboard: string): void {
@@ -2814,44 +2854,26 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         this.closeDoctorRegisterModal();
         this.errorMessage = '';
 
+        this.passwordResetRequiresManualLogin = true;
+        this.loginIdInputUnlocked = false;
+        this.loginPasswordInputUnlocked = false;
+        this.loginPortalMode = roleUsed === 'HOSPITAL_ADMIN' ? 'hospital' : 'doctor';
+        this.applyPortalValidators();
+        this.submitted = false;
+        this.Form.patchValue({
+          loginid: '',
+          password: ''
+        });
         if (isReset) {
-          this.passwordResetRequiresManualLogin = true;
-          this.loginIdInputUnlocked = false;
-          this.loginPasswordInputUnlocked = false;
-          this.loginPortalMode = roleUsed === 'HOSPITAL_ADMIN' ? 'hospital' : 'doctor';
-          this.submitted = false;
-          this.Form.patchValue({
-            loginid: '',
-            password: ''
-          });
           this.successMessage = roleUsed === 'HOSPITAL_ADMIN'
             ? 'Hospital Admin password reset successfully! Please sign in with your credentials.'
             : 'Doctor password reset successfully! Please sign in with your credentials.';
-          this.cdr.detectChanges();
-          return;
-        }
-
-        // Flow: Doctor Set Password / Reset -> Direct to Login Screen with newly created credentials
-        if (roleUsed === 'HOSPITAL_ADMIN') {
-          this.loginPortalMode = 'hospital';
-        } else if (roleUsed === 'DOCTOR') {
-          this.loginPortalMode = 'doctor';
-        }
-        this.Form.patchValue({
-          loginid: rawPhone,
-          password: cleanPwd
-        });
-        if (isReset) {
-          this.successMessage = 'Doctor password reset successfully! Signing in with your new password...';
         } else {
-          this.successMessage = 'Password set successfully! Signing in with your new password...';
+          this.successMessage = roleUsed === 'HOSPITAL_ADMIN'
+            ? 'Password set successfully! Please sign in with your mobile number and password.'
+            : 'Password set successfully! Please sign in with your mobile number and password to complete your profile.';
         }
         this.cdr.detectChanges();
-
-        // Automatically sign in with newly set password to authenticate and update browser saved password
-        setTimeout(() => {
-          this.login();
-        }, 500);
       },
       error: (err: any) => {
         this.docRegLoading = false;
@@ -3546,7 +3568,40 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     return true;
   }
 
+  async loadDoctorCouncilsFromMasterData(forceRefresh = false): Promise<void> {
+    if (this.isLoadingCouncils) return;
+    if (!forceRefresh && this.councilsList.length > 0) return;
+    this.isLoadingCouncils = true;
+    this.councilsLoadError = '';
+    try {
+      const res = await this.doctorService.getMasterDataRegistrationCouncils();
+      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        this.councilsList = res.data;
+        if (this.docProfileRegCouncil) {
+          const match = this.councilsList.find(
+            item => item.toLowerCase() === this.docProfileRegCouncil.trim().toLowerCase()
+          );
+          if (match) {
+            this.docProfileRegCouncil = match;
+          } else {
+            this.docProfileRegCouncil = '';
+          }
+        }
+      } else {
+        this.councilsList = [];
+        this.councilsLoadError = res.message || 'Could not load medical councils from backend API.';
+      }
+    } catch {
+      this.councilsList = [];
+      this.councilsLoadError = 'Could not load medical councils from backend API.';
+    } finally {
+      this.isLoadingCouncils = false;
+      this.cdr.detectChanges();
+    }
+  }
+
   openDoctorProfileStep(phone?: string): void {
+    void this.loadDoctorCouncilsFromMasterData(true);
     if (phone) {
       this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
     }
@@ -3582,6 +3637,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
    * Used for REJECTED doctors who need to review and resubmit without re-entering everything.
    */
   openDoctorProfileStepPreFilled(phone?: string, rejectionReason?: string): void {
+    void this.loadDoctorCouncilsFromMasterData(true);
     if (phone) {
       this.doctorPhone = phone.replace(/\D/g, '').slice(-10);
     }

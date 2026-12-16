@@ -195,11 +195,17 @@ import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-
       overflow-y: auto;
     }
 
+    @media (min-width: 992px) {
+      .hd-modal-backdrop {
+        padding: 24px 36px 24px 292px;
+      }
+    }
+
     .hd-modal-card {
       background: #FFFFFF;
       border-radius: 20px;
       width: 100%;
-      max-width: 960px;
+      max-width: 920px;
       max-height: 90vh;
       overflow-y: auto;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
