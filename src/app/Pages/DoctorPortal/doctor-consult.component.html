@@ -1,40 +1,33 @@
 <div class="dc-page">
-  <!-- Top Hero Header matching Figma -->
   <div class="dc-hero">
     <h1 class="dc-hero-title">Consultation Management</h1>
-    <p class="dc-hero-sub">Today's patient queue</p>
+    <p class="dc-hero-sub">Today's patient queue — video and audio calls run inside this portal</p>
   </div>
 
   @if (statusToast) {
-    <div class="alert alert-success border-0 rounded-3 mb-4 py-2 px-3 d-flex align-items-center gap-2"
-      style="background: #ECFDF5; color: #047857; font-size: 13.5px; font-weight: 600;">
-      <i class="pe-7s-check" style="font-size: 18px;"></i>
-      <span>{{ statusToast }}</span>
-    </div>
+    <div class="alert alert-success border-0 rounded-3 mb-4 py-2 px-3">{{ statusToast }}</div>
   }
 
   @if (isLoading) {
     <div class="dc-card text-center py-5">
       <div class="spinner-border text-primary mx-auto mb-2" role="status"></div>
-      <div style="font-size: 14px; color: #64748B;">Loading today's consultations...</div>
+      <div style="font-size: 14px; color: #64748b;">Loading today's consultations...</div>
     </div>
   } @else if (queue.length === 0) {
     <div class="dc-card text-center py-5">
-      <div style="font-size: 16px; font-weight: 600; color: #0F172A; margin-bottom: 6px;">No consultations scheduled for today</div>
-      <div style="font-size: 13.5px; color: #64748B;">Patient consultations scheduled for today will appear here in real time.</div>
+      <button type="button" class="btn btn-link" (click)="loadTodayQueue()">Refresh queue</button>
+      <div style="font-size: 16px; font-weight: 600;">No consultations scheduled for today</div>
     </div>
   } @else {
     <div class="row g-4">
       @for (item of queue; track (item.appointmentId || item.id || $index)) {
         <div class="col-lg-6 col-12">
           <div class="dc-card">
-            <!-- Inner Patient Info Box matching Figma -->
             <div class="dc-patient-box">
               <div class="d-flex align-items-start justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
                   <div class="dc-avatar">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                       <circle cx="12" cy="7" r="4"></circle>
                     </svg>
@@ -42,65 +35,137 @@
                   <div>
                     <h2 class="dc-patient-name">{{ item.patientName || item.fullName || 'Patient' }}</h2>
                     <div class="dc-patient-sub">
-                      @if (item.age) {
-                        <span>Age {{ item.age }} · </span>
-                      }
-                      <span>{{ isOnlineMode(item) ? 'Online' : 'In person' }}</span>
+                      @if (item.age) { <span>Age {{ item.age }} · </span> }
+                      <span>{{ isOnlineMode(item) ? (item.consultationMode || 'Online') : 'In person' }}</span>
                       @if (item.appointmentTime || item.slotTime) {
                         <span> · {{ item.appointmentTime || item.slotTime }}</span>
                       }
                     </div>
                   </div>
                 </div>
-
                 <span class="dc-mode-badge" [ngClass]="isOnlineMode(item) ? 'dc-mode-online' : 'dc-mode-inperson'">
                   {{ isOnlineMode(item) ? 'Online' : 'In-person' }}
                 </span>
               </div>
-
-              <!-- Chief Complaint Row inside Patient Box -->
               <div class="dc-complaint">
-                Chief complaint: <span class="dc-complaint-text">{{ item.chiefComplaint || item.symptoms || 'General Consultation' }}</span>
+                Chief complaint:
+                <span class="dc-complaint-text">{{ item.chiefComplaint || item.symptoms || 'General consultation' }}</span>
               </div>
             </div>
 
-            <!-- Diagnosis / Notes Section -->
             <div class="dc-notes-section">
               <label class="dc-label">Diagnosis / Notes</label>
-              <textarea
-                class="dc-notes-area"
-                [(ngModel)]="item.notesDraft"
-                placeholder="Enter diagnosis and clinical notes..."></textarea>
+              <textarea class="dc-notes-area" [(ngModel)]="item.notesDraft" placeholder="Enter diagnosis and clinical notes..."></textarea>
             </div>
 
-            <!-- Action Buttons Section matching Figma -->
             <div class="dc-actions-wrapper">
-              <div class="d-flex align-items-center gap-2">
-                <button type="button" class="dc-action-btn dc-btn-start" (click)="updateSessionState(item, 'Active')">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span>Start</span>
+              @if (isOnlineMode(item)) {
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="dc-action-btn dc-btn-start" [disabled]="item.sessionStatus === 'completed'" (click)="startConsultation(item)">
+                    {{ item.sessionStatus === 'started' || item.sessionStatus === 'paused' ? 'Open room' : 'Start' }}
+                  </button>
+                  <button type="button" class="dc-action-btn dc-btn-pause" [disabled]="item.sessionStatus === 'waiting' || item.sessionStatus === 'completed'" (click)="pauseConsultation(item)">
+                    {{ item.sessionStatus === 'paused' ? 'Resume' : 'Pause' }}
+                  </button>
+                  <button type="button" class="dc-action-btn dc-btn-end" [disabled]="item.sessionStatus === 'waiting' || item.sessionStatus === 'completed'" (click)="endConsultationFromCard(item)">
+                    End
+                  </button>
+                </div>
+              } @else {
+                <button type="button" class="dc-btn-rx" [disabled]="item.sessionStatus === 'completed'" (click)="openPrescriptionOnly(item)">
+                  {{ item.sessionStatus === 'completed' ? 'Rx added' : 'Add prescription' }}
                 </button>
-                <button type="button" class="dc-action-btn dc-btn-pause" (click)="updateSessionState(item, 'Paused')">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                    <rect x="6" y="4" width="4" height="16" rx="1"></rect>
-                    <rect x="14" y="4" width="4" height="16" rx="1"></rect>
-                  </svg>
-                  <span>Pause</span>
-                </button>
-                <button type="button" class="dc-action-btn dc-btn-end" (click)="updateSessionState(item, 'Completed')">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                  </svg>
-                  <span>End</span>
-                </button>
-              </div>
+              }
             </div>
 
+            @if (item.sessionStatus === 'completed') {
+              <div class="mt-2 text-success small fw-semibold">Consultation completed</div>
+            }
           </div>
         </div>
       }
     </div>
   }
 </div>
+
+@if (showRoomModal && activeItem) {
+  <div class="dc-room-backdrop">
+    <div class="dc-room-header">
+      <div>
+        <strong>{{ prescriptionOnlyMode ? 'Prescription' : (activeItem.patientName || 'Consultation') }}</strong>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-success" (click)="finalizePrescriptionAndEnd()">
+          {{ prescriptionOnlyMode ? 'Save Rx' : 'End & save' }}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-light" (click)="closeRoomModal()">Close</button>
+      </div>
+    </div>
+
+    @if (!prescriptionOnlyMode) {
+      <div class="dc-room-tabs">
+        <button type="button" class="dc-room-tab" [class.active]="activeRoomTab === 'consultation'" (click)="setRoomTab('consultation')">Consultation</button>
+        <button type="button" class="dc-room-tab" [class.active]="activeRoomTab === 'prescription'" (click)="setRoomTab('prescription')">Prescription</button>
+      </div>
+    }
+
+    @if (roomBanner) {
+      <div class="dc-room-banner">
+        @if (isReconnecting) { <span class="text-warning fw-bold me-1">Reconnecting…</span> }
+        {{ roomBanner }}
+      </div>
+    }
+
+    <div class="dc-room-body">
+      @if (!prescriptionOnlyMode && activeRoomTab === 'consultation') {
+        <div #jitsiDoctorHost class="dc-jitsi-host"></div>
+        <div class="dc-room-controls">
+          <button type="button" class="btn btn-sm" [class.btn-warning]="isMuted" [class.btn-light]="!isMuted" (click)="toggleMute()">
+            {{ isMuted ? 'Unmute' : 'Mute' }}
+          </button>
+          @if (!isAudioOnly) {
+            <button type="button" class="btn btn-sm" [class.btn-warning]="isVideoStopped" [class.btn-light]="!isVideoStopped" (click)="toggleVideo()">
+              {{ isVideoStopped ? 'Camera on' : 'Camera off' }}
+            </button>
+            <button type="button" class="btn btn-sm" [class.btn-success]="isScreenSharing" [class.btn-light]="!isScreenSharing" (click)="toggleScreenShare()">
+              {{ isScreenSharing ? 'Stop share' : 'Share screen' }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (prescriptionOnlyMode || activeRoomTab === 'prescription') {
+        <div class="dc-prescription-panel">
+          <label class="dc-label">Symptoms &amp; diagnosis</label>
+          <textarea class="dc-notes-area mb-3" rows="3" [(ngModel)]="clinicalNotes" placeholder="Clinical notes..."></textarea>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>Medicines</strong>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="addMedicineRow()">+ Add medicine</button>
+          </div>
+
+          @for (med of medicines; track $index) {
+            <div class="dc-med-row">
+              <input class="form-control mb-2" [(ngModel)]="med.medicineName" placeholder="Medicine name" />
+              <div class="row g-2">
+                <div class="col-4"><input class="form-control" [(ngModel)]="med.dosage" placeholder="Dosage" /></div>
+                <div class="col-4"><input class="form-control" [(ngModel)]="med.frequency" placeholder="Frequency" /></div>
+                <div class="col-4"><input class="form-control" type="number" [(ngModel)]="med.durationDays" placeholder="Days" /></div>
+              </div>
+              @if (medicines.length > 1) {
+                <button type="button" class="btn btn-sm btn-link text-danger mt-1" (click)="removeMedicineRow($index)">Remove</button>
+              }
+            </div>
+          }
+
+          <label class="dc-label mt-3">Tests &amp; advice</label>
+          <textarea class="dc-notes-area mb-2" rows="2" [(ngModel)]="testsAndAdvice"></textarea>
+          <label class="dc-label">Follow-up</label>
+          <textarea class="dc-notes-area mb-3" rows="2" [(ngModel)]="followUpNotes"></textarea>
+
+          <button type="button" class="btn btn-outline-secondary" (click)="saveDraftNotes()">Save draft</button>
+        </div>
+      }
+    </div>
+  </div>
+}
