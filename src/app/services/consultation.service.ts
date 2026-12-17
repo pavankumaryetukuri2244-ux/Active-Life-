@@ -14,6 +14,9 @@ export interface ConsultationView {
   patientName: string;
   scheduledStart?: string;
   scheduledEnd?: string;
+  durationMinutes?: number;
+  slotDurationMinutes?: number;
+  remainingSeconds?: number;
   patientPresent: boolean;
   doctorPresent: boolean;
   clinicalNotes?: string;

@@ -1,18 +1,26 @@
 <div class="dx-page">
 
-  <!-- Top Hero Header in Web Mode -->
+  <!-- Light Hero Card matching HealthDoctor theme -->
   <div class="dx-hero">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-      <div>
-        <h1 class="dx-hero-title">Prescription Management</h1>
-        <p class="dx-hero-sub">Write & manage digital prescriptions for your patients</p>
+      <div class="d-flex align-items-center gap-3">
+        <div class="dx-hero-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+            <path d="m8.5 8.5 7 7"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="dx-hero-title">Prescription Management</h1>
+          <p class="dx-hero-sub">Write &amp; upload digital prescriptions for your patients</p>
+        </div>
       </div>
       <button type="button" class="dx-back-btn" (click)="backToQueue()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12"></line>
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
-        <span>Back to Consultations</span>
+        <span>{{ embeddedInCall ? 'Back to Full Video' : 'Back to Consultations' }}</span>
       </button>
     </div>
   </div>
@@ -35,7 +43,7 @@
   }
 
   <!-- Patient Information Card in Web Mode -->
-  <div class="dx-card mb-4">
+  <div class="dx-card dx-patient-card mb-4">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
       <div class="d-flex align-items-center gap-3">
         <div class="dx-avatar">
@@ -59,9 +67,6 @@
             @if (consultationDate) {
               <span>Consultation: <strong>{{ consultationDate }}</strong></span>
             }
-            @if (selectedAppointmentId) {
-              <span class="ms-2 text-muted">· Appointment #{{ selectedAppointmentId }}</span>
-            }
           </div>
         </div>
       </div>
@@ -69,30 +74,147 @@
       @if (appointmentsQueue.length > 1) {
         <div class="d-flex align-items-center gap-2">
           <label class="form-label mb-0 text-muted" style="font-size: 13px;">Patient Queue:</label>
-          <select class="form-select form-select-sm" style="width: auto; min-width: 180px; font-size: 13px; border-radius: 8px;"
-            [(ngModel)]="selectedAppointmentId" (ngModelChange)="onAppointmentSelectionChange()">
-            @for (apt of appointmentsQueue; track (apt.appointmentId || apt.id || $index)) {
-              <option [value]="apt.appointmentId || apt.id">
-                #{{ apt.appointmentId || apt.id }} {{ apt.patientName || apt.fullName }}
-              </option>
+          <div class="dx-sdd" style="min-width: 220px;" (click)="$event.stopPropagation()">
+            <button type="button" class="dx-sdd-trigger py-1 px-3" style="font-size: 13px; border-radius: 8px;"
+              [class.open]="activeDropdown === 'patientQueue'" (click)="toggleDropdown('patientQueue', $event)">
+              <span class="text-truncate">{{ getSelectedQueueLabel() }}</span>
+              <span style="font-size: 11px; color: #64748B;">▾</span>
+            </button>
+            @if (activeDropdown === 'patientQueue') {
+              <div class="dx-sdd-menu">
+                <div class="dx-sdd-search-wrap">
+                  <input type="text" class="dx-sdd-search" placeholder="Search patient..."
+                    [(ngModel)]="dropdownSearch['patientQueue']" (click)="$event.stopPropagation()" />
+                </div>
+                <div class="dx-sdd-list">
+                  @for (apt of filteredAppointmentsQueue; track (apt.appointmentId || apt.id || $index)) {
+                    <button type="button" class="dx-sdd-item"
+                      [class.selected]="(selectedAppointmentId + '') === ((apt.appointmentId || apt.id) + '')"
+                      (click)="selectQueueAppointment(apt, $event)">
+                      <span>{{ (apt.patientName || apt.fullName || 'Patient') + ((apt.appointmentTime || apt.slotTime) ? (' (' + (apt.appointmentTime || apt.slotTime) + ')') : '') }}</span>
+                    </button>
+                  } @empty {
+                    <div class="dx-sdd-empty">No matching patient</div>
+                  }
+                </div>
+              </div>
             }
-          </select>
+          </div>
         </div>
       }
     </div>
   </div>
 
-  <!-- Section Header -->
-  <div class="d-flex align-items-center justify-content-between mb-3">
-    <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin: 0;">Prescription Medicines</h2>
-    <span class="badge bg-light text-secondary border" style="font-size: 12px; font-weight: 600;">
-      {{ medicines.length }} {{ medicines.length === 1 ? 'Medicine' : 'Medicines' }}
-    </span>
+  <!-- Prescription Details Card (AddPrescriptionRequest top-level fields) -->
+  <div class="dx-card mb-4">
+    <div class="dx-section-head">
+      <div class="dx-section-icon" style="background: #EFF6FF; color: #2563EB;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+      </div>
+      <div>
+        <h2 class="dx-section-title">Prescription Details</h2>
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="dx-field-label">Category</label>
+        <div class="dx-sdd" (click)="$event.stopPropagation()">
+          <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === 'category'"
+            (click)="toggleDropdown('category', $event)">
+            <span class="text-truncate" [class.text-muted]="!category">{{ category || 'Select category' }}</span>
+            <span style="font-size: 11px; color: #64748B;">▾</span>
+          </button>
+          @if (activeDropdown === 'category') {
+            <div class="dx-sdd-menu">
+              <div class="dx-sdd-search-wrap">
+                <input type="text" class="dx-sdd-search" placeholder="Search category..."
+                  [(ngModel)]="dropdownSearch['category']" (click)="$event.stopPropagation()" />
+              </div>
+              <div class="dx-sdd-list">
+                @if (category) {
+                  <button type="button" class="dx-sdd-item text-muted" (click)="selectCategoryOption('', $event)">
+                    <span>Clear selection</span>
+                  </button>
+                }
+                @for (cat of filterOptions(categoryOptions, 'category'); track cat) {
+                  <button type="button" class="dx-sdd-item" [class.selected]="category === cat"
+                    (click)="selectCategoryOption(cat, $event)">
+                    <span>{{ cat }}</span>
+                    @if (category === cat) { <span>✓</span> }
+                  </button>
+                } @empty {
+                  <div class="dx-sdd-empty">No matching categories</div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="dx-field-label">Report Name</label>
+        <input type="text" class="dx-input" maxlength="255" [(ngModel)]="reportName"
+          placeholder="Enter report name" />
+      </div>
+      <div class="col-md-4">
+        <label class="dx-field-label">Hospital Name</label>
+        <div class="dx-sdd" (click)="$event.stopPropagation()">
+          <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === 'hospital'"
+            (click)="toggleDropdown('hospital', $event)">
+            <span class="text-truncate" [class.text-muted]="!hospitalName">{{ hospitalName || 'Select hospital' }}</span>
+            <span style="font-size: 11px; color: #64748B;">▾</span>
+          </button>
+          @if (activeDropdown === 'hospital') {
+            <div class="dx-sdd-menu">
+              <div class="dx-sdd-search-wrap">
+                <input type="text" class="dx-sdd-search" placeholder="Search hospital..."
+                  [(ngModel)]="dropdownSearch['hospital']" (click)="$event.stopPropagation()" />
+              </div>
+              <div class="dx-sdd-list">
+                @if (hospitalName) {
+                  <button type="button" class="dx-sdd-item text-muted" (click)="selectHospitalOption('', $event)">
+                    <span>Clear selection</span>
+                  </button>
+                }
+                @for (hosp of filterOptions(hospitalOptions, 'hospital'); track hosp) {
+                  <button type="button" class="dx-sdd-item" [class.selected]="hospitalName === hosp"
+                    (click)="selectHospitalOption(hosp, $event)">
+                    <span>{{ hosp }}</span>
+                    @if (hospitalName === hosp) { <span>✓</span> }
+                  </button>
+                } @empty {
+                  <div class="dx-sdd-empty">No matching hospitals</div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="col-12">
+        <label class="dx-field-label">Description</label>
+        <textarea class="dx-input" rows="2" maxlength="2000" [(ngModel)]="description"
+          placeholder="Take after meals. Review after 5 days."></textarea>
+      </div>
+    </div>
   </div>
 
-  <!-- Dynamic Medicine Cards in Web Responsive Layout -->
+  <!-- Section Header -->
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <h2 style="font-size: 17px; font-weight: 700; color: #0F172A; margin: 0;">Prescription Medicines</h2>
+      <span class="badge rounded-pill" style="background: #EFF6FF; color: #2563EB; border: 1px solid #DBEAFE; font-size: 12px; font-weight: 600;">
+        {{ medicines.length }} {{ medicines.length === 1 ? 'Medicine' : 'Medicines' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Dynamic Medicine Cards (strictly medicines[] spec keys) -->
   @for (med of medicines; track $index) {
-    <div class="dx-card mb-3">
+    <div class="dx-card dx-med-card mb-3">
       <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
         <div class="dx-med-title">
           <span class="dx-med-badge">{{ $index + 1 }}</span>
@@ -110,52 +232,131 @@
       </div>
 
       <div class="row g-3">
-        <!-- Medicine Name -->
-        <div class="col-lg-5 col-md-12">
-          <label class="dx-field-label">Medicine Name</label>
-          <input type="text" class="dx-input" [(ngModel)]="med.medicineName"
-            placeholder="Paracetamol 500mg" />
+        <!-- medicineName * -->
+        <div class="col-lg-6 col-md-12">
+          <label class="dx-field-label">Medicine Name *</label>
+          <input type="text" class="dx-input" maxlength="255" [(ngModel)]="med.medicineName"
+            placeholder="e.g. Metformin" />
         </div>
 
-        <!-- Dosage -->
-        <div class="col-lg-2 col-sm-4 col-6">
-          <label class="dx-field-label">Dosage</label>
-          <input type="text" class="dx-input" [(ngModel)]="med.dosage" placeholder="1-0-1" />
-        </div>
-
-        <!-- Days -->
-        <div class="col-lg-2 col-sm-4 col-6">
-          <label class="dx-field-label">Days</label>
-          <input type="number" min="1" class="dx-input" [(ngModel)]="med.days" placeholder="5" />
-        </div>
-
-        <!-- Timing -->
-        <div class="col-lg-3 col-sm-4 col-12">
-          <label class="dx-field-label">Timing</label>
-          <div class="d-flex gap-2">
-            <button type="button" class="dx-timing-btn" [class.active]="med.timing === 'Before food'"
-              (click)="med.timing = 'Before food'">
-              Before food
+        <!-- frequency * -->
+        <div class="col-lg-6 col-md-12">
+          <label class="dx-field-label">Frequency *</label>
+          <div class="dx-sdd" (click)="$event.stopPropagation()">
+            <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === ('freq-' + $index)"
+              (click)="toggleDropdown('freq-' + $index, $event)">
+              <span class="text-truncate" [class.text-muted]="!med.frequency">{{ med.frequency || 'Select frequency' }}</span>
+              <span style="font-size: 11px; color: #64748B;">▾</span>
             </button>
-            <button type="button" class="dx-timing-btn" [class.active]="med.timing === 'After food'"
-              (click)="med.timing = 'After food'">
-              After food
-            </button>
+            @if (activeDropdown === ('freq-' + $index)) {
+              <div class="dx-sdd-menu">
+                <div class="dx-sdd-search-wrap">
+                  <input type="text" class="dx-sdd-search" placeholder="Search frequency..."
+                    [(ngModel)]="dropdownSearch['freq-' + $index]" (click)="$event.stopPropagation()" />
+                </div>
+                <div class="dx-sdd-list">
+                  @for (freq of filterOptions(frequencyOptions, 'freq-' + $index); track freq) {
+                    <button type="button" class="dx-sdd-item" [class.selected]="med.frequency === freq"
+                      (click)="selectMedicineFrequency($index, freq, $event)">
+                      <span>{{ freq }}</span>
+                      @if (med.frequency === freq) { <span>✓</span> }
+                    </button>
+                  } @empty {
+                    <div class="dx-sdd-empty">No matching frequencies</div>
+                  }
+                </div>
+              </div>
+            }
           </div>
         </div>
 
-        <!-- Special Instructions -->
-        <div class="col-12">
-          <label class="dx-field-label">Special Instructions</label>
-          <input type="text" class="dx-input" [(ngModel)]="med.specialInstructions"
-            placeholder="Take with warm water" />
+        <!-- dosage -->
+        <div class="col-lg-4 col-sm-6">
+          <label class="dx-field-label">Dosage</label>
+          <input type="text" class="dx-input" maxlength="100" [(ngModel)]="med.dosage" placeholder="e.g. 500mg" />
+        </div>
+
+        <!-- durationDays * -->
+        <div class="col-lg-4 col-sm-6">
+          <label class="dx-field-label">Duration (Days) *</label>
+          <input type="number" min="1" step="1" class="dx-input" [(ngModel)]="med.durationDays" placeholder="5" />
+        </div>
+
+        <!-- medicationForm -->
+        <div class="col-lg-4 col-sm-12">
+          <label class="dx-field-label">Medication Form</label>
+          <div class="dx-sdd" (click)="$event.stopPropagation()">
+            <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === ('form-' + $index)"
+              (click)="toggleDropdown('form-' + $index, $event)">
+              <span class="text-truncate" [class.text-muted]="!med.medicationForm">{{ med.medicationForm || 'Select medication form' }}</span>
+              <span style="font-size: 11px; color: #64748B;">▾</span>
+            </button>
+            @if (activeDropdown === ('form-' + $index)) {
+              <div class="dx-sdd-menu">
+                <div class="dx-sdd-search-wrap">
+                  <input type="text" class="dx-sdd-search" placeholder="Search form..."
+                    [(ngModel)]="dropdownSearch['form-' + $index]" (click)="$event.stopPropagation()" />
+                </div>
+                <div class="dx-sdd-list">
+                  @if (med.medicationForm) {
+                    <button type="button" class="dx-sdd-item text-muted" (click)="selectMedicineForm($index, '', $event)">
+                      <span>Clear selection</span>
+                    </button>
+                  }
+                  @for (form of filterOptions(medicationFormOptions, 'form-' + $index); track form) {
+                    <button type="button" class="dx-sdd-item" [class.selected]="med.medicationForm === form"
+                      (click)="selectMedicineForm($index, form, $event)">
+                      <span>{{ form }}</span>
+                      @if (med.medicationForm === form) { <span>✓</span> }
+                    </button>
+                  } @empty {
+                    <div class="dx-sdd-empty">No matching forms</div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         </div>
       </div>
     </div>
   }
 
+  <!-- Upload Documents (1–4 PDF/PNG/JPEG, <= 10 MB; digital slip auto-generated if left empty) -->
+  <div class="dx-card mb-4">
+    <div class="dx-section-head">
+      <div class="dx-section-icon" style="background: #EDE9FE; color: #7C3AED;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <div>
+        <h2 class="dx-section-title">Upload Documents *</h2>
+      </div>
+    </div>
+    <p class="text-muted mb-3" style="font-size: 12.5px;">
+      Attach 1–4 PDF, PNG, or JPEG files (max 10 MB each), or leave empty to auto-generate the digital prescription slip.
+    </p>
+    <div class="dx-upload-box">
+      <input type="file" class="form-control bg-white" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        multiple (change)="onFilesSelected($event)" />
+      @if (attachedFiles.length) {
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          @for (file of attachedFiles; track file.fileName + $index) {
+            <span class="badge bg-white text-dark border d-inline-flex align-items-center gap-2 py-2 px-3 rounded-pill shadow-sm">
+              <span>{{ file.fileName }}</span>
+              <button type="button" class="btn-close" style="font-size: 9px;" aria-label="Remove file"
+                (click)="removeAttachedFile($index)"></button>
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
   <!-- Web Mode Action Bar -->
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4 mb-4">
+  <div class="dx-action-footer d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 mb-4">
     <button type="button" class="dx-add-med-btn" (click)="addMedicine()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>

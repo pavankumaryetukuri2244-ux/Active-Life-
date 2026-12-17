@@ -37,6 +37,7 @@ import {HeaderComponent} from './Layout/Components/header/header.component';
 
 // SIDEBAR
 import {SidebarComponent} from './Layout/Components/sidebar/sidebar.component';
+import {ActiveCallDockComponent} from './Layout/Components/active-call-dock/active-call-dock.component';
 
 // FOOTER
 import {FooterComponent} from './Layout/Components/footer/footer.component';
@@ -81,6 +82,7 @@ import {ThemeOptions} from './theme-options';
     SharedModule,
     DashboardsModule,
     UserPagesModule,
+    ActiveCallDockComponent,
     ToastrModule.forRoot(),
   ],
   providers: [

@@ -165,6 +165,10 @@ export interface ConsultationRecord {
   appointmentTime?: string;
   slotTime?: string;
   appointmentDate?: string;
+  scheduledStart?: string;
+  scheduledEnd?: string;
+  durationMinutes?: number;
+  slotDurationMinutes?: number;
   status?: string;
   chiefComplaint?: string;
   symptoms?: string;
@@ -187,14 +191,10 @@ export interface DoctorDashboardResponse {
 
 export interface PrescriptionMedicineInput {
   medicineName: string;
-  dosage?: string;
-  days?: number;
-  durationDays?: number;
-  timing?: string;
-  specialInstructions?: string;
-  instructions?: string;
-  medicationForm?: string;
   frequency?: string;
+  dosage?: string;
+  durationDays?: number;
+  medicationForm?: string;
 }
 
 export interface PrescriptionFileItem {

@@ -3,6 +3,7 @@ import {Observable} from 'rxjs';
 import { ConfigService } from '../../ThemeOptions/store/config.service';
 import { ConfigState } from '../../ThemeOptions/store/config.state';
 import {ThemeOptions} from '../../theme-options';
+import { ActiveConsultationCallService } from '../../services/active-consultation-call.service';
 
 @Component({
   selector: 'app-base-layout',
@@ -17,7 +18,8 @@ export class BaseLayoutComponent {
 
   constructor(
     public globals: ThemeOptions,
-    private configService: ConfigService
+    private configService: ConfigService,
+    public callService: ActiveConsultationCallService
   ) {
     this.config$ = this.configService.config$;
 

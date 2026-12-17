@@ -158,6 +158,7 @@ export class HospitalConsultationsComponent implements OnInit {
   prescriptionError = '';
   frequencyOptions: string[] = [];
   categoryOptions: string[] = [];
+  medicationFormOptions: string[] = [];
   hospitalOptions: string[] = [];
   prescriptionAppointment: ConsultationRecord | null = null;
   prescriptionDoctorId = 0;
@@ -228,6 +229,11 @@ export class HospitalConsultationsComponent implements OnInit {
     const result = await this.doctorService.getPrescriptionMasterData();
     const values = Array.isArray(result.data?.frequencies) ? result.data!.frequencies : [];
     this.frequencyOptions = values
+      .map(item => typeof item === 'string' ? item : item?.name || '')
+      .map(value => value.trim())
+      .filter(Boolean);
+    const rawForms = Array.isArray(result.data?.medicationForms) ? result.data!.medicationForms : [];
+    this.medicationFormOptions = rawForms
       .map(item => typeof item === 'string' ? item : item?.name || '')
       .map(value => value.trim())
       .filter(Boolean);

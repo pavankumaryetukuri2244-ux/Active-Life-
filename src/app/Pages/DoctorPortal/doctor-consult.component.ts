@@ -1,16 +1,15 @@
 import {
-  ChangeDetectorRef,
   Component,
-  ElementRef,
   OnDestroy,
   OnInit,
-  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { CommonService } from '../../services/common.service';
 import { DoctorService } from '../../services/doctor.service';
+import { ActiveConsultationCallService, ConsultationJoinWindow } from '../../services/active-consultation-call.service';
 import {
   ConsultationRecord,
   PrescriptionMedicineInput,
@@ -19,7 +18,6 @@ import {
   ConsultationService,
   ConsultationView,
   JoinTokenView,
-  JitsiExternalApi,
 } from '../../services/consultation.service';
 
 export interface ConsultationViewItem extends ConsultationRecord {
@@ -35,8 +33,6 @@ export interface ConsultationViewItem extends ConsultationRecord {
   imports: [CommonModule, FormsModule, RouterModule],
 })
 export class DoctorConsultComponent implements OnInit, OnDestroy {
-  @ViewChild('jitsiDoctorHost', { static: false }) jitsiDoctorHost?: ElementRef<HTMLDivElement>;
-
   queue: ConsultationViewItem[] = [];
   isLoading = true;
   errorMessage = '';
@@ -44,15 +40,9 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
 
   showRoomModal = false;
   prescriptionOnlyMode = false;
-  activeRoomTab: 'consultation' | 'prescription' = 'consultation';
   activeItem: ConsultationViewItem | null = null;
   activeView?: ConsultationView;
   roomBanner = '';
-  isMuted = false;
-  isVideoStopped = false;
-  isAudioOnly = false;
-  isReconnecting = false;
-  isScreenSharing = false;
 
   clinicalNotes = '';
   testsAndAdvice = '';
@@ -60,34 +50,95 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   medicines: PrescriptionMedicineInput[] = [
     {
       medicineName: '',
-      dosage: '1-0-1',
-      frequency: 'TWICE_DAILY',
+      dosage: '500mg',
+      frequency: 'Twice Daily',
       durationDays: 5,
-      medicationForm: 'TABLET',
+      medicationForm: 'Tablet',
     },
   ];
 
-  private jitsiApi?: JitsiExternalApi;
-  private jitsiStarted = false;
-  private pendingTokenData?: JoinTokenView;
-  private statusPollInterval?: ReturnType<typeof setInterval>;
-  private readonly offlineHandler = () => this.handleOffline();
-  private readonly onlineHandler = () => void this.handleOnline();
+  doctorSlotDurationMinutes: number | null = null;
+  nowMs = Date.now();
+
+  private endedSub?: Subscription;
+  private clockInterval?: ReturnType<typeof setInterval>;
 
   constructor(
     private route: ActivatedRoute,
     public commonService: CommonService,
     private doctorService: DoctorService,
     private consultationService: ConsultationService,
-    private cdr: ChangeDetectorRef,
+    public callService: ActiveConsultationCallService,
   ) {}
 
   ngOnInit(): void {
+    this.clockInterval = setInterval(() => {
+      this.nowMs = Date.now();
+    }, 1000);
+    this.endedSub = this.callService.consultationEnded$.subscribe((endedAppointmentId) => {
+      const match = this.queue.find((item) => Number(item.appointmentId || item.id) === endedAppointmentId);
+      if (match) {
+        match.sessionStatus = 'completed';
+      }
+      void this.loadTodayQueue();
+    });
+    void this.loadDoctorSlotDuration();
     void this.loadTodayQueue();
   }
 
   ngOnDestroy(): void {
-    this.cleanupRoom();
+    this.endedSub?.unsubscribe();
+    if (this.clockInterval) {
+      clearInterval(this.clockInterval);
+      this.clockInterval = undefined;
+    }
+  }
+
+  private async loadDoctorSlotDuration(): Promise<void> {
+    try {
+      const slotRes = await this.doctorService.getSlotConfiguration();
+      const mins = Number(slotRes?.data?.slotDuration?.durationMinutes || 0);
+      if (mins > 0) {
+        this.doctorSlotDurationMinutes = mins;
+        if (this.queue.length > 0) {
+          this.queue = this.callService.sortConsultationsNewestFirst(this.queue, mins);
+        }
+      }
+    } catch {
+      // ignore slot config fetch failure
+    }
+  }
+
+  getJoinWindow(item: ConsultationViewItem): ConsultationJoinWindow {
+    return this.callService.evaluateJoinWindow(item, undefined, this.doctorSlotDurationMinutes, this.nowMs);
+  }
+
+  canJoinConsultation(item: ConsultationViewItem): boolean {
+    if (item.sessionStatus === 'completed') {
+      return false;
+    }
+    if (this.callService.isCallActiveFor(item.appointmentId || item.id)) {
+      return true;
+    }
+    return this.getJoinWindow(item).state === 'ready';
+  }
+
+  getStartButtonLabel(item: ConsultationViewItem): string {
+    if (item.sessionStatus === 'completed') {
+      return 'Completed';
+    }
+    const id = item.appointmentId || item.id;
+    if (this.callService.isCallActiveFor(id) || item.sessionStatus === 'started' || item.sessionStatus === 'paused') {
+      return 'Open room';
+    }
+    const win = this.getJoinWindow(item);
+    if (win.state === 'too_early') {
+      return win.startTimeLabel ? `Starts ${win.startTimeLabel}` : `Wait ${win.startsInLabel}`;
+    }
+    if (win.state === 'ended') {
+      return 'Completed';
+    }
+    return 'Start';
   }
 
   async loadTodayQueue(): Promise<void> {
@@ -95,21 +146,32 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.commonService.isSpinnerVisible.set(true);
 
-    const res = await this.doctorService.getTodayConsultations();
+    const [res, dashRes] = await Promise.all([
+      this.doctorService.getTodayConsultations(),
+      this.doctorService.getConsultationsDashboard(),
+    ]);
+
+    const completedIds = new Set<number>(
+      (Array.isArray(dashRes?.data?.completed) ? dashRes.data!.completed : [])
+        .map((c) => Number(c.appointmentId || c.id || 0))
+        .filter((id) => id > 0),
+    );
+
     if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-      this.queue = res.data.map((item) => this.mapToViewItem(item));
+      const mapped = res.data.map((item) => this.mapToViewItem(item, completedIds));
+      this.queue = this.callService.sortConsultationsNewestFirst(mapped, this.doctorSlotDurationMinutes);
       this.finishQueueLoad();
       return;
     }
 
-    const dashRes = await this.doctorService.getConsultationsDashboard();
     if (dashRes.success && dashRes.data) {
       const merged = [
         ...(Array.isArray(dashRes.data.upcoming) ? dashRes.data.upcoming : []),
         ...(Array.isArray(dashRes.data.completed) ? dashRes.data.completed : []),
       ];
       if (merged.length > 0) {
-        this.queue = merged.map((item) => this.mapToViewItem(item));
+        const mapped = merged.map((item) => this.mapToViewItem(item, completedIds));
+        this.queue = this.callService.sortConsultationsNewestFirst(mapped, this.doctorSlotDurationMinutes);
         this.finishQueueLoad();
         return;
       }
@@ -131,12 +193,28 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     }
   }
 
-  private mapToViewItem(item: ConsultationRecord): ConsultationViewItem {
-    const statusUpper = (item.status || '').toUpperCase();
+  private mapToViewItem(item: ConsultationRecord, completedIds?: Set<number>): ConsultationViewItem {
+    const id = Number(item.appointmentId || item.id || 0);
+    const statusValues = [
+      item.status,
+      item.scheduleStatus,
+      (item as any)?.consultationStatus,
+      (item as any)?.appointmentStatus,
+    ]
+      .map((v) => String(v || '').trim().toUpperCase())
+      .filter(Boolean);
+
+    const isCompleted =
+      (id > 0 && completedIds?.has(id)) ||
+      statusValues.some(
+        (s) => s === 'COMPLETED' || s === 'ENDED' || s === 'TIME_EXPIRED' || s === 'PATIENT_NO_SHOW',
+      );
+    const isActive = statusValues.some((s) => s === 'ACTIVE' || s === 'IN_PROGRESS');
     const sessionStatus: ConsultationViewItem['sessionStatus'] =
-      statusUpper === 'COMPLETED' ? 'completed' : statusUpper === 'ACTIVE' ? 'started' : 'waiting';
+      isCompleted ? 'completed' : isActive ? 'started' : 'waiting';
     return {
       ...item,
+      status: isCompleted ? 'COMPLETED' : item.status,
       sessionStatus,
       notesDraft: item.diagnosisNotes || '',
     };
@@ -161,6 +239,11 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     if (item.sessionStatus === 'completed') {
       return;
     }
+    const appointmentId = item.appointmentId || item.id;
+    if (this.callService.isCallActiveFor(appointmentId)) {
+      this.callService.maximize();
+      return;
+    }
     const prescriptionOnly = !this.requiresLiveConsultation(item);
     await this.startSession(item, prescriptionOnly);
   }
@@ -180,6 +263,9 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   async endConsultationFromCard(item: ConsultationViewItem): Promise<void> {
     const appointmentId = Number(item.appointmentId || item.id);
     if (appointmentId && !Number.isNaN(appointmentId)) {
+      if (this.callService.isCallActiveFor(appointmentId)) {
+        this.callService.cleanupSessionOnly();
+      }
       await this.consultationService.endConsultation(appointmentId);
     }
     item.sessionStatus = 'completed';
@@ -209,6 +295,62 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       if (prescriptionOnly) {
         joinRes = await this.consultationService.getStatus(appointmentId);
       } else {
+        // 1. Always check local + authoritative backend slot timings BEFORE joining
+        const localWin = this.getJoinWindow(item);
+        if (localWin.state === 'too_early') {
+          this.commonService.isSpinnerVisible.set(false);
+          this.commonService.SwalWarning(
+            `This consultation is booked for ${localWin.startTimeLabel}${localWin.endTimeLabel ? ' – ' + localWin.endTimeLabel : ''}. You can only join at the scheduled start time.`,
+            'Consultation Not Started Yet',
+          );
+          return;
+        }
+        if (localWin.state === 'ended') {
+          this.commonService.isSpinnerVisible.set(false);
+          this.commonService.SwalWarning(
+            `The scheduled consultation slot${localWin.startTimeLabel ? ' (' + localWin.startTimeLabel + (localWin.endTimeLabel ? ' – ' + localWin.endTimeLabel : '') + ')' : ''} has already ended.`,
+            'Consultation Slot Ended',
+          );
+          return;
+        }
+
+        const statusRes = await this.consultationService.getStatus(appointmentId);
+        if (statusRes.success && statusRes.data) {
+          const statusUpper = String(statusRes.data.status || '').toUpperCase();
+          if (statusUpper === 'PATIENT_NO_SHOW') {
+            this.commonService.isSpinnerVisible.set(false);
+            item.sessionStatus = 'completed';
+            this.commonService.SwalError(
+              `${item.patientName || 'Patient'} has not joined within the waiting period. The appointment was closed.`,
+            );
+            return;
+          }
+          if (statusUpper === 'COMPLETED' || statusUpper === 'ENDED' || statusUpper === 'EXPIRED' || statusUpper === 'TIME_EXPIRED') {
+            this.commonService.isSpinnerVisible.set(false);
+            item.sessionStatus = 'completed';
+            this.commonService.SwalWarning('This consultation has already been completed or ended.', 'Consultation Ended');
+            return;
+          }
+
+          const backendWin = this.callService.evaluateJoinWindow(item, statusRes.data, this.doctorSlotDurationMinutes);
+          if (backendWin.state === 'too_early') {
+            this.commonService.isSpinnerVisible.set(false);
+            this.commonService.SwalWarning(
+              `This consultation is booked for ${backendWin.startTimeLabel}${backendWin.endTimeLabel ? ' – ' + backendWin.endTimeLabel : ''}. You can only join at the scheduled start time.`,
+              'Consultation Not Started Yet',
+            );
+            return;
+          }
+          if (backendWin.state === 'ended') {
+            this.commonService.isSpinnerVisible.set(false);
+            this.commonService.SwalWarning(
+              `The scheduled consultation slot${backendWin.startTimeLabel ? ' (' + backendWin.startTimeLabel + (backendWin.endTimeLabel ? ' – ' + backendWin.endTimeLabel : '') + ')' : ''} has already ended.`,
+              'Consultation Slot Ended',
+            );
+            return;
+          }
+        }
+
         [tokenRes, joinRes] = await Promise.all([
           this.consultationService.getDoctorJoinToken(appointmentId),
           this.consultationService.doctorJoin(appointmentId),
@@ -231,34 +373,19 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       }
 
       item.sessionStatus = 'started';
+
+      if (!prescriptionOnly && tokenRes.data) {
+        await this.callService.startOrFocusCall(item, view, tokenRes.data);
+        return;
+      }
+
       this.activeItem = item;
       this.activeView = view;
-      this.prescriptionOnlyMode = prescriptionOnly;
-      this.activeRoomTab = prescriptionOnly ? 'prescription' : 'consultation';
-      this.isAudioOnly = (view?.consultationMode || item.consultationMode || '').toUpperCase() === 'AUDIO';
-      this.isVideoStopped = this.isAudioOnly;
-      this.isMuted = false;
-      this.isReconnecting = false;
+      this.prescriptionOnlyMode = true;
       this.clinicalNotes = view?.clinicalNotes || item.notesDraft || '';
       this.restoreDraftPrescription(view?.draftPrescription);
-      this.roomBanner = prescriptionOnly
-        ? `Add prescription for ${item.patientName || 'patient'} (in-person visit).`
-        : view?.patientPresent
-          ? `${item.patientName || 'Patient'} is in the consultation.`
-          : `Waiting for ${item.patientName || 'patient'} to join...`;
-
-      this.pendingTokenData = prescriptionOnly ? undefined : tokenRes.data;
+      this.roomBanner = `Add prescription for ${item.patientName || 'patient'} (in-person visit).`;
       this.showRoomModal = true;
-      if (!prescriptionOnly) {
-        window.addEventListener('offline', this.offlineHandler);
-        window.addEventListener('online', this.onlineHandler);
-      }
-      this.cdr.detectChanges();
-
-      if (!prescriptionOnly) {
-        setTimeout(() => void this.mountDoctorJitsi(), 50);
-        this.startRoomPolling(appointmentId);
-      }
     } catch (err: unknown) {
       this.commonService.isSpinnerVisible.set(false);
       const message = err instanceof Error ? err.message : 'Unable to start consultation.';
@@ -266,160 +393,13 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     }
   }
 
-  setRoomTab(tab: 'consultation' | 'prescription'): void {
-    this.activeRoomTab = tab;
-  }
-
-  private async mountDoctorJitsi(): Promise<void> {
-    if (this.jitsiStarted || !this.pendingTokenData) {
-      return;
-    }
-    if (!this.jitsiDoctorHost?.nativeElement) {
-      return;
-    }
-    try {
-      await this.consultationService.loadExternalApi(this.pendingTokenData.domain);
-      if (this.jitsiStarted || !this.jitsiDoctorHost?.nativeElement) {
-        return;
-      }
-      this.jitsiStarted = true;
-      this.jitsiApi = this.consultationService.createMeeting(this.jitsiDoctorHost.nativeElement, {
-        domain: this.pendingTokenData.domain,
-        roomName: this.pendingTokenData.roomName,
-        displayName: this.activeView?.doctorName || 'Doctor',
-        jwt: this.pendingTokenData.token,
-        audioOnly: this.isAudioOnly,
-      });
-    } catch (err: unknown) {
-      this.jitsiStarted = false;
-      this.jitsiApi = undefined;
-      const message = err instanceof Error ? err.message : 'Unable to start video room.';
-      this.roomBanner = message;
-    }
-  }
-
-  private startRoomPolling(appointmentId: number): void {
-    this.stopRoomPolling();
-    this.statusPollInterval = setInterval(async () => {
-      const res = await this.consultationService.getStatus(appointmentId);
-      if (!res.success || !res.data) {
-        return;
-      }
-      const view = res.data;
-      this.activeView = view;
-      if (view.status === 'PATIENT_NO_SHOW') {
-        this.closeRoomModal();
-        if (this.activeItem) {
-          this.activeItem.sessionStatus = 'completed';
-        }
-        this.commonService.SwalError(
-          `${view.patientName || 'The patient'} has not joined within the waiting period.`,
-        );
-        return;
-      }
-      this.roomBanner = view.patientPresent
-        ? `${view.patientName || 'Patient'} has joined the consultation.`
-        : `Waiting for ${view.patientName || 'patient'} to join...`;
-      this.cdr.detectChanges();
-    }, 5000);
-  }
-
-  private stopRoomPolling(): void {
-    if (this.statusPollInterval) {
-      clearInterval(this.statusPollInterval);
-      this.statusPollInterval = undefined;
-    }
-  }
-
-  private handleOffline(): void {
-    this.isReconnecting = true;
-    this.roomBanner =
-      'Connection interrupted. Please check your internet and stay on this page to rejoin.';
-    if (this.activeItem?.appointmentId || this.activeItem?.id) {
-      void this.consultationService.doctorLeave(Number(this.activeItem.appointmentId || this.activeItem.id));
-    }
-    this.cdr.detectChanges();
-  }
-
-  private async handleOnline(): Promise<void> {
-    if (!this.showRoomModal || !this.activeItem) {
-      return;
-    }
-    const appointmentId = Number(this.activeItem.appointmentId || this.activeItem.id);
-    this.isReconnecting = true;
-    this.roomBanner = 'Reconnecting to consultation...';
-    try {
-      if (this.jitsiApi) {
-        try {
-          this.jitsiApi.dispose();
-        } catch {
-          // ignore
-        }
-      }
-      this.jitsiApi = undefined;
-      this.jitsiStarted = false;
-
-      const [joinRes, tokenRes] = await Promise.all([
-        this.consultationService.doctorJoin(appointmentId),
-        this.consultationService.getDoctorJoinToken(appointmentId),
-      ]);
-      if (joinRes.success && joinRes.data) {
-        this.activeView = joinRes.data;
-      }
-      if (tokenRes.success && tokenRes.data) {
-        this.pendingTokenData = tokenRes.data;
-        await this.mountDoctorJitsi();
-      }
-      this.isReconnecting = false;
-      this.roomBanner = 'Reconnected to consultation.';
-    } catch {
-      this.isReconnecting = false;
-      this.roomBanner = 'Connection restored. Close and start again if audio does not return.';
-    }
-    this.cdr.detectChanges();
-  }
-
-  toggleMute(): void {
-    this.isMuted = !this.isMuted;
-    try {
-      this.jitsiApi?.executeCommand('toggleAudio');
-    } catch {
-      // ignore
-    }
-  }
-
-  toggleVideo(): void {
-    if (this.isAudioOnly) {
-      return;
-    }
-    this.isVideoStopped = !this.isVideoStopped;
-    try {
-      this.jitsiApi?.executeCommand('toggleVideo');
-    } catch {
-      // ignore
-    }
-  }
-
-  toggleScreenShare(): void {
-    if (this.isAudioOnly) {
-      return;
-    }
-    const next = !this.isScreenSharing;
-    try {
-      this.jitsiApi?.executeCommand('toggleShareScreen');
-      this.isScreenSharing = next;
-    } catch {
-      this.commonService.ToastWarning('Screen sharing is not available in this browser.');
-    }
-  }
-
   addMedicineRow(): void {
     this.medicines.push({
       medicineName: '',
-      dosage: '1-0-1',
-      frequency: 'TWICE_DAILY',
+      dosage: '500mg',
+      frequency: 'Twice Daily',
       durationDays: 5,
-      medicationForm: 'TABLET',
+      medicationForm: 'Tablet',
     });
   }
 
@@ -496,31 +476,9 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   }
 
   closeRoomModal(): void {
-    const appointmentId = Number(this.activeItem?.appointmentId || this.activeItem?.id);
-    const wasPrescriptionOnly = this.prescriptionOnlyMode;
-    this.cleanupRoom();
     this.showRoomModal = false;
     this.prescriptionOnlyMode = false;
-    if (!wasPrescriptionOnly && appointmentId && this.activeItem?.sessionStatus !== 'completed') {
-      void this.consultationService.doctorLeave(appointmentId);
-    }
     this.activeItem = null;
     this.activeView = undefined;
-  }
-
-  private cleanupRoom(): void {
-    this.stopRoomPolling();
-    window.removeEventListener('offline', this.offlineHandler);
-    window.removeEventListener('online', this.onlineHandler);
-    if (this.jitsiApi) {
-      try {
-        this.jitsiApi.dispose();
-      } catch {
-        // ignore
-      }
-    }
-    this.jitsiApi = undefined;
-    this.jitsiStarted = false;
-    this.pendingTokenData = undefined;
   }
 }

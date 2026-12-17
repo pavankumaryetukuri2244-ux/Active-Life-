@@ -294,7 +294,12 @@
                 </div>
                 <div class="col-md-4">
                   <label class="form-label small">Medication form</label>
-                  <input class="form-control" [(ngModel)]="medicine.medicationForm" [ngModelOptions]="{standalone: true}" placeholder="e.g. Tablet">
+                  <select class="form-select" [(ngModel)]="medicine.medicationForm" [ngModelOptions]="{standalone: true}">
+                    <option value="">Select form</option>
+                    @for (form of medicationFormOptions; track form) {
+                      <option [value]="form">{{ form }}</option>
+                    }
+                  </select>
                 </div>
               </div>
             </div>

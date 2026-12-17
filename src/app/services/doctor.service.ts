@@ -551,11 +551,15 @@ export class DoctorService {
   async getPrescriptionMasterData(): Promise<ServiceResult<{
     frequencies: Array<{ id?: number; name: string } | string>;
     categories: string[];
+    medicationForms: Array<{ id?: number; name: string } | string>;
+    hospitals: Array<{ id?: number; hospitalName: string }>;
   }>> {
     try {
       const res = await this.fetchMasterDataAll<MasterDataResponse & Record<string, any>>();
       const data: any = res?.data || {};
       const frequencies = Array.isArray(data.frequencies) ? data.frequencies : [];
+      const medicationForms = Array.isArray(data.medicationForms) ? data.medicationForms : [];
+      const hospitals = Array.isArray(data.hospitals) ? data.hospitals : [];
       const rawCatSources = [
         data.categories,
         data.prescriptionCategories,
@@ -583,7 +587,9 @@ export class DoctorService {
         success: this.isApiSuccess(res),
         data: {
           frequencies,
-          categories: Array.from(catSet)
+          categories: Array.from(catSet),
+          medicationForms,
+          hospitals
         },
         message: res?.message || '',
         errors: res?.errors || null
@@ -1130,24 +1136,18 @@ export class DoctorService {
         });
       }
 
-      // 2. Normalize medicines: map duration & frequency for backend
+      // 2. Normalize medicines strictly per AddPrescriptionRequest API specification
       const normalizedMedicines = (payload.medicines || []).map(m => {
         const medObj: Record<string, any> = {
           medicineName: (m.medicineName || '').trim(),
-          dosage: (m.dosage || '').trim(),
-          durationDays: Math.max(1, Number(m.durationDays || m.days) || 1),
-          frequency: (m.frequency || '').trim()
+          frequency: (m.frequency || '').trim(),
+          durationDays: Math.max(1, Number(m.durationDays) || 1)
         };
-        if (m.medicationForm) {
+        if (m.dosage && m.dosage.trim()) {
+          medObj['dosage'] = m.dosage.trim();
+        }
+        if (m.medicationForm && m.medicationForm.trim()) {
           medObj['medicationForm'] = m.medicationForm.trim();
-        }
-        if (m.timing) {
-          medObj['timing'] = m.timing.trim();
-        }
-        const note = (m.specialInstructions || m.instructions || '').trim();
-        if (note) {
-          medObj['instructions'] = note;
-          medObj['specialInstructions'] = note;
         }
         return medObj;
       });
@@ -1161,10 +1161,10 @@ export class DoctorService {
       if (payload.doctorId != null && Number(payload.doctorId) > 0) {
         body['doctorId'] = Number(payload.doctorId);
       }
-      if (payload.category) body['category'] = payload.category.trim();
-      if (payload.reportName) body['reportName'] = payload.reportName.trim();
-      if (payload.description) body['description'] = payload.description.trim();
-      if (payload.hospitalName) body['hospitalName'] = payload.hospitalName.trim();
+      if (payload.category && payload.category.trim()) body['category'] = payload.category.trim();
+      if (payload.reportName && payload.reportName.trim()) body['reportName'] = payload.reportName.trim();
+      if (payload.hospitalName && payload.hospitalName.trim()) body['hospitalName'] = payload.hospitalName.trim();
+      if (payload.description && payload.description.trim()) body['description'] = payload.description.trim();
 
       const res = await firstValueFrom(
         this.http.post<ApiResponse<any>>(
