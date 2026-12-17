@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { timeout, catchError, throwError, switchMap, of } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { getTabSessionItem } from '../core/utils/tab-session.util';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +19,7 @@ export class WebapiService {
     if (includeContentType) {
       headers = headers.set('Content-Type', 'application/json');
     }
-    const token = localStorage.getItem('accessToken');
+    const token = getTabSessionItem('accessToken');
     if (token && token !== 'null' && token !== 'undefined') {
       const cleanToken = token.replace(/^"(.*)"$/, '$1').trim();
       if (cleanToken.length > 0) {
@@ -479,7 +480,7 @@ export class WebapiService {
   public UpdateHospitalDetails(body: any, token?: string) {
     const baseUserService = (environment as any).userServiceUrl || 'https://api.activelifedeveloper.com/userservice';
     const url = `${baseUserService}/v1/auth/register-hospital/update`;
-    const rawToken = (token || localStorage.getItem('accessToken') || '').replace(/^"(.*)"$/, '$1').trim();
+    const rawToken = (token || getTabSessionItem('accessToken') || '').replace(/^"(.*)"$/, '$1').trim();
     const bearer = rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`;
     const headers = new HttpHeaders({
       'Content-Type': 'application/json',
@@ -582,7 +583,7 @@ export class WebapiService {
   }
 
   public Logout(token?: string) {
-    const raw = token || localStorage.getItem('accessToken') || '';
+    const raw = token || getTabSessionItem('accessToken') || '';
     const cleanToken = raw.replace(/^"(.*)"$/, '$1').trim();
     const bearer = cleanToken.startsWith('Bearer ') ? cleanToken : ('Bearer ' + cleanToken);
     const headers = new HttpHeaders({

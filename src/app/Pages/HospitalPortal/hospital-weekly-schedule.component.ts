@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { DoctorService } from '../../services/doctor.service';
 import { WebapiService } from '../../services/webapi.service';
 import { DoctorProfileData, SlotConfigInfo } from '../../core/models/doctor-api.models';
+import { getTabSessionItem, setTabSessionItem } from '../../core/utils/tab-session.util';
 
 interface WeeklySessionDraft {
   startTime: string;
@@ -222,16 +223,16 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   }
 
   private readCachedRegisteredHospital(): void {
-    const rawId = Number(localStorage.getItem('hospitalId') || 0);
+    const rawId = Number(getTabSessionItem('hospitalId') || 0);
     if (rawId > 0) this.registeredHospitalId = rawId;
-    const rawName = (localStorage.getItem('hospitalName') || '').trim();
-    const adminName = (localStorage.getItem('hospitalAdminName') || '').trim();
+    const rawName = (getTabSessionItem('hospitalName') || '').trim();
+    const adminName = (getTabSessionItem('hospitalAdminName') || '').trim();
     if (rawName && rawName !== adminName) {
       this.registeredHospitalName = rawName;
     }
 
     try {
-      const state = JSON.parse(localStorage.getItem('hospitalPortalState') || '{}');
+      const state = JSON.parse(getTabSessionItem('hospitalPortalState') || '{}');
       if (!this.registeredHospitalId && Number(state?.hospitalId) > 0) {
         this.registeredHospitalId = Number(state.hospitalId);
       }
@@ -268,7 +269,7 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
       const data = res?.data ?? res;
       const profile = data?.hospitalProfile || data?.hospitalAdminProfile || data?.profile || data?.hospital || data;
       const resolvedId = Number(profile?.hospitalId ?? data?.hospitalId ?? this.registeredHospitalId ?? 0);
-      const adminName = (profile?.admin?.name || profile?.admin?.adminName || localStorage.getItem('hospitalAdminName') || '').trim();
+      const adminName = (profile?.admin?.name || profile?.admin?.adminName || getTabSessionItem('hospitalAdminName') || '').trim();
       const resolvedName = String(
         profile?.hospitalDetails?.name ||
         profile?.hospitalDetails?.hospitalName ||
@@ -280,11 +281,11 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
       ).trim();
       if (resolvedId > 0) {
         this.registeredHospitalId = resolvedId;
-        localStorage.setItem('hospitalId', String(resolvedId));
+        setTabSessionItem('hospitalId', String(resolvedId));
       }
       if (resolvedName && resolvedName !== adminName) {
         this.registeredHospitalName = resolvedName;
-        localStorage.setItem('hospitalName', resolvedName);
+        setTabSessionItem('hospitalName', resolvedName);
       }
     } catch {
       // ignore if profile endpoint is unavailable; cached values remain in place

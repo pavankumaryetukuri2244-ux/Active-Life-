@@ -15,6 +15,7 @@ import { RouterModule } from '@angular/router';
 import { CommonService } from '../../services/common.service';
 import { DoctorService, FALLBACK_MASTER_DATA } from '../../services/doctor.service';
 import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-api.models';
+import { getTabSessionItem } from '../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-hospital-doctors',
@@ -958,8 +959,8 @@ export class HospitalDoctorsComponent implements OnInit {
   private isAlreadyLinkedToCurrentHospital(doc: DoctorProfileData | null | undefined, existingInList?: DoctorProfileData): boolean {
     if (existingInList) return true;
     if (!doc) return false;
-    const curHospId = Number(localStorage.getItem('hospitalId') || 0);
-    const curHospName = (localStorage.getItem('hospitalName') || '').trim().toLowerCase();
+    const curHospId = Number(getTabSessionItem('hospitalId') || 0);
+    const curHospName = (getTabSessionItem('hospitalName') || '').trim().toLowerCase();
     if (curHospId > 0) {
       if (Number(doc.hospitalId || 0) === curHospId) return true;
       if (Array.isArray(doc.hospitalIds) && doc.hospitalIds.some(id => Number(id) === curHospId)) return true;

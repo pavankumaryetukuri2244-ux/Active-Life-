@@ -9,6 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { clearTabSession, getTabSessionItem, setTabSessionItem } from '../utils/tab-session.util';
 
 @Injectable()
 export class DoctorAuthInterceptor implements HttpInterceptor {
@@ -35,10 +36,9 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
       req.url.includes('send-otp');
 
     const token = (
-      localStorage.getItem('accessToken') ||
-      localStorage.getItem('tempDoctorToken') ||
-      localStorage.getItem('doctor_token') ||
-      sessionStorage.getItem('accessToken') ||
+      getTabSessionItem('accessToken') ||
+      getTabSessionItem('tempDoctorToken') ||
+      getTabSessionItem('doctor_token') ||
       ''
     ).trim();
 
@@ -58,16 +58,10 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
           return throwError(() => error);
         }
 
-        const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
+        const userRole = (getTabSessionItem('userRole') || '').trim().toUpperCase();
         if (error.status === 401 && userRole === 'DOCTOR') {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('doctor_token');
-          localStorage.setItem('isLoggedIn', 'false');
-          localStorage.removeItem('userRole');
-          localStorage.removeItem('doctorPortalState');
-          localStorage.removeItem('doctorMobile');
-          localStorage.removeItem('doctorCountryCode');
+          clearTabSession();
+          setTabSessionItem('isLoggedIn', 'false');
           this.router.navigate(['/pages/login-boxed'], {
             queryParams: { sessionExpired: 'true' }
           });

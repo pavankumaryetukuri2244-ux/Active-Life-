@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
 import { DoctorProfileData } from '../../core/models/doctor-api.models';
+import { getTabSessionItem, setTabSessionItem } from '../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-doctor-profile-status',
@@ -78,7 +79,7 @@ export class DoctorProfileStatusComponent implements OnInit {
 
     this.isLoading = false;
 
-    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+    const cleanMobile = (getTabSessionItem('doctorMobile') || '').replace(/\D/g, '');
     const localApproval =
       localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
       localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
@@ -101,7 +102,7 @@ export class DoctorProfileStatusComponent implements OnInit {
         this.rejectionReason = this.rejectionReason || localStorage.getItem(`doctor_rejection_reason_${cleanMobile}`) || 'Application was rejected by Administrator.';
       }
 
-      localStorage.setItem('doctorPortalState', JSON.stringify({
+      setTabSessionItem('doctorPortalState', JSON.stringify({
         ...(storedState || {}),
         registrationStatus: this.registrationStatus,
         isProfileVerified: this.registrationStatus === 'APPROVED',
@@ -121,7 +122,7 @@ export class DoctorProfileStatusComponent implements OnInit {
 
   private getStoredPortalState(): any {
     try {
-      const raw = localStorage.getItem('doctorPortalState');
+      const raw = getTabSessionItem('doctorPortalState');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;

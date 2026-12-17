@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { CommonService } from './common.service';
+import { getTabSessionItem, setTabSessionItem } from '../core/utils/tab-session.util';
 import {
   ApiResponse,
   BlockDateEntry,
@@ -114,10 +115,10 @@ export class DoctorService {
    * Reads the active JWT issued by the login flow (`accessToken`) or onboarding temp token.
    */
   public getToken(): string {
-    const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
+    const userRole = (getTabSessionItem('userRole') || '').trim().toUpperCase();
     const isHospitalRoute = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/hospital');
-    const primary = (localStorage.getItem('accessToken') || '').trim();
-    const hospToken = (localStorage.getItem('hospitalAccessToken') || '').trim();
+    const primary = (getTabSessionItem('accessToken') || '').trim();
+    const hospToken = (getTabSessionItem('hospitalAccessToken') || '').trim();
 
     if ((userRole === 'HOSPITAL_ADMIN' || isHospitalRoute) && hospToken.length > 20) {
       if (!primary || !this.jwtHasRole(primary, 'HOSPITAL_ADMIN')) {
@@ -128,9 +129,8 @@ export class DoctorService {
     const existing = (
       primary ||
       hospToken ||
-      localStorage.getItem('tempDoctorToken') ||
-      localStorage.getItem('doctor_token') ||
-      sessionStorage.getItem('accessToken') ||
+      getTabSessionItem('tempDoctorToken') ||
+      getTabSessionItem('doctor_token') ||
       ''
     ).trim();
     if (existing && existing.length > 20) {
@@ -174,7 +174,7 @@ export class DoctorService {
       return this.refreshInFlight;
     }
 
-    const refreshToken = (localStorage.getItem('refreshToken') || '').trim();
+    const refreshToken = (getTabSessionItem('refreshToken') || '').trim();
     if (!refreshToken) return false;
 
     this.refreshInFlight = (async () => {
@@ -184,12 +184,12 @@ export class DoctorService {
         const newAccess = (data?.accessToken || '').trim();
         const newRefresh = (data?.refreshToken || '').trim();
         if (newAccess) {
-          localStorage.setItem('accessToken', newAccess);
+          setTabSessionItem('accessToken', newAccess);
           if (this.jwtHasRole(newAccess, 'HOSPITAL_ADMIN')) {
-            localStorage.setItem('hospitalAccessToken', newAccess);
+            setTabSessionItem('hospitalAccessToken', newAccess);
           }
-          if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
-          if (data?.expiresIn != null) localStorage.setItem('expiresIn', String(data.expiresIn));
+          if (newRefresh) setTabSessionItem('refreshToken', newRefresh);
+          if (data?.expiresIn != null) setTabSessionItem('expiresIn', String(data.expiresIn));
           return true;
         }
         return false;

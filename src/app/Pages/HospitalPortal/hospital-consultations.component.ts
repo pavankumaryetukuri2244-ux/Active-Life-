@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { DoctorService } from '../../services/doctor.service';
 import { WebapiService } from '../../services/webapi.service';
+import { getTabSessionItem } from '../../core/utils/tab-session.util';
 import {
   ConsultationRecord,
   DoctorDashboardResponse,
@@ -188,11 +189,11 @@ export class HospitalConsultationsComponent implements OnInit {
 
   async loadRegisteredHospitalOptions(): Promise<void> {
     const set = new Set<string>();
-    const adminName = (localStorage.getItem('hospitalAdminName') || '').trim();
-    this.addHospitalOption(set, localStorage.getItem('hospitalName'), adminName);
+    const adminName = (getTabSessionItem('hospitalAdminName') || '').trim();
+    this.addHospitalOption(set, getTabSessionItem('hospitalName'), adminName);
 
     try {
-      const state = JSON.parse(localStorage.getItem('hospitalPortalState') || '{}');
+      const state = JSON.parse(getTabSessionItem('hospitalPortalState') || '{}');
       this.addHospitalOption(set, state?.hospitalName, adminName);
       this.addHospitalOption(set, state?.hospitalProfile?.hospitalDetails?.name, adminName);
       this.addHospitalOption(set, state?.hospitalProfile?.hospitalDetails?.hospitalName, adminName);

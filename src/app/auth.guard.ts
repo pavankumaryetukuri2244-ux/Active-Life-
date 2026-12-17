@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, ActivatedRouteSnapshot, RouterStateSnapshot, Router, UrlTree } from '@angular/router';
+import { getTabSessionItem, setTabSessionItem } from './core/utils/tab-session.util';
 
 @Injectable({
   providedIn: 'root'
@@ -10,24 +11,22 @@ export class AuthGuard implements CanActivate {
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const targetUrl = (state?.url || '').split('?')[0];
 
-    const userRole = (localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || '').trim().toUpperCase();
+    const userRole = (getTabSessionItem('userRole') || '').trim().toUpperCase();
 
-    const token = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
+    const token = getTabSessionItem('accessToken');
     const hasValidToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
-    const isLoggedIn = (localStorage.getItem('isLoggedIn') === 'true') || (sessionStorage.getItem('isLoggedIn') === 'true') || hasValidToken;
+    const isLoggedIn = (getTabSessionItem('isLoggedIn') === 'true') || hasValidToken;
     if (!isLoggedIn) {
-      // Redirect to login page if not logged in
+      // Redirect to login page if not logged in in this browser tab
       return this.router.parseUrl('/pages/login-boxed');
     }
 
-    if (localStorage.getItem('isLoggedIn') !== 'true') {
-      try {
-        localStorage.setItem('isLoggedIn', 'true');
-      } catch {}
+    if (getTabSessionItem('isLoggedIn') !== 'true') {
+      setTabSessionItem('isLoggedIn', 'true');
     }
 
-    const storedEmail = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();
-    const profileStr = localStorage.getItem('adminProfile');
+    const storedEmail = (getTabSessionItem('adminEmail') || '').trim().toLowerCase();
+    const profileStr = getTabSessionItem('adminProfile');
     let profileEmail = '';
     if (profileStr) {
       try {

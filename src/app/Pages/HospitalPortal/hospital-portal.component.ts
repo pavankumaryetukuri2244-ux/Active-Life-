@@ -5,6 +5,11 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { WebapiService } from '../../services/webapi.service';
 import { DoctorService, HospitalLicenseStatus } from '../../services/doctor.service';
 import { ConsultationRecord, DoctorDashboardResponse, DoctorProfileData } from '../../core/models/doctor-api.models';
+import {
+  clearTabSession,
+  getTabSessionItem,
+  setTabSessionItem
+} from '../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-hospital-portal',
@@ -794,12 +799,12 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     });
 
     try {
-      if (this.hospitalId) localStorage.setItem('hospitalId', String(this.hospitalId));
-      if (this.employeeId) localStorage.setItem('employeeId', String(this.employeeId));
-      if (this.hospitalName) localStorage.setItem('hospitalName', this.hospitalName);
-      if (this.adminName) localStorage.setItem('hospitalAdminName', this.adminName);
+      if (this.hospitalId) setTabSessionItem('hospitalId', String(this.hospitalId));
+      if (this.employeeId) setTabSessionItem('employeeId', String(this.employeeId));
+      if (this.hospitalName) setTabSessionItem('hospitalName', this.hospitalName);
+      if (this.adminName) setTabSessionItem('hospitalAdminName', this.adminName);
       if (this.hospitalId) localStorage.setItem(`hospital_profile_${this.hospitalId}`, JSON.stringify(merged));
-      localStorage.setItem('hospitalPortalState', JSON.stringify({
+      setTabSessionItem('hospitalPortalState', JSON.stringify({
         hospitalId: this.hospitalId,
         employeeId: this.employeeId,
         hospitalName: this.hospitalName,
@@ -894,17 +899,17 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
   }
 
   private loadSessionAndCachedProfile(): void {
-    this.hospitalId = localStorage.getItem('hospitalId') || '';
-    this.employeeId = localStorage.getItem('employeeId') || this.getJwtClaim('employeeId') || '';
-    this.adminName = localStorage.getItem('hospitalAdminName') || 'Hospital Admin';
-    this.adminMobile = localStorage.getItem('hospitalAdminMobile') || '';
-    this.adminCountryCode = localStorage.getItem('hospitalCountryCode') || '91';
-    this.hospitalName = localStorage.getItem('hospitalName') || '';
+    this.hospitalId = getTabSessionItem('hospitalId') || '';
+    this.employeeId = getTabSessionItem('employeeId') || this.getJwtClaim('employeeId') || '';
+    this.adminName = getTabSessionItem('hospitalAdminName') || 'Hospital Admin';
+    this.adminMobile = getTabSessionItem('hospitalAdminMobile') || '';
+    this.adminCountryCode = getTabSessionItem('hospitalCountryCode') || '91';
+    this.hospitalName = getTabSessionItem('hospitalName') || '';
     this.operationalStatus = 'ACTIVE';
 
     let stateObj: any = null;
     try {
-      stateObj = JSON.parse(localStorage.getItem('hospitalPortalState') || '{}');
+      stateObj = JSON.parse(getTabSessionItem('hospitalPortalState') || '{}');
       if (stateObj?.hospitalId && !this.hospitalId) this.hospitalId = stateObj.hospitalId;
       if (stateObj?.employeeId && !this.employeeId) this.employeeId = stateObj.employeeId;
       if (stateObj?.hospitalName && !this.hospitalName) this.hospitalName = stateObj.hospitalName;
@@ -997,7 +1002,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
 
   private getJwtClaim(claim: string): string {
     try {
-      const token = (localStorage.getItem('hospitalAccessToken') || localStorage.getItem('accessToken') || '').trim();
+      const token = (getTabSessionItem('hospitalAccessToken') || getTabSessionItem('accessToken') || '').trim();
       const parts = token.split('.');
       if (parts.length < 2) return '';
       const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
@@ -1094,7 +1099,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     }
 
     this.isSaving = true;
-    const token = localStorage.getItem('accessToken') || '';
+    const token = getTabSessionItem('accessToken') || '';
 
     this.webApiService.UpdateHospitalDetails(payload, token).subscribe({
       next: (res: any) => {
@@ -1127,11 +1132,11 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
         this.cachedProfile = mergedProfile;
 
         try {
-          if (this.hospitalName) localStorage.setItem('hospitalName', this.hospitalName);
-          if (this.adminName) localStorage.setItem('hospitalAdminName', this.adminName);
+          if (this.hospitalName) setTabSessionItem('hospitalName', this.hospitalName);
+          if (this.adminName) setTabSessionItem('hospitalAdminName', this.adminName);
           if (this.hospitalId) localStorage.setItem(`hospital_profile_${this.hospitalId}`, JSON.stringify(mergedProfile));
           if (this.adminMobile) localStorage.setItem(`hospital_profile_${this.adminMobile}`, JSON.stringify(mergedProfile));
-          localStorage.setItem('hospitalPortalState', JSON.stringify({
+          setTabSessionItem('hospitalPortalState', JSON.stringify({
             hospitalId: this.hospitalId,
             employeeId: this.employeeId,
             hospitalName: this.hospitalName,
@@ -1146,7 +1151,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         if (err?.status === 401 && !isRetryAfterRefresh) {
-          const refreshToken = localStorage.getItem('refreshToken') || '';
+          const refreshToken = getTabSessionItem('refreshToken') || '';
           if (refreshToken) {
             this.webApiService.RefreshUserServiceToken(refreshToken).subscribe({
               next: (refRes: any) => {
@@ -1154,8 +1159,8 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
                 const newAccess = refData?.accessToken;
                 const newRefresh = refData?.refreshToken;
                 if (newAccess) {
-                  localStorage.setItem('accessToken', newAccess);
-                  if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
+                  setTabSessionItem('accessToken', newAccess);
+                  if (newRefresh) setTabSessionItem('refreshToken', newRefresh);
                   this.submitPartialUpdate(true);
                   return;
                 }
@@ -1186,7 +1191,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
   }
 
   refreshSessionToken(): void {
-    const refreshToken = (localStorage.getItem('refreshToken') || '').trim();
+    const refreshToken = (getTabSessionItem('refreshToken') || '').trim();
     if (!refreshToken) {
       this.errorMsg = 'No refresh token available in this session.';
       return;
@@ -1201,9 +1206,9 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
         this.isRefreshingToken = false;
         const data = res?.data || res;
         if (data?.accessToken) {
-          localStorage.setItem('accessToken', data.accessToken);
-          if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
-          if (data.expiresIn != null) localStorage.setItem('expiresIn', String(data.expiresIn));
+          setTabSessionItem('accessToken', data.accessToken);
+          if (data.refreshToken) setTabSessionItem('refreshToken', data.refreshToken);
+          if (data.expiresIn != null) setTabSessionItem('expiresIn', String(data.expiresIn));
           this.successMsg = res?.message || 'Access token refreshed successfully.';
         } else {
           this.errorMsg = res?.message || 'Unable to refresh access token.';
@@ -1219,7 +1224,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
   logoutHospitalSession(): void {
     if (this.isLoggingOut) return;
     this.isLoggingOut = true;
-    const token = localStorage.getItem('accessToken') || '';
+    const token = getTabSessionItem('accessToken') || '';
     if (token) {
       this.webApiService.LogoutHospitalAdmin(token).subscribe({
         next: () => this.clearHospitalSession(),
@@ -1231,25 +1236,7 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
   }
 
   private clearHospitalSession(): void {
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('hospitalAccessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('tempDoctorToken');
-    localStorage.removeItem('doctor_token');
-    localStorage.removeItem('tokenType');
-    localStorage.removeItem('expiresIn');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('hospitalPortalState');
-    localStorage.removeItem('hospitalId');
-    localStorage.removeItem('employeeId');
-    localStorage.removeItem('hospitalName');
-    localStorage.removeItem('hospitalAdminName');
-    localStorage.removeItem('hospitalAdminMobile');
-    localStorage.removeItem('hospitalCountryCode');
-    sessionStorage.removeItem('accessToken');
-    sessionStorage.removeItem('hospitalAccessToken');
-    sessionStorage.removeItem('refreshToken');
+    clearTabSession();
     this.isLoggingOut = false;
     this.router.navigate(['/pages/login-boxed'], { queryParams: { portal: 'hospital' } });
   }

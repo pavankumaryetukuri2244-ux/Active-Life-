@@ -6,6 +6,11 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommonService } from '../../services/common.service';
 import { DoctorService, FALLBACK_MASTER_DATA } from '../../services/doctor.service';
 import { DoctorProfileData, MasterDataResponse } from '../../core/models/doctor-api.models';
+import {
+  getTabSessionItem,
+  removeTabSessionItem,
+  setTabSessionItem
+} from '../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-doctor-profile',
@@ -460,7 +465,7 @@ export class DoctorProfileComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    const savedMobile = (localStorage.getItem('doctorMobile') || '').trim();
+    const savedMobile = (getTabSessionItem('doctorMobile') || '').trim();
     const queryPhone = (this.route.snapshot.queryParamMap.get('phone') || '').trim();
     const phoneToUse = queryPhone || savedMobile;
     const forceEdit = this.route.snapshot.queryParamMap.get('mode') === 'edit';
@@ -550,7 +555,7 @@ export class DoctorProfileComponent implements OnInit {
 
     this.profileForm.patchValue({
       fullName: profile.fullName || '',
-      mobileNumber: (profile.mobileNumber || localStorage.getItem('doctorMobile') || '').replace(/^\+?91\s*/, ''),
+      mobileNumber: (profile.mobileNumber || getTabSessionItem('doctorMobile') || '').replace(/^\+?91\s*/, ''),
       gender: profile.gender || 'MALE',
       email: profile.email || '',
       qualification: profile.qualification || '',
@@ -585,7 +590,7 @@ export class DoctorProfileComponent implements OnInit {
 
   private getStoredPortalState(): any {
     try {
-      const raw = localStorage.getItem('doctorPortalState');
+      const raw = getTabSessionItem('doctorPortalState');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -807,7 +812,7 @@ export class DoctorProfileComponent implements OnInit {
         this.existingProfile = { ...this.existingProfile, profilePhotoUrl: null };
       }
       const currentState = this.getStoredPortalState() || {};
-      localStorage.setItem('doctorPortalState', JSON.stringify({
+      setTabSessionItem('doctorPortalState', JSON.stringify({
         ...currentState,
         registrationStatus: 'APPROVED',
         isProfileComplete: true,
@@ -815,7 +820,7 @@ export class DoctorProfileComponent implements OnInit {
       }));
 
       try {
-        const cleanMobile = (localStorage.getItem('doctorMobile') || String(raw.mobileNumber || '')).replace(/\D/g, '');
+        const cleanMobile = (getTabSessionItem('doctorMobile') || String(raw.mobileNumber || '')).replace(/\D/g, '');
         if (cleanMobile) {
           const prevRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
           const prevParsed = prevRaw ? JSON.parse(prevRaw) : {};
@@ -841,7 +846,7 @@ export class DoctorProfileComponent implements OnInit {
 
     const nextStatus = 'PENDING';
     const currentState = this.getStoredPortalState() || {};
-    localStorage.setItem('doctorPortalState', JSON.stringify({
+    setTabSessionItem('doctorPortalState', JSON.stringify({
       ...currentState,
       registrationStatus: nextStatus,
       isProfileComplete: true,
@@ -850,7 +855,7 @@ export class DoctorProfileComponent implements OnInit {
       message: 'Your doctor profile has been submitted for administrator review and approval.'
     }));
 
-    const mobDigits = (localStorage.getItem('doctorMobile') || String(raw.mobileNumber || '')).replace(/\D/g, '').slice(-10);
+    const mobDigits = (getTabSessionItem('doctorMobile') || String(raw.mobileNumber || '')).replace(/\D/g, '').slice(-10);
     this.doctorService.markDoctorResubmitted(this.existingProfile?.id, mobDigits);
 
     // Register into Admin Approvals queue so Admin sees this doctor immediately in Doctor Approvals
@@ -903,9 +908,9 @@ export class DoctorProfileComponent implements OnInit {
   }
 
   returnToLogin(): void {
-    // Clear temporary registration session so doctor cannot enter workspace before Admin accepts
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('accessToken');
+    // Clear temporary registration session in this tab so doctor cannot enter workspace before Admin accepts
+    removeTabSessionItem('isLoggedIn');
+    removeTabSessionItem('accessToken');
     this.commonService.showAuth = true;
     this.router.navigate(['/pages/login-boxed'], {
       queryParams: {

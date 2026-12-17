@@ -4,6 +4,11 @@ import { Router, RouterModule } from '@angular/router';
 import { CommonService } from '../../services/common.service';
 import { DoctorService } from '../../services/doctor.service';
 import {
+  clearTabSession,
+  getTabSessionItem,
+  setTabSessionItem
+} from '../../core/utils/tab-session.util';
+import {
   ConsultationRecord,
   DoctorDashboardResponse,
   DoctorProfileData,
@@ -347,7 +352,7 @@ export class DoctorPortalComponent implements OnInit {
     private router: Router,
     public commonService: CommonService,
     private doctorService: DoctorService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadStoredSession();
@@ -355,10 +360,10 @@ export class DoctorPortalComponent implements OnInit {
   }
 
   private loadStoredSession(): void {
-    this.countryCode = localStorage.getItem('doctorCountryCode') || '91';
-    this.mobileNumber = localStorage.getItem('doctorMobile') || '';
+    this.countryCode = getTabSessionItem('doctorCountryCode') || '91';
+    this.mobileNumber = getTabSessionItem('doctorMobile') || '';
 
-    const rawState = localStorage.getItem('doctorPortalState');
+    const rawState = getTabSessionItem('doctorPortalState');
     if (rawState) {
       try {
         const parsed = JSON.parse(rawState);
@@ -409,7 +414,7 @@ export class DoctorPortalComponent implements OnInit {
           isProfileVerified: isApproved,
           isProfileComplete: regStatus !== 'NOT_REGISTERED'
         };
-        localStorage.setItem('doctorPortalState', JSON.stringify(this.portalState));
+        setTabSessionItem('doctorPortalState', JSON.stringify(this.portalState));
       }
 
       if (!isApproved) {
@@ -580,7 +585,7 @@ export class DoctorPortalComponent implements OnInit {
       return;
     }
     this.isLoggingOut = true;
-    const token = localStorage.getItem('accessToken') || '';
+    const token = getTabSessionItem('accessToken') || '';
     if (token) {
       this.commonService.LogoutDoctor(token).subscribe({
         next: () => this.clearDoctorSession(),
@@ -592,19 +597,7 @@ export class DoctorPortalComponent implements OnInit {
   }
 
   private clearDoctorSession(): void {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('hospitalAccessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('doctor_token');
-    localStorage.removeItem('tempDoctorToken');
-    sessionStorage.removeItem('accessToken');
-    sessionStorage.removeItem('refreshToken');
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('doctorPortalState');
-    localStorage.removeItem('doctorMobile');
-    localStorage.removeItem('doctorCountryCode');
-    localStorage.removeItem('doctorLoginExpiresIn');
+    clearTabSession();
     this.isLoggingOut = false;
     this.router.navigate(['/pages/login-boxed']);
   }

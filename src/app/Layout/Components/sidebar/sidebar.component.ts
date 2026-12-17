@@ -6,6 +6,7 @@ import { ConfigState } from '../../../ThemeOptions/store/config.state';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WebapiService } from '../../../services/webapi.service';
 import { DoctorService } from '../../../services/doctor.service';
+import { clearTabSession, getTabSessionItem } from '../../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-sidebar',
@@ -80,6 +81,7 @@ import { DoctorService } from '../../../services/doctor.service';
 
     :host ::ng-deep .v-sidebar-menu {
       width: 100% !important;
+      padding: 6px 0 16px 0 !important;
       overflow-x: hidden !important;
     }
 
@@ -133,8 +135,8 @@ import { DoctorService } from '../../../services/doctor.service';
     /* ---- Sidebar item links: Expanded mode ---- */
     :host-context(.app-container:not(.closed-sidebar)) ::ng-deep .vsm-list .vsm-item,
     :host-context(.app-container:not(.closed-sidebar)) ::ng-deep .vsm-item {
-      margin: 2px 14px !important;
-      width: calc(100% - 28px) !important;
+      margin: 2px 12px !important;
+      width: calc(100% - 24px) !important;
       height: 40px !important;
       box-sizing: border-box !important;
     }
@@ -143,10 +145,10 @@ import { DoctorService } from '../../../services/doctor.service';
       width: 100% !important;
       height: 40px !important;
       border-radius: 12px !important;
-      gap: 12px !important;
+      gap: 10px !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
-      padding: 8px 14px !important;
+      padding: 8px 12px !important;
       box-sizing: border-box !important;
       color: #334155 !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
@@ -156,6 +158,7 @@ import { DoctorService } from '../../../services/doctor.service';
       transition: all 0.2s ease !important;
       display: flex !important;
       align-items: center !important;
+      justify-content: flex-start !important;
     }
 
     :host ::ng-deep .vsm-list .vsm-icon {
@@ -176,6 +179,10 @@ import { DoctorService } from '../../../services/doctor.service';
       letter-spacing: -0.15px !important;
       transform: rotate(0deg) !important;
       opacity: 1 !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
       display: inline-flex !important;
       align-items: center !important;
       transition: all 0.2s ease !important;
@@ -427,15 +434,28 @@ import { DoctorService } from '../../../services/doctor.service';
       }
     }
 
+    .vsm-link-disabled .vsm-icon-svg,
+    .vsm-link-disabled .vsm-icon,
+    .vsm-link-disabled .vsm-title {
+      opacity: 0.48 !important;
+    }
+
     .vsm-locked-badge {
-      margin-left: auto;
-      font-size: 10px;
-      font-weight: 700;
-      color: #DC2626;
-      background: #FEE2E2;
-      padding: 2px 7px;
-      border-radius: 999px;
-      flex-shrink: 0;
+      margin-left: auto !important;
+      flex: 0 0 auto !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 10px !important;
+      font-weight: 700 !important;
+      line-height: 1.2 !important;
+      height: auto !important;
+      color: #DC2626 !important;
+      background: #FEE2E2 !important;
+      border: 1px solid #FECACA !important;
+      padding: 3px 8px !important;
+      border-radius: 999px !important;
+      white-space: nowrap !important;
     }
 
     :host-context(.closed-sidebar:not(.closed-sidebar-open)) .vsm-locked-badge {
@@ -629,10 +649,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   loadAdminProfile(): void {
     try {
-      const token = localStorage.getItem('accessToken') || '';
-      const userRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
-      const storedEmail = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();
-      const profileStr = localStorage.getItem('adminProfile');
+      const token = getTabSessionItem('accessToken') || '';
+      const userRole = (getTabSessionItem('userRole') || '').trim().toUpperCase();
+      const storedEmail = (getTabSessionItem('adminEmail') || '').trim().toLowerCase();
+      const profileStr = getTabSessionItem('adminProfile');
       let profile: any = null;
       if (profileStr) {
         try {
@@ -663,9 +683,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       if (userRole === 'HOSPITAL_ADMIN' || (hasHospitalRole && !storedEmail)) {
         this.isHospitalPortal = true;
         this.isDoctorPortal = false;
-        const countryCode = localStorage.getItem('hospitalCountryCode') || '91';
-        const mobile = localStorage.getItem('hospitalAdminMobile') || '';
-        const rawAdminName = (localStorage.getItem('hospitalAdminName') || localStorage.getItem('hospitalName') || 'Hospital Admin').trim();
+        const countryCode = getTabSessionItem('hospitalCountryCode') || '91';
+        const mobile = getTabSessionItem('hospitalAdminMobile') || '';
+        const rawAdminName = (getTabSessionItem('hospitalAdminName') || getTabSessionItem('hospitalName') || 'Hospital Admin').trim();
         const hospAdminName = rawAdminName.toLowerCase() === 'hospital adin' ? 'Hospital Admin' : rawAdminName;
         const displayMobile = mobile ? `+${countryCode} ${mobile}` : (decodedJwt?.preferred_username || 'Hospital Portal');
 
@@ -730,8 +750,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
       if (userRole === 'DOCTOR' || (hasDoctorRole && !storedEmail)) {
         this.isDoctorPortal = true;
-        const countryCode = localStorage.getItem('doctorCountryCode') || '91';
-        const mobile = localStorage.getItem('doctorMobile') || '';
+        const countryCode = getTabSessionItem('doctorCountryCode') || '91';
+        const mobile = getTabSessionItem('doctorMobile') || '';
         const displayMobile = mobile ? `+${countryCode} ${mobile}` : (decodedJwt?.preferred_username || 'Doctor Account');
 
         this.adminName = 'Doctor Portal';
@@ -854,7 +874,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (this.isLoggingOut) return;
     this.isLoggingOut = true;
 
-    const token = localStorage.getItem('accessToken') || '';
+    const token = getTabSessionItem('accessToken') || '';
 
     if (token) {
       const logoutCall$ = this.isHospitalPortal
@@ -880,31 +900,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private cleanupAndRedirect(): void {
     this.isLoggingOut = false;
     this.doctorService.clearHospitalLicenseStatus();
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('hospitalAccessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('tempDoctorToken');
-    localStorage.removeItem('doctor_token');
-    localStorage.removeItem('tokenType');
-    localStorage.removeItem('expiresIn');
-    localStorage.removeItem('adminProfile');
-    localStorage.removeItem('adminEmail');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('doctorPortalState');
-    localStorage.removeItem('doctorMobile');
-    localStorage.removeItem('doctorCountryCode');
-    localStorage.removeItem('doctorLoginExpiresIn');
-    localStorage.removeItem('hospitalPortalState');
-    localStorage.removeItem('hospitalId');
-    localStorage.removeItem('employeeId');
-    localStorage.removeItem('hospitalName');
-    localStorage.removeItem('hospitalAdminName');
-    localStorage.removeItem('hospitalAdminMobile');
-    localStorage.removeItem('hospitalCountryCode');
-    sessionStorage.removeItem('accessToken');
-    sessionStorage.removeItem('hospitalAccessToken');
-    sessionStorage.removeItem('refreshToken');
+    clearTabSession();
     this.router.navigate(['/pages/login-boxed']);
   }
 }

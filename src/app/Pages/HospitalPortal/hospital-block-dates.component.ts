@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { CommonService } from '../../services/common.service';
 import { DoctorService } from '../../services/doctor.service';
 import { BlockDateEntry, DoctorProfileData } from '../../core/models/doctor-api.models';
+import { getTabSessionItem } from '../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-hospital-block-dates',
@@ -167,8 +168,8 @@ export class HospitalBlockDatesComponent implements OnInit {
   }
 
   private async tryHospitalScopedAdminFallback(target: DoctorProfileData[]): Promise<void> {
-    const currentHospId = Number(localStorage.getItem('hospitalId') || 0);
-    const currentHospName = (localStorage.getItem('hospitalName') || '').trim().toLowerCase();
+    const currentHospId = Number(getTabSessionItem('hospitalId') || 0);
+    const currentHospName = (getTabSessionItem('hospitalName') || '').trim().toLowerCase();
     if (!currentHospId && !currentHospName) return;
 
     try {

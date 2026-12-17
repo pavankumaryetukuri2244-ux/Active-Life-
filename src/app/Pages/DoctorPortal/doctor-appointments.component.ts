@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
+import { getTabSessionItem } from '../../core/utils/tab-session.util';
 import {
   BlockDateEntry,
   DoctorProfileData,
@@ -590,7 +591,7 @@ export class DoctorAppointmentsComponent implements OnInit {
     }
 
     if (profileRes.success && profileRes.data) {
-      const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+      const cleanMobile = (getTabSessionItem('doctorMobile') || '').replace(/\D/g, '');
       const localApproval =
         localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
         localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
@@ -739,7 +740,7 @@ export class DoctorAppointmentsComponent implements OnInit {
     this.addHospitalNamesToSet(listSet, profileAny?.selectedHospitals);
     this.addHospitalNamesToSet(listSet, this.scheduleHospitalsFromApi);
 
-    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+    const cleanMobile = (getTabSessionItem('doctorMobile') || '').replace(/\D/g, '');
     const localProfileRaw = localStorage.getItem(`doctor_profile_${cleanMobile}`);
     if (localProfileRaw) {
       try {
@@ -754,7 +755,7 @@ export class DoctorAppointmentsComponent implements OnInit {
   }
 
   private getSessionHospitalsStorageKey(): string {
-    const cleanMobile = (localStorage.getItem('doctorMobile') || this.loadedProfile?.mobileNumber || '').replace(/\D/g, '');
+    const cleanMobile = (getTabSessionItem('doctorMobile') || this.loadedProfile?.mobileNumber || '').replace(/\D/g, '');
     return `doctor_session_hospitals_${cleanMobile || this.doctorId || 'default'}`;
   }
 

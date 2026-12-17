@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
+import { getTabSessionItem } from '../../core/utils/tab-session.util';
 import {
   ConsultationRecord,
   PrescriptionMedicineInput
@@ -281,14 +282,14 @@ export class DoctorPrescriptionsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const cleanMobile = (localStorage.getItem('doctorMobile') || '').replace(/\D/g, '');
+    const cleanMobile = (getTabSessionItem('doctorMobile') || '').replace(/\D/g, '');
     const localApproval =
       localStorage.getItem(`doctor_approved_${cleanMobile}`) ||
       localStorage.getItem(`doctor_approved_91${cleanMobile}`) ||
       localStorage.getItem(`doctor_approved_+91${cleanMobile}`);
 
     let rawState: any = null;
-    try { rawState = JSON.parse(localStorage.getItem('doctorPortalState') || '{}'); } catch {}
+    try { rawState = JSON.parse(getTabSessionItem('doctorPortalState') || '{}'); } catch {}
     const isApproved = (rawState?.registrationStatus || '').toUpperCase() === 'APPROVED' || rawState?.isProfileVerified || localApproval === 'APPROVED';
 
     const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });

@@ -6,6 +6,12 @@ import { CommonService } from '../../../services/common.service';
 import { WebapiService } from '../../../services/webapi.service';
 import { DoctorService } from '../../../services/doctor.service';
 import { FALLBACK_DOCTOR_AUTH_TOKEN } from '../../../core/models/doctor-api.models';
+import {
+  TAB_SESSION_KEYS,
+  getTabSessionItem,
+  removeTabSessionItem,
+  setTabSessionItem
+} from '../../../core/utils/tab-session.util';
 
 @Component({
   selector: 'app-login-boxed',
@@ -1494,13 +1500,13 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     });
     this.applyPortalValidators();
 
-    // Auto-redirect to dashboard if session already active
+    // Auto-redirect to dashboard if session already active in THIS browser tab
     try {
-      const token = localStorage.getItem('accessToken');
+      const token = getTabSessionItem('accessToken');
       const hasToken = !!token && token !== 'null' && token !== 'undefined' && token.trim().length > 10;
-      if (localStorage.getItem('isLoggedIn') === 'true' || hasToken) {
-        const email = (localStorage.getItem('adminEmail') || '').trim().toLowerCase();
-        const savedRole = (localStorage.getItem('userRole') || '').trim().toUpperCase();
+      if (getTabSessionItem('isLoggedIn') === 'true' || hasToken) {
+        const email = (getTabSessionItem('adminEmail') || '').trim().toLowerCase();
+        const savedRole = (getTabSessionItem('userRole') || '').trim().toUpperCase();
         let hasDoctorJwtRole = false;
         let hasHospitalJwtRole = false;
         if (hasToken && token && token.includes('.')) {
@@ -1650,19 +1656,17 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   private safeSetLocalStorage(key: string, value: string): void {
+    if (TAB_SESSION_KEYS.includes(key)) {
+      setTabSessionItem(key, value);
+      return;
+    }
     try {
       localStorage.setItem(key, value);
     } catch {
       this.pruneLocalStorageForAuth(key);
       try {
         localStorage.setItem(key, value);
-      } catch {
-        if (key === 'accessToken' || key === 'refreshToken' || key === 'isLoggedIn' || key === 'userRole') {
-          try {
-            sessionStorage.setItem(key, value);
-          } catch { }
-        }
-      }
+      } catch { }
     }
   }
 
@@ -1723,12 +1727,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           const expiresIn = response.data?.expiresIn != null ? String(response.data.expiresIn) : '43200';
           const enteredEmail = emailInput.toLowerCase();
 
-          // Clear any previous Doctor session keys
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('doctorPortalState');
-          localStorage.removeItem('doctorMobile');
-          localStorage.removeItem('doctorCountryCode');
-          localStorage.removeItem('doctorLoginExpiresIn');
+          // Clear any previous Doctor / Hospital Admin session keys in this tab
+          removeTabSessionItem('refreshToken');
+          removeTabSessionItem('doctorPortalState');
+          removeTabSessionItem('doctorMobile');
+          removeTabSessionItem('doctorCountryCode');
+          removeTabSessionItem('doctorLoginExpiresIn');
+          removeTabSessionItem('hospitalAccessToken');
+          removeTabSessionItem('hospitalPortalState');
+          removeTabSessionItem('hospitalId');
+          removeTabSessionItem('employeeId');
+          removeTabSessionItem('hospitalName');
+          removeTabSessionItem('hospitalAdminName');
+          removeTabSessionItem('hospitalAdminMobile');
+          removeTabSessionItem('hospitalCountryCode');
 
           this.safeSetLocalStorage('isLoggedIn', 'true');
           this.safeSetLocalStorage('accessToken', accessToken);
@@ -1951,12 +1963,12 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
     const tenDigitMobile = mobileNumber.replace(/\D/g, '').slice(-10);
 
-    // Clear any stale Hospital Admin / Super Admin session keys so doctorService.getToken() uses this doctor's token
-    localStorage.removeItem('hospitalAccessToken');
-    localStorage.removeItem('hospitalId');
-    localStorage.removeItem('hospitalPortalState');
-    localStorage.removeItem('adminEmail');
-    localStorage.removeItem('adminProfile');
+    // Clear any stale Hospital Admin / Super Admin session keys in this tab so doctorService.getToken() uses this doctor's token
+    removeTabSessionItem('hospitalAccessToken');
+    removeTabSessionItem('hospitalId');
+    removeTabSessionItem('hospitalPortalState');
+    removeTabSessionItem('adminEmail');
+    removeTabSessionItem('adminProfile');
     this.safeSetLocalStorage('userRole', 'DOCTOR');
     this.hasExistingBackendProfile = false;
     this.lastBackendDoctorProfile = null;
@@ -2003,8 +2015,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }
     // ── SCENARIO 2: REJECTED → open profile modal pre-filled for direct resubmission ─
     else if (isRejected) {
-      localStorage.removeItem('isLoggedIn');
-      localStorage.removeItem('accessToken');
+      removeTabSessionItem('isLoggedIn');
+      removeTabSessionItem('accessToken');
       if (this.CF) { this.CF.showAuth = true; }
       this.openDoctorProfileStepPreFilled(tenDigitMobile, rejectionReason);
       this.cdr.detectChanges();
@@ -2021,8 +2033,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     }
     // ── SCENARIO 4: PENDING / SUBMITTED IN USER OR WEB PORTAL → show Submitted Status screen ─
     else {
-      localStorage.removeItem('isLoggedIn');
-      localStorage.removeItem('accessToken');
+      removeTabSessionItem('isLoggedIn');
+      removeTabSessionItem('accessToken');
       if (this.CF) { this.CF.showAuth = true; }
       this.doctorPhone = tenDigitMobile;
       this.docProfileSubmittedData = backendProfile || pendingEntry || null;
@@ -2051,19 +2063,19 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       steps: Array.isArray(backendProfile?.steps) ? backendProfile.steps : (Array.isArray(data?.steps) ? data.steps : [])
     };
 
-    // Clear any previous Admin or Hospital Admin session keys
-    localStorage.removeItem('adminEmail');
-    localStorage.removeItem('adminProfile');
-    localStorage.removeItem('lastKnownPassword');
-    localStorage.removeItem('hospitalAccessToken');
-    localStorage.removeItem('hospitalId');
-    localStorage.removeItem('hospitalName');
-    localStorage.removeItem('hospitalAdminName');
-    localStorage.removeItem('hospitalAdminMobile');
-    localStorage.removeItem('hospitalCountryCode');
-    localStorage.removeItem('hospitalPortalState');
-    localStorage.removeItem('tempDoctorToken');
-    localStorage.removeItem('doctor_token');
+    // Clear any previous Admin or Hospital Admin session keys in this tab
+    removeTabSessionItem('adminEmail');
+    removeTabSessionItem('adminProfile');
+    removeTabSessionItem('lastKnownPassword');
+    removeTabSessionItem('hospitalAccessToken');
+    removeTabSessionItem('hospitalId');
+    removeTabSessionItem('hospitalName');
+    removeTabSessionItem('hospitalAdminName');
+    removeTabSessionItem('hospitalAdminMobile');
+    removeTabSessionItem('hospitalCountryCode');
+    removeTabSessionItem('hospitalPortalState');
+    removeTabSessionItem('tempDoctorToken');
+    removeTabSessionItem('doctor_token');
 
     // Store Doctor Session and generated JWT token
     this.safeSetLocalStorage('isLoggedIn', 'true');
@@ -2129,20 +2141,20 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
         const rawAdminName = String(data?.name || 'Hospital Admin').trim();
         const adminName = rawAdminName.toLowerCase() === 'hospital adin' ? 'Hospital Admin' : rawAdminName;
 
-        // Clear any previous Admin, Doctor, or stale Hospital session keys
-        localStorage.removeItem('adminEmail');
-        localStorage.removeItem('adminProfile');
-        localStorage.removeItem('lastKnownPassword');
-        localStorage.removeItem('doctorPortalState');
-        localStorage.removeItem('doctorMobile');
-        localStorage.removeItem('doctorCountryCode');
-        localStorage.removeItem('doctorLoginExpiresIn');
-        localStorage.removeItem('tempDoctorToken');
-        localStorage.removeItem('doctor_token');
-        localStorage.removeItem('hospitalId');
-        localStorage.removeItem('employeeId');
-        localStorage.removeItem('hospitalName');
-        localStorage.removeItem('hospitalPortalState');
+        // Clear any previous Admin, Doctor, or stale Hospital session keys in this tab
+        removeTabSessionItem('adminEmail');
+        removeTabSessionItem('adminProfile');
+        removeTabSessionItem('lastKnownPassword');
+        removeTabSessionItem('doctorPortalState');
+        removeTabSessionItem('doctorMobile');
+        removeTabSessionItem('doctorCountryCode');
+        removeTabSessionItem('doctorLoginExpiresIn');
+        removeTabSessionItem('tempDoctorToken');
+        removeTabSessionItem('doctor_token');
+        removeTabSessionItem('hospitalId');
+        removeTabSessionItem('employeeId');
+        removeTabSessionItem('hospitalName');
+        removeTabSessionItem('hospitalPortalState');
 
         // Store Hospital Admin session
         this.safeSetLocalStorage('isLoggedIn', 'true');
@@ -3000,7 +3012,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     this.docProfileFormError = '';
 
     // 1. Mandatory Form Validations
-    const rawMobileDigits = (this.doctorPhone || localStorage.getItem('doctorMobile') || '').replace(/\D/g, '').trim();
+    const rawMobileDigits = (this.doctorPhone || getTabSessionItem('doctorMobile') || '').replace(/\D/g, '').trim();
     const tenDigitMobile = rawMobileDigits.slice(-10);
     if (!tenDigitMobile || tenDigitMobile.length !== 10 || !/^[6-9]\d{9}$/.test(tenDigitMobile)) {
       this.docProfileFormError = 'Invalid mobile number. Mobile number must be 10 digits starting with 6, 7, 8, or 9.';
@@ -3268,7 +3280,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       }
 
       // 3. Ensure we have the active JWT token for this specific doctor's account
-      let activeDoctorToken = (localStorage.getItem('tempDoctorToken') || localStorage.getItem('doctor_token') || '').trim();
+      let activeDoctorToken = (getTabSessionItem('tempDoctorToken') || getTabSessionItem('doctor_token') || '').trim();
       if (!activeDoctorToken && this.docNewPassword && cleanMobile) {
         try {
           const loginAuth: any = await firstValueFrom(
@@ -3282,8 +3294,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
           const retrieved = (loginAuth?.data?.accessToken || loginAuth?.accessToken || '').trim();
           if (retrieved) {
             activeDoctorToken = retrieved;
-            localStorage.setItem('tempDoctorToken', retrieved);
-            localStorage.setItem('doctor_token', retrieved);
+            setTabSessionItem('tempDoctorToken', retrieved);
+            setTabSessionItem('doctor_token', retrieved);
           }
         } catch (loginErr) {
           console.warn('Auto-login before profile submit notice:', loginErr);
@@ -3296,9 +3308,9 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       }
 
       // Strictly clear login session flag so doctor cannot bypass admin approval, and clear any stale hospital token
-      localStorage.removeItem('isLoggedIn');
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('hospitalAccessToken');
+      removeTabSessionItem('isLoggedIn');
+      removeTabSessionItem('accessToken');
+      removeTabSessionItem('hospitalAccessToken');
       if (this.CF) {
         this.CF.showAuth = true;
       }
@@ -3858,7 +3870,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
     const parsed = this.parseDoctorPhone(rawLoginId);
     const cleanMobile = parsed ? parsed.mobileNumber : rawLoginId.replace(/\D/g, '').slice(-10);
 
-    const token = (localStorage.getItem('tempDoctorToken') || localStorage.getItem('doctor_token') || '').trim();
+    const token = (getTabSessionItem('tempDoctorToken') || getTabSessionItem('doctor_token') || '').trim();
     let backendProfile: any = null;
     if (token) {
       try {
@@ -3890,8 +3902,8 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
 
   async checkDoctorApprovalStatusInModal(): Promise<void> {
     this.isRefreshingModalApproval = true;
-    const cleanMobile = (this.doctorPhone || localStorage.getItem('doctorMobile') || '').replace(/\D/g, '').slice(-10);
-    const token = (localStorage.getItem('tempDoctorToken') || localStorage.getItem('doctor_token') || '').trim();
+    const cleanMobile = (this.doctorPhone || getTabSessionItem('doctorMobile') || '').replace(/\D/g, '').slice(-10);
+    const token = (getTabSessionItem('tempDoctorToken') || getTabSessionItem('doctor_token') || '').trim();
 
     let backendProfile: any = null;
     if (token) {
@@ -3924,7 +3936,7 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   proceedToSignInFromModal(): void {
-    const phone = (this.doctorPhone || localStorage.getItem('doctorMobile') || '').replace(/\D/g, '').slice(-10);
+    const phone = (this.doctorPhone || getTabSessionItem('doctorMobile') || '').replace(/\D/g, '').slice(-10);
     this.closeDoctorRegisterModal();
     if (phone) {
       this.Form.patchValue({

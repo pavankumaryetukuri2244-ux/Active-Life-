@@ -6,6 +6,7 @@ import { NgbModal, NgbModalConfig } from '@ng-bootstrap/ng-bootstrap';
 import { Observable } from 'rxjs/internal/Observable';
 import Swal from "sweetalert2";
 import { StorageService } from './storage.service';
+import { TAB_SESSION_KEYS } from '../core/utils/tab-session.util';
 import { filter } from 'rxjs/internal/operators/filter';
 import { pluck } from 'rxjs/internal/operators/pluck';
 import { startWith } from 'rxjs/internal/operators/startWith';
@@ -51,7 +52,7 @@ export class CommonService {
     this.isBrowser = isPlatformBrowser(platformId);
     config.backdrop = "static";
     config.keyboard = false;
-    this.isLoggedIn$ = this.GetLS$(this.Token, "localStorage").pipe(map(o => (o && o !== 'null') ? true : false))    
+    this.isLoggedIn$ = this.GetLS$(this.Token, "sessionStorage").pipe(map(o => (o && o !== 'null') ? true : false))    
   }
 
   // ==========================================
@@ -560,15 +561,17 @@ export class CommonService {
     }
     return JSON.parse(o.join(""));
   }
-  // LOCALSTORAGE
+  // SESSION / LOCAL STORAGE (session keys isolated per browser tab via sessionStorage)
   public GetLS$(key: any, storageArea: any = "localStorage"): Observable<any> {
+    const resolvedArea = TAB_SESSION_KEYS.includes(String(key)) ? "sessionStorage" : storageArea;
     let LData$: Observable<any>;
     LData$ = this.storageService.storageChange$.pipe(filter((o: any) => o.key === key), pluck("value"));
-    const D: any = (this.isBrowser) ? this.storageService.getStorageItem({ key, storageArea }) : null;
+    const D: any = (this.isBrowser) ? this.storageService.getStorageItem({ key, storageArea: resolvedArea }) : null;
     return LData$ = LData$.pipe(startWith((D) ? D : null))
   }
   public SetLS$(key: string, value: string, storageArea: any = "localStorage"): void {
-    this.storageService.setStorageItem({ key, value, storageArea });
+    const resolvedArea = TAB_SESSION_KEYS.includes(String(key)) ? "sessionStorage" : storageArea;
+    this.storageService.setStorageItem({ key, value, storageArea: resolvedArea });
   }
   logout() {
     Swal.fire({

@@ -42,9 +42,9 @@
                  routerLinkActive="active-item"
                  [routerLinkActiveOptions]="{exact: true}"
                  class="vsm-link d-flex align-items-center"
+                 [class.vsm-link-disabled]="isHospitalMenuDisabled(item)"
                  [attr.aria-disabled]="isHospitalMenuDisabled(item) ? 'true' : null"
                  [attr.tabindex]="isHospitalMenuDisabled(item) ? '-1' : null"
-                 [style.opacity]="isHospitalMenuDisabled(item) ? '0.45' : null"
                  [style.pointer-events]="isHospitalMenuDisabled(item) ? 'none' : null"
                  (click)="isHospitalMenuDisabled(item) ? $event.preventDefault() : selectDashboard()">
                 <!-- Render Premium SVGs for all menu items -->
