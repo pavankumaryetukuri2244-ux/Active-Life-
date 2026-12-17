@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { CommonService } from './common.service';
 import { getTabSessionItem, setTabSessionItem } from '../core/utils/tab-session.util';
+import { BACKEND_UNREACHABLE_MESSAGE, sanitizeApiErrorMessage } from '../core/utils/api-error.util';
 import {
   ApiResponse,
   BlockDateEntry,
@@ -306,15 +307,16 @@ export class DoctorService {
   private mapHttpError<T = any>(err: any, fallbackMessage: string): ServiceResult<T> {
     if (err instanceof HttpErrorResponse || typeof err?.status === 'number') {
       const httpStatus = err.status;
-      const body = err?.error || {};
-      const backendMsg = body?.message || err?.message;
+      const body = (err?.error && typeof err.error === 'object') ? err.error : {};
+      const safeFallback = sanitizeApiErrorMessage(fallbackMessage, httpStatus);
+      const backendMsg = sanitizeApiErrorMessage(body?.message || err?.message, httpStatus, safeFallback);
       const fieldErrors = body?.validationErrors || body?.errors || null;
 
-      if (httpStatus === 0) {
+      if (httpStatus === 0 || httpStatus === 502 || httpStatus === 503 || httpStatus === 504) {
         return {
           success: false,
-          status: 0,
-          message: 'No internet connection or backend server unreachable. Please try again.'
+          status: httpStatus,
+          message: BACKEND_UNREACHABLE_MESSAGE
         };
       }
       const lowerBackendMsg = String(backendMsg || '').toLowerCase();
@@ -362,7 +364,7 @@ export class DoctorService {
         return {
           success: false,
           status: 404,
-          message: backendMsg || fallbackMessage,
+          message: backendMsg || safeFallback,
           errors: fieldErrors
         };
       }
@@ -395,7 +397,7 @@ export class DoctorService {
         return {
           success: false,
           status: httpStatus,
-          message: backendMsg || 'Server is temporarily unavailable. Please try again shortly.'
+          message: BACKEND_UNREACHABLE_MESSAGE
         };
       }
 
@@ -403,14 +405,14 @@ export class DoctorService {
         success: false,
         status: httpStatus,
         errorCode: body?.errorCode,
-        message: backendMsg || fallbackMessage,
+        message: backendMsg || safeFallback,
         errors: fieldErrors
       };
     }
 
     return {
       success: false,
-      message: err?.message || fallbackMessage
+      message: sanitizeApiErrorMessage(err?.message, err?.status, fallbackMessage)
     };
   }
 
@@ -475,6 +477,39 @@ export class DoctorService {
       };
     } catch (err) {
       return this.mapHttpError(err, 'Failed to load state medical councils from master data.');
+    }
+  }
+
+  async getMasterDataHospitalTypes(): Promise<ServiceResult<Array<{ id: number; name: string }>>> {
+    try {
+      const res = await this.fetchMasterDataAll<MasterDataResponse & Record<string, any>>();
+      const dataObj: any = res?.data || {};
+      const rawTypes: any[] = Array.isArray(dataObj.hospitalTypes)
+        ? dataObj.hospitalTypes
+        : (Array.isArray(dataObj.hospital_types) ? dataObj.hospital_types : []);
+
+      const seenIds = new Set<number>();
+      const seenNames = new Set<string>();
+      const hospitalTypes: Array<{ id: number; name: string }> = [];
+
+      for (const item of rawTypes) {
+        const id = Number(item?.id ?? item?.typeId ?? item?.hospitalTypeId ?? 0);
+        const name = String(item?.name ?? item?.typeName ?? item?.hospitalTypeName ?? item?.categoryName ?? item?.displayName ?? '').trim();
+        const key = name.toLowerCase();
+        if (!id || !name || seenIds.has(id) || seenNames.has(key)) continue;
+        seenIds.add(id);
+        seenNames.add(key);
+        hospitalTypes.push({ id, name });
+      }
+
+      return {
+        success: this.isApiSuccess(res),
+        data: hospitalTypes,
+        message: res?.message || '',
+        errors: res?.errors || null
+      };
+    } catch (err) {
+      return this.mapHttpError(err, 'Failed to load hospital types from master data.');
     }
   }
 

@@ -13,6 +13,7 @@ import {AppRoutingModule} from './app-routing.module';
 import {CommonModule} from '@angular/common';
 import {HttpClientModule, HTTP_INTERCEPTORS} from '@angular/common/http';
 import {DoctorAuthInterceptor} from './core/interceptors/doctor-auth.interceptor';
+import {ApiErrorSanitizerInterceptor} from './core/interceptors/api-error-sanitizer.interceptor';
 import {ToastrModule} from 'ngx-toastr';
 import {AppComponent} from './app.component';
 import {SpinnerComponent} from './spinner.component';
@@ -86,6 +87,11 @@ import {ThemeOptions} from './theme-options';
     ConfigService,
     ThemeOptions,
     provideCharts(withDefaultRegisterables()),
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: ApiErrorSanitizerInterceptor,
+      multi: true
+    },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: DoctorAuthInterceptor,

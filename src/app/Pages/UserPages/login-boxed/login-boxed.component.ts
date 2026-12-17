@@ -1794,16 +1794,12 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
       error: (error: any) => {
         this.success = false;
         console.error('Admin Login error:', error);
-        if (error?.status === 0) {
-          this.errorMessage = 'Cannot connect to backend server. Please verify backend API status or network.';
-        } else if (error?.status === 504 || error?.name === 'TimeoutError') {
-          this.errorMessage = 'Backend gateway timeout (Server took too long to respond). Please try again.';
-        } else if (error?.status === 502 || error?.status === 503) {
-          this.errorMessage = 'Backend service temporarily unavailable (502/503). Server may be restarting.';
+        if (error?.status === 0 || error?.status === 502 || error?.status === 503 || error?.status === 504 || error?.name === 'TimeoutError') {
+          this.errorMessage = 'Backend server unreachable. Please try again.';
         } else if (error?.status === 401 || error?.status === 400) {
           this.errorMessage = error?.error?.message || 'Invalid email or password. Please check your credentials.';
         } else {
-          this.errorMessage = error?.error?.message || 'Server error. Please try again later.';
+          this.errorMessage = error?.error?.message || 'Backend server unreachable. Please try again.';
         }
         this.cdr.detectChanges();
       }
@@ -2561,17 +2557,14 @@ export class LoginBoxedComponent implements OnInit, OnDestroy {
   }
 
   private getDoctorAuthErrorMessage(err: any, fallback: string, accessContext: string): string {
-    if (err?.status === 0) {
-      return 'Cannot connect to authentication server. Please check your network.';
+    if (err?.status === 0 || err?.status === 502 || err?.status === 503 || err?.status === 504 || err?.name === 'TimeoutError') {
+      return 'Backend server unreachable. Please try again.';
     }
     if (err?.status === 403) {
       return err?.error?.message || err?.error?.data?.message || `Access denied: Role-based access restricted for ${accessContext}.`;
     }
     if (err?.status === 401) {
       return err?.error?.message || err?.error?.data?.message || 'Unauthorized access for DOCTOR role.';
-    }
-    if (err?.name === 'TimeoutError' || err?.status === 504) {
-      return 'Request timed out. Please try again.';
     }
     return err?.error?.data?.message || err?.error?.message || err?.message || fallback;
   }

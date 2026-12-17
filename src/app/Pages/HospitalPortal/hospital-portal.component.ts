@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -24,41 +24,124 @@ import {
       color: #0F172A;
     }
 
+    .hp-light-hero-card {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F4F8FF 55%, #F6F3FF 100%);
+      border: 1px solid #E2E8F0;
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      margin-bottom: 24px;
+    }
+
     .hp-admin-header {
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
       margin-bottom: 20px;
     }
 
+    .hp-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .hp-header-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+    }
+
     .hp-hospital-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%);
-      color: #FFFFFF;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #DBEAFE 0%, #EDE9FE 100%);
+      border: 1px solid #C7D2FE;
+      color: #4338CA;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.12);
+    }
+
+    .hp-hero-greeting {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4F46E5;
+      line-height: 1.25;
+      margin: 0;
     }
 
     .hp-admin-title {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
-      margin: 0 0 2px 0;
-      color: #0369A1 !important;
+      margin: 0;
+      color: #0F172A !important;
       letter-spacing: -0.4px;
       line-height: 1.2;
       text-transform: capitalize;
     }
 
     .hp-admin-subtitle {
-      font-size: 13.5px;
+      font-size: 12.5px;
       font-weight: 500;
       color: #64748B;
-      margin: 0;
+      margin: 2px 0 0 0;
+    }
+
+    .hp-header-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hp-meta-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 8px 14px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+
+    .hp-meta-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hp-meta-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748B;
+      line-height: 1.2;
+    }
+
+    .hp-meta-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #0F172A;
+      line-height: 1.3;
+      white-space: nowrap;
     }
 
     .hp-appt-card {
@@ -193,20 +276,45 @@ import {
     .hp-admin-stat-card {
       background: #FFFFFF;
       border-radius: 14px;
-      border: 1px solid rgba(0, 0, 0, 0.09);
-      padding: 20px 22px;
+      border: 1px solid #E2E8F0;
+      padding: 18px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
       height: 100%;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
+    .hp-admin-stat-card--blue {
+      background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%);
+      border-color: #DBEAFE;
+    }
+
+    .hp-admin-stat-card--violet {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F5F3FF 100%);
+      border-color: #E9D5FF;
+    }
+
+    .hp-admin-stat-card--sky {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0F9FF 100%);
+      border-color: #BAE6FD;
+    }
+
+    .hp-admin-stat-card--mint {
+      background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%);
+      border-color: #A7F3D0;
+    }
+
+    .hp-admin-stat-card--rose {
+      background: linear-gradient(135deg, #FFFFFF 0%, #FEF2F2 100%);
+      border-color: #FECACA;
+    }
+
     .hp-admin-stat-card:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
     }
 
     .hp-admin-stat-info {
@@ -225,11 +333,11 @@ import {
     }
 
     .hp-admin-val {
-      font-size: 24px;
+      font-size: 25px;
       font-weight: 700;
       color: #1E293B;
       margin: 0;
-      line-height: 1.25;
+      line-height: 1.2;
       word-break: break-word;
     }
 
@@ -249,14 +357,13 @@ import {
     }
 
     .hp-admin-icon-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: #FFFFFF;
     }
 
     .hp-tabs {
@@ -344,6 +451,88 @@ import {
       opacity: 0.65;
       cursor: not-allowed;
     }
+
+    .hp-hosp-dropdown {
+      position: relative;
+      width: 100%;
+    }
+
+    .hp-hosp-trigger {
+      width: 100%;
+      min-height: 43px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 14px;
+      color: #0F172A;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .hp-hosp-trigger.open,
+    .hp-hosp-trigger:focus {
+      border-color: #0284C7;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+      outline: none;
+    }
+
+    .hp-hosp-panel {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+      z-index: 50;
+      overflow: hidden;
+    }
+
+    .hp-hosp-search-wrap {
+      padding: 8px;
+      border-bottom: 1px solid #E2E8F0;
+      background: #F8FAFC;
+    }
+
+    .hp-hosp-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .hp-hosp-opt {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      color: #0F172A;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hp-hosp-opt:hover {
+      background: #EFF6FF;
+      color: #0369A1;
+    }
+
+    .hp-hosp-opt.active {
+      background: #E0F2FE;
+      color: #0369A1;
+      font-weight: 600;
+    }
   `]
 })
 export class HospitalPortalComponent implements OnInit, OnDestroy {
@@ -394,13 +583,17 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
   private warningTimer: any = null;
   private warningCountdownInterval: any = null;
 
-  hospitalTypes = [
-    { id: 1, name: 'Multi-Specialty Hospital' },
-    { id: 2, name: 'Specialty Clinic / Nursing Home' },
-    { id: 3, name: 'Diagnostic & Medical Center' },
-    { id: 4, name: 'Maternity & Children Hospital' },
-    { id: 5, name: 'Super-Specialty Hospital' }
-  ];
+  masterHospitals: Array<{ id: number; hospitalName: string; location?: string | null }> = [];
+  isLoadingHospitals = false;
+  hospitalLoadError = '';
+  isHospitalDropdownOpen = false;
+  hospitalSearchTerm = '';
+
+  hospitalTypes: Array<{ id: number; name: string }> = [];
+  isLoadingHospitalTypes = false;
+  hospitalTypeLoadError = '';
+  isHospitalTypeDropdownOpen = false;
+  hospitalTypeSearchTerm = '';
 
   currentYear = new Date().getFullYear();
 
@@ -409,8 +602,139 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private webApiService: WebapiService,
-    private doctorService: DoctorService
+    private doctorService: DoctorService,
+    private elRef: ElementRef
   ) {}
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (this.isHospitalDropdownOpen && !this.elRef.nativeElement.querySelector('.hp-hosp-dropdown')?.contains(event.target as Node)) {
+      this.isHospitalDropdownOpen = false;
+    }
+    if (this.isHospitalTypeDropdownOpen && !this.elRef.nativeElement.querySelector('.hp-type-dropdown')?.contains(event.target as Node)) {
+      this.isHospitalTypeDropdownOpen = false;
+    }
+  }
+
+  get filteredMasterHospitals(): Array<{ id: number; hospitalName: string; location?: string | null }> {
+    const q = (this.hospitalSearchTerm || '').trim().toLowerCase();
+    if (!q) return this.masterHospitals;
+    return this.masterHospitals.filter(h => (h.hospitalName || '').toLowerCase().includes(q));
+  }
+
+  get selectedEditHospitalName(): string {
+    return String(this.editForm?.get('hospitalDetails.name')?.value || '').trim();
+  }
+
+  toggleHospitalDropdown(): void {
+    if (this.isLoadingHospitals && !this.masterHospitals.length) return;
+    this.isHospitalTypeDropdownOpen = false;
+    this.isHospitalDropdownOpen = !this.isHospitalDropdownOpen;
+    if (this.isHospitalDropdownOpen) {
+      this.hospitalSearchTerm = '';
+    }
+  }
+
+  selectMasterHospital(hospitalName: string): void {
+    this.editForm.get('hospitalDetails.name')?.setValue(hospitalName);
+    this.editForm.get('hospitalDetails.name')?.markAsDirty();
+    this.editForm.get('hospitalDetails.name')?.markAsTouched();
+    this.isHospitalDropdownOpen = false;
+    this.hospitalSearchTerm = '';
+  }
+
+  get filteredHospitalTypes(): Array<{ id: number; name: string }> {
+    const q = (this.hospitalTypeSearchTerm || '').trim().toLowerCase();
+    if (!q) return this.hospitalTypes;
+    return this.hospitalTypes.filter(t => (t.name || '').toLowerCase().includes(q));
+  }
+
+  get selectedHospitalTypeLabel(): string {
+    const rawId = this.editForm?.get('hospitalDetails.typeId')?.value;
+    if (rawId !== null && rawId !== undefined && String(rawId).trim() !== '') {
+      const matched = this.hospitalTypes.find(t => String(t.id) === String(rawId));
+      if (matched?.name) return matched.name;
+      const apiTypeName = String(
+        this.cachedProfile?.hospitalDetails?.typeName ||
+        this.cachedProfile?.hospitalDetails?.hospitalTypeName ||
+        this.cachedProfile?.hospitalTypeName ||
+        ''
+      ).trim();
+      if (apiTypeName) return apiTypeName;
+    }
+    return '';
+  }
+
+  toggleHospitalTypeDropdown(): void {
+    if (this.isLoadingHospitalTypes && !this.hospitalTypes.length) return;
+    this.isHospitalDropdownOpen = false;
+    this.isHospitalTypeDropdownOpen = !this.isHospitalTypeDropdownOpen;
+    if (this.isHospitalTypeDropdownOpen) {
+      this.hospitalTypeSearchTerm = '';
+    }
+  }
+
+  selectHospitalType(item: { id: number; name: string }): void {
+    this.editForm.get('hospitalDetails.typeId')?.setValue(item.id);
+    this.editForm.get('hospitalDetails.typeId')?.markAsDirty();
+    this.editForm.get('hospitalDetails.typeId')?.markAsTouched();
+    this.isHospitalTypeDropdownOpen = false;
+    this.hospitalTypeSearchTerm = '';
+  }
+
+  async loadMasterHospitalTypes(): Promise<void> {
+    this.isLoadingHospitalTypes = true;
+    this.hospitalTypeLoadError = '';
+    const res = await this.doctorService.getMasterDataHospitalTypes();
+    this.isLoadingHospitalTypes = false;
+    const apiList = (res.success && Array.isArray(res.data)) ? res.data : [];
+
+    // Keep only API-sourced types (merge master-data/all list + hospital profile API type if returned)
+    const merged = [...apiList];
+    const profileTypeId = Number(
+      this.cachedProfile?.hospitalDetails?.typeId ??
+      this.cachedProfile?.hospitalDetails?.hospitalTypeId ??
+      this.cachedProfile?.hospitalTypeId ??
+      0
+    );
+    const profileTypeName = String(
+      this.cachedProfile?.hospitalDetails?.typeName ??
+      this.cachedProfile?.hospitalDetails?.hospitalTypeName ??
+      this.cachedProfile?.hospitalTypeName ??
+      ''
+    ).trim();
+    if (profileTypeId > 0 && profileTypeName && !merged.some(t => Number(t.id) === profileTypeId)) {
+      merged.push({ id: profileTypeId, name: profileTypeName });
+    }
+
+    this.hospitalTypes = merged;
+    if (!res.success || merged.length === 0) {
+      this.hospitalTypeLoadError = !res.success
+        ? (res.message || 'Unable to load hospital types from master-data API.')
+        : '';
+    }
+  }
+
+  async loadMasterHospitals(): Promise<void> {
+    this.isLoadingHospitals = true;
+    this.hospitalLoadError = '';
+    const res = await this.doctorService.getMasterDataHospitals();
+    this.isLoadingHospitals = false;
+    if (res.success && Array.isArray(res.data)) {
+      const seen = new Set<string>();
+      this.masterHospitals = res.data.filter(h => {
+        const name = (h?.hospitalName || '').trim();
+        if (!name) return false;
+        const key = name.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    } else {
+      this.masterHospitals = [];
+      this.hospitalLoadError = res.message || 'Unable to load hospital names.';
+    }
+  }
 
   ngOnInit(): void {
     this.route.data.subscribe(data => {
@@ -421,6 +745,8 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
     this.initEditForm();
     this.loadSessionAndCachedProfile();
     this.loadHospitalProfile();
+    this.loadMasterHospitals();
+    this.loadMasterHospitalTypes();
     this.checkHospitalLicenseStatus();
   }
 
@@ -700,8 +1026,14 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
       name: rawHospitalName !== undefined ? rawHospitalName : (hospital !== profile ? hospital.name : undefined),
       registrationNumber: hospital.registrationNumber || hospital.registrationNo || hospital.hospitalRegistrationNumber || profile.registrationNumber || profile.registrationNo,
       typeId: hospital.typeId ?? hospital.hospitalTypeId ?? profile.hospitalTypeId,
+      typeName: pickValue(hospital.typeName, hospital.hospitalTypeName, profile.hospitalTypeName, profile.typeName),
       yearOfEstablishment: hospital.yearOfEstablishment ?? hospital.establishedYear ?? profile.yearOfEstablishment
     };
+    const apiTypeId = Number(normalized.hospitalDetails.typeId || 0);
+    const apiTypeName = String(normalized.hospitalDetails.typeName || '').trim();
+    if (apiTypeId > 0 && apiTypeName && !this.hospitalTypes.some(t => Number(t.id) === apiTypeId)) {
+      this.hospitalTypes = [...this.hospitalTypes, { id: apiTypeId, name: apiTypeName }];
+    }
     normalized.address = {
       ...address,
       line1: address.line1 || address.addressLine1 || address.address1 || profile.addressLine1,
@@ -1029,6 +1361,13 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
   }
 
   getHospitalTypeName(): string {
+    const apiName = String(
+      this.cachedProfile?.hospitalDetails?.typeName ??
+      this.cachedProfile?.hospitalDetails?.hospitalTypeName ??
+      this.cachedProfile?.hospitalTypeName ??
+      ''
+    ).trim();
+    if (apiName) return apiName;
     const type = this.cachedProfile?.hospitalDetails?.typeId ?? this.cachedProfile?.hospitalDetails?.type;
     if (type === null || type === undefined || type === '') return '';
     return this.hospitalTypes.find(item => String(item.id) === String(type))?.name || String(type);
@@ -1219,6 +1558,26 @@ export class HospitalPortalComponent implements OnInit, OnDestroy {
         this.errorMsg = err?.error?.message || 'Failed to refresh session token. Please sign in again.';
       }
     });
+  }
+
+  get greetingText(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  get formattedAdminMobile(): string {
+    const raw = (this.adminMobile || '').trim();
+    if (!raw) return '';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 10) {
+      return `+${this.adminCountryCode || '91'} ${digits}`;
+    }
+    if (digits.length === 12 && digits.startsWith('91')) {
+      return `+91 ${digits.slice(2)}`;
+    }
+    return raw.startsWith('+') ? raw : `+${this.adminCountryCode || '91'} ${raw}`;
   }
 
   logoutHospitalSession(): void {

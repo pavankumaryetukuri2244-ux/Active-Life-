@@ -101,6 +101,7 @@ const routes: Routes = [
       { path: 'pages/login-boxed', component: LoginBoxedComponent, data: { extraParameter: '' } },
       { path: 'pages/forgot-password-boxed', component: ForgotPasswordBoxedComponent, data: { extraParameter: '' } },
       { path: 'pages/hospital-register', component: HospitalRegisterComponent, data: { extraParameter: '' } },
+
     ]
   },
   { path: '**', redirectTo: '' }

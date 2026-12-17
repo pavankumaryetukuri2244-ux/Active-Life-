@@ -294,7 +294,10 @@ export class HospitalRegisterComponent implements OnInit {
   isHospitalDropdownOpen = false;
   hospitalSearchTerm = '';
 
-  hospitalTypes = [
+  isHospitalTypeDropdownOpen = false;
+  hospitalTypeSearchTerm = '';
+
+  hospitalTypes: Array<{ id: number; name: string }> = [
     { id: 1, name: 'Multi-Specialty Hospital' },
     { id: 2, name: 'Specialty Clinic / Nursing Home' },
     { id: 3, name: 'Diagnostic & Medical Center' },
@@ -318,6 +321,40 @@ export class HospitalRegisterComponent implements OnInit {
       this.isHospitalDropdownOpen = false;
       this.registerForm.get('hospitalDetails.name')?.markAsTouched();
     }
+    if (this.isHospitalTypeDropdownOpen && !this.elRef.nativeElement.querySelector('.hr-type-dropdown')?.contains(event.target as Node)) {
+      this.isHospitalTypeDropdownOpen = false;
+      this.registerForm.get('hospitalDetails.typeId')?.markAsTouched();
+    }
+  }
+
+  get filteredHospitalTypes(): Array<{ id: number; name: string }> {
+    const q = (this.hospitalTypeSearchTerm || '').trim().toLowerCase();
+    if (!q) return this.hospitalTypes;
+    return this.hospitalTypes.filter(t => (t.name || '').toLowerCase().includes(q));
+  }
+
+  get selectedHospitalTypeLabel(): string {
+    const rawId = this.registerForm?.get('hospitalDetails.typeId')?.value;
+    if (rawId === null || rawId === undefined || rawId === '') return '';
+    return this.hospitalTypes.find(t => String(t.id) === String(rawId))?.name || '';
+  }
+
+  toggleHospitalTypeDropdown(): void {
+    this.isHospitalDropdownOpen = false;
+    this.isHospitalTypeDropdownOpen = !this.isHospitalTypeDropdownOpen;
+    if (this.isHospitalTypeDropdownOpen) {
+      this.hospitalTypeSearchTerm = '';
+    } else {
+      this.registerForm.get('hospitalDetails.typeId')?.markAsTouched();
+    }
+  }
+
+  selectHospitalType(item: { id: number; name: string }): void {
+    this.registerForm.get('hospitalDetails.typeId')?.setValue(item.id);
+    this.registerForm.get('hospitalDetails.typeId')?.markAsDirty();
+    this.registerForm.get('hospitalDetails.typeId')?.markAsTouched();
+    this.isHospitalTypeDropdownOpen = false;
+    this.hospitalTypeSearchTerm = '';
   }
 
   get filteredMasterHospitals(): Array<{ id: number; hospitalName: string; location?: string | null }> {
@@ -332,6 +369,7 @@ export class HospitalRegisterComponent implements OnInit {
 
   toggleHospitalDropdown(): void {
     if (this.isLoadingHospitals && !this.masterHospitals.length) return;
+    this.isHospitalTypeDropdownOpen = false;
     this.isHospitalDropdownOpen = !this.isHospitalDropdownOpen;
     if (this.isHospitalDropdownOpen) {
       this.hospitalSearchTerm = '';
@@ -399,6 +437,14 @@ export class HospitalRegisterComponent implements OnInit {
       termsAccepted: [true, [Validators.requiredTrue]]
     });
     this.loadMasterHospitals();
+    this.loadMasterHospitalTypes();
+  }
+
+  async loadMasterHospitalTypes(): Promise<void> {
+    const res = await this.doctorService.getMasterDataHospitalTypes();
+    if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+      this.hospitalTypes = res.data;
+    }
   }
 
   async loadMasterHospitals(): Promise<void> {
@@ -411,7 +457,7 @@ export class HospitalRegisterComponent implements OnInit {
     } else {
       this.masterHospitals = [];
       this.hospitalLoadError = res.status === 401
-        ? 'Master data API (/doctorservice/api/v1/master-data/all) returned 401 Unauthorized. Backend must allow public (unauthenticated) access to load hospitals before login.'
+        ? 'Unable to load hospital names due to authorization restrictions. Please try again.'
         : (res.message || 'Unable to load hospital names.');
     }
   }

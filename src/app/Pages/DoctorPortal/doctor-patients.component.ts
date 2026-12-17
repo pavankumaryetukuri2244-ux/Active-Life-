@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CommonService } from '../../services/common.service';
@@ -114,12 +115,124 @@ import { PatientDirectoryItem } from '../../core/models/doctor-api.models';
       position: sticky;
       top: 20px;
     }
+
+    .dp-doc-chip-btn {
+      cursor: pointer;
+      max-width: 100%;
+      white-space: normal;
+      text-align: left;
+      word-break: break-word;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dp-doc-chip-btn:hover {
+      background: #EFF6FF !important;
+      border-color: #93C5FD !important;
+    }
+
+    .dp-doc-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 2050;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .dp-doc-modal {
+      width: min(760px, 100%);
+      max-height: min(88vh, 100%);
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .dp-doc-modal.dp-doc-modal-pdf {
+      width: min(960px, 100%);
+      height: min(88vh, 100%);
+    }
+
+    .dp-doc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 2px 4px 10px;
+      flex-shrink: 0;
+    }
+
+    .dp-doc-title {
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0F172A;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dp-doc-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 0;
+      background: #F1F5F9;
+      color: #0F172A;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dp-doc-close:hover {
+      background: #E2E8F0;
+    }
+
+    .dp-doc-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .dp-doc-frame {
+      width: 100%;
+      height: 100%;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      background: #F8FAFC;
+    }
+
+    .dp-doc-img {
+      max-width: 100%;
+      max-height: calc(88vh - 80px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+    }
   `]
 })
 export class DoctorPatientsComponent implements OnInit, OnDestroy {
   searchQuery = '';
   patients: PatientDirectoryItem[] = [];
   selectedPatient: PatientDirectoryItem | null = null;
+  enlargedDoc: { url: string; safeUrl?: SafeResourceUrl; name: string; isPdf: boolean } | null = null;
   isLoading = true;
   errorMessage = '';
   private searchSubject = new Subject<string>();
@@ -127,7 +240,8 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
 
   constructor(
     private doctorService: DoctorService,
-    public commonService: CommonService
+    public commonService: CommonService,
+    private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
@@ -375,5 +489,20 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
 
   selectPatient(patient: PatientDirectoryItem): void {
     this.selectedPatient = patient;
+  }
+
+  openDocumentViewer(url: string, name?: string): void {
+    if (!url) return;
+    const isPdf = /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name || '');
+    this.enlargedDoc = {
+      url,
+      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined,
+      name: name || 'Medical Document',
+      isPdf
+    };
+  }
+
+  closeDocumentViewer(): void {
+    this.enlargedDoc = null;
   }
 }

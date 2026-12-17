@@ -229,6 +229,14 @@ import { getTabSessionItem } from '../../core/utils/tab-session.util';
       cursor: pointer;
     }
 
+    .hd-hosp-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+    }
+
     .hd-hosp-menu {
       position: absolute;
       top: calc(100% + 4px);
@@ -343,8 +351,16 @@ export class HospitalDoctorsComponent implements OnInit {
   profileExistsMessage = '';
   existingProfilePhotoUrl = '';
   matchedDoctorDocs: any[] = [];
-  isHospitalDropdownOpen = false;
-  hospitalSearchQuery = '';
+  selectedHospitalIds: number[] = [];
+  activeFormDropdown: 'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospital' | null = null;
+  dropdownSearch: Record<'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospital', string> = {
+    gender: '',
+    qualification: '',
+    specialization: '',
+    department: '',
+    council: '',
+    hospital: ''
+  };
   editingDoctor: DoctorProfileData | null = null;
   doctorForm!: FormGroup;
   selectedModeIds: number[] = [];
@@ -651,27 +667,6 @@ export class HospitalDoctorsComponent implements OnInit {
   private syncDoctorApprovalStatuses(list: DoctorProfileData[]): DoctorProfileData[] {
     return list.map(doc => {
       const anyDoc = doc as any;
-      const digits = (doc.mobileNumber || '').replace(/\D/g, '');
-      const last10 = digits.slice(-10);
-      const docId = doc.id != null ? String(doc.id) : '';
-      const isResubmitted = Boolean(this.doctorService.getResubmissionMarker(doc.id, undefined, doc.mobileNumber));
-
-      const localApproved =
-        !isResubmitted && (
-          (digits && localStorage.getItem(`doctor_approved_${digits}`) === 'APPROVED') ||
-          (last10 && localStorage.getItem(`doctor_approved_${last10}`) === 'APPROVED') ||
-          (last10 && localStorage.getItem(`doctor_approved_91${last10}`) === 'APPROVED') ||
-          (docId && localStorage.getItem(`doctor_approved_${docId}`) === 'APPROVED')
-        );
-
-      const localRejected =
-        !isResubmitted && (
-          (digits && localStorage.getItem(`doctor_rejected_${digits}`) === 'REJECTED') ||
-          (last10 && localStorage.getItem(`doctor_rejected_${last10}`) === 'REJECTED') ||
-          (last10 && localStorage.getItem(`doctor_rejected_91${last10}`) === 'REJECTED') ||
-          (docId && localStorage.getItem(`doctor_rejected_${docId}`) === 'REJECTED')
-        );
-
       const rawStatus = (
         doc.registrationStatus ||
         anyDoc.approvalStatus ||
@@ -680,53 +675,12 @@ export class HospitalDoctorsComponent implements OnInit {
         ''
       ).toString().trim().toUpperCase();
 
-      let finalStatus = rawStatus || 'PENDING';
-      let finalRejectionReason = doc.rejectionReason;
-      let steps = Array.isArray(doc.steps) ? doc.steps.map(s => ({ ...s })) : [];
-
-      if (rawStatus === 'APPROVED' || doc.isProfileVerified === true || localApproved) {
-        finalStatus = 'APPROVED';
-        if (isResubmitted) this.doctorService.clearResubmissionMarker(doc.id, undefined, doc.mobileNumber);
-      } else if (isResubmitted) {
-        if (rawStatus === 'PENDING' || rawStatus === 'UNDER_REVIEW') {
-          this.doctorService.clearResubmissionMarker(doc.id, undefined, doc.mobileNumber);
-        }
-        finalStatus = 'PENDING';
-        finalRejectionReason = '';
-        steps = [
-          { label: 'Profile submitted', completed: true },
-          { label: 'Admin review', completed: false },
-          { label: 'Profile approved', completed: false }
-        ];
-      } else if (finalStatus !== 'REJECTED' && localRejected) {
-        finalStatus = 'REJECTED';
-      }
-
-      let finalLabel = doc.registrationStatusLabel || '';
-      if (finalStatus === 'APPROVED') {
-        finalLabel = 'Approved';
-      } else if (finalStatus === 'REJECTED') {
-        finalLabel = 'Profile Rejected';
-      } else if (isResubmitted) {
-        finalLabel = 'Profile Pending';
-      } else if (finalStatus === 'UNDER_REVIEW') {
-        finalLabel = finalLabel || 'Under admin review';
-      } else if (!finalLabel) {
-        finalLabel = 'Profile Pending';
-      }
-
-      if (finalStatus === 'APPROVED' && steps.length > 0) {
-        for (const s of steps) {
-          s.completed = true;
-        }
-      }
+      const finalStatus = rawStatus || (doc.isProfileVerified === true ? 'APPROVED' : 'PENDING');
 
       return {
         ...doc,
         registrationStatus: finalStatus,
-        registrationStatusLabel: finalLabel,
-        rejectionReason: finalRejectionReason,
-        steps
+        registrationStatusLabel: doc.registrationStatusLabel
       };
     });
   }
@@ -783,6 +737,21 @@ export class HospitalDoctorsComponent implements OnInit {
     return 'hd-st-pending';
   }
 
+  getDoctorStatusLabel(doc: DoctorProfileData): string {
+    const status = (doc?.registrationStatus || '').toUpperCase();
+    const apiLabel = String(doc?.registrationStatusLabel || '').trim();
+    if (status === 'REJECTED') {
+      return 'REJECTED';
+    }
+    if (apiLabel) {
+      return apiLabel;
+    }
+    if (status === 'APPROVED') return 'Approved';
+    if (status === 'UNDER_REVIEW') return 'Under admin review';
+    if (status === 'PENDING' || status === 'SUBMITTED') return 'Profile Submitted!';
+    return status || 'Profile Submitted!';
+  }
+
   getInitials(name?: string): string {
     const clean = (name || '').replace(/^Dr\.?\s*/i, '').trim();
     if (!clean) return 'DR';
@@ -805,9 +774,9 @@ export class HospitalDoctorsComponent implements OnInit {
     this.profileExistsMessage = '';
     this.existingProfilePhotoUrl = '';
     this.matchedDoctorDocs = [];
-    this.isHospitalDropdownOpen = false;
+    this.activeFormDropdown = null;
     this.isResubmitMode = false;
-    this.hospitalSearchQuery = '';
+    this.dropdownSearch = { gender: '', qualification: '', specialization: '', department: '', council: '', hospital: '' };
     this.editingDoctor = null;
     this.submitted = false;
     this.modalErrorMsg = '';
@@ -820,6 +789,7 @@ export class HospitalDoctorsComponent implements OnInit {
     this.removeExistingPhoto = false;
     this.selectedCertFiles = [];
     this.selectedModeIds = this.masterData.consultationModes?.length ? [this.masterData.consultationModes[0].id] : [1];
+    this.selectedHospitalIds = [];
 
     this.doctorForm.reset({
       fullName: '',
@@ -848,10 +818,10 @@ export class HospitalDoctorsComponent implements OnInit {
     this.duplicateExistingDoctor = null;
     this.showProfileExistsPopup = false;
     this.profileExistsMessage = '';
-    this.existingProfilePhotoUrl = '';
-    this.matchedDoctorDocs = [];
-    this.isHospitalDropdownOpen = false;
-    this.hospitalSearchQuery = '';
+    this.existingProfilePhotoUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
+    this.matchedDoctorDocs = this.extractExistingDoctorDocs(doc);
+    this.activeFormDropdown = null;
+    this.dropdownSearch = { gender: '', qualification: '', specialization: '', department: '', council: '', hospital: '' };
     this.lookupStatusMsg = '';
     this.lookupErrorMsg = '';
     this.editingDoctor = doc;
@@ -866,22 +836,145 @@ export class HospitalDoctorsComponent implements OnInit {
     this.photoPreviewUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
     this.selectedCertFiles = [];
 
+    const initialMapped = this.mapDoctorToFormValues(doc);
+    this.selectedModeIds = initialMapped.modeIds;
+    this.selectedHospitalIds = initialMapped.hospitalIds;
+    this.doctorForm.reset(initialMapped.formValues);
+    this.isModalOpen = true;
+
+    if (doc.id) {
+      void this.doctorService.getProfile(Number(doc.id)).then(profileRes => {
+        if (!profileRes.success || !profileRes.data || this.editingDoctor?.id !== doc.id || !this.isModalOpen) {
+          return;
+        }
+        const liveDoc = profileRes.data;
+        const mergedDoc: DoctorProfileData = {
+          ...doc,
+          ...liveDoc,
+          department: liveDoc.department ?? doc.department,
+          departmentId: liveDoc.departmentId ?? doc.departmentId,
+          departmentName: liveDoc.departmentName ?? doc.departmentName,
+          specialization: liveDoc.specialization ?? doc.specialization,
+          specializationId: liveDoc.specializationId ?? doc.specializationId,
+          specializationName: liveDoc.specializationName ?? doc.specializationName,
+          hospitals: (Array.isArray(liveDoc.hospitals) && liveDoc.hospitals.length > 0) ? liveDoc.hospitals : doc.hospitals,
+          documents: (Array.isArray(liveDoc.documents) && liveDoc.documents.length > 0) ? liveDoc.documents : doc.documents
+        };
+        this.editingDoctor = mergedDoc;
+        const docsFromLive = this.extractExistingDoctorDocs(mergedDoc);
+        if (docsFromLive.length > 0) {
+          this.matchedDoctorDocs = docsFromLive;
+        }
+        if (!this.photoPreviewUrl && mergedDoc.profilePhotoUrl) {
+          this.photoPreviewUrl = this.commonService.formatMediaUrl(mergedDoc.profilePhotoUrl);
+        }
+
+        const liveMapped = this.mapDoctorToFormValues(mergedDoc);
+        (Object.keys(liveMapped.formValues) as Array<keyof typeof liveMapped.formValues>).forEach(key => {
+          const ctrl = this.doctorForm.get(key);
+          const nextVal = liveMapped.formValues[key];
+          if (ctrl && !ctrl.dirty && nextVal !== '' && nextVal !== null && nextVal !== undefined) {
+            ctrl.setValue(nextVal, { emitEvent: false });
+          }
+        });
+        if (liveMapped.hospitalIds.length > 0 && this.selectedHospitalIds.length === 0) {
+          this.selectedHospitalIds = liveMapped.hospitalIds;
+        }
+        if (Array.isArray(mergedDoc.consultationModes) && mergedDoc.consultationModes.length > 0) {
+          this.selectedModeIds = liveMapped.modeIds;
+        }
+      });
+    }
+  }
+
+  private mapDoctorToFormValues(doc: DoctorProfileData): {
+    formValues: {
+      fullName: string;
+      mobileNumber: string;
+      gender: string;
+      email: string;
+      qualification: string;
+      specializationId: number | string;
+      departmentId: number | string;
+      professionalExperienceDate: string;
+      registrationNumber: string;
+      registrationCouncil: string;
+      hospitalName: string;
+      address: string;
+      pinCode: string;
+    };
+    modeIds: number[];
+    hospitalIds: number[];
+  } {
     const rawSpec = doc.specialization as any;
-    const specId = doc.specializationId ?? (rawSpec && typeof rawSpec === 'object' ? rawSpec.id : '');
-    const deptId = doc.departmentId ?? (doc.department && typeof doc.department === 'object' ? doc.department.id : '');
+    let specId: number | string = doc.specializationId ?? (rawSpec && typeof rawSpec === 'object' ? rawSpec.id : '') ?? '';
+    const specLabel = (
+      (typeof rawSpec === 'object' ? (rawSpec?.categoryName || rawSpec?.name) : '') ||
+      doc.specializationName ||
+      (typeof rawSpec === 'string' ? rawSpec : '')
+    ).toString().trim();
+    if (!specId && specLabel && Array.isArray(this.masterData?.specializations)) {
+      const matchedSpec = this.masterData.specializations.find(
+        s => String(s.categoryName || '').trim().toLowerCase() === specLabel.toLowerCase()
+      );
+      if (matchedSpec?.id) specId = matchedSpec.id;
+    }
+
+    const rawDept = doc.department as any;
+    let deptId: number | string = doc.departmentId ?? (rawDept && typeof rawDept === 'object' ? rawDept.id : '') ?? '';
+    const deptLabel = (
+      (typeof rawDept === 'object' ? (rawDept?.categoryName || rawDept?.name) : '') ||
+      doc.departmentName ||
+      (typeof rawDept === 'string' ? rawDept : '')
+    ).toString().trim();
+    if (!deptId && deptLabel && Array.isArray(this.masterData?.departments)) {
+      const matchedDept = this.masterData.departments.find(
+        d => String(d.categoryName || '').trim().toLowerCase() === deptLabel.toLowerCase()
+      );
+      if (matchedDept?.id) deptId = matchedDept.id;
+    }
 
     const modeIds: number[] = [];
     if (Array.isArray(doc.consultationModes)) {
       doc.consultationModes.forEach((m: any) => {
         if (m && typeof m === 'object' && m.id) {
           modeIds.push(Number(m.id));
+        } else if (typeof m === 'number' && m > 0) {
+          modeIds.push(m);
         } else if (typeof m === 'string') {
-          const found = this.masterData.consultationModes?.find(cm => cm.modeCode === m);
+          const upper = m.trim().toUpperCase();
+          const found = this.masterData.consultationModes?.find(
+            cm => cm.modeCode?.toUpperCase() === upper || cm.displayName?.toUpperCase() === upper || String(cm.id) === upper
+          );
           if (found) modeIds.push(found.id);
         }
       });
     }
-    this.selectedModeIds = modeIds.length ? modeIds : [1];
+
+    const hospitalIds: number[] = [];
+    if (Array.isArray(doc.hospitals)) {
+      doc.hospitals.forEach(h => {
+        if (h?.id && Number(h.id) > 0) hospitalIds.push(Number(h.id));
+      });
+    } else if (Array.isArray(doc.hospitalIds)) {
+      doc.hospitalIds.forEach(id => {
+        if (Number(id) > 0) hospitalIds.push(Number(id));
+      });
+    }
+
+    let resolvedHospitalName =
+      (Array.isArray(doc.hospitals) && doc.hospitals[0]?.hospitalName) ||
+      doc.hospitalName ||
+      '';
+    if (!resolvedHospitalName && hospitalIds.length > 0 && Array.isArray(this.masterData?.hospitals)) {
+      resolvedHospitalName = this.masterData.hospitals.find(h => Number(h.id) === hospitalIds[0])?.hospitalName || '';
+    }
+    if (resolvedHospitalName && hospitalIds.length === 0 && Array.isArray(this.masterData?.hospitals)) {
+      const matchedHosp = this.masterData.hospitals.find(
+        h => String(h.hospitalName || '').trim().toLowerCase() === resolvedHospitalName.trim().toLowerCase()
+      );
+      if (matchedHosp?.id) hospitalIds.push(Number(matchedHosp.id));
+    }
 
     let mobileFormatted = (doc.mobileNumber || '').trim();
     if (mobileFormatted && !mobileFormatted.startsWith('+91')) {
@@ -889,22 +982,36 @@ export class HospitalDoctorsComponent implements OnInit {
       mobileFormatted = digits ? `+91${digits}` : '';
     }
 
-    this.doctorForm.reset({
-      fullName: doc.fullName || '',
-      mobileNumber: mobileFormatted,
-      gender: doc.gender || 'MALE',
-      email: doc.email || '',
-      qualification: doc.qualification || '',
-      specializationId: specId || '',
-      departmentId: deptId || '',
-      professionalExperienceDate: this.formatDateForInput(doc.professionalExperienceDate),
-      registrationNumber: doc.registrationNumber || '',
-      registrationCouncil: doc.registrationCouncil || '',
-      hospitalName: doc.hospitalName || (Array.isArray(doc.hospitals) && doc.hospitals[0]?.hospitalName) || '',
-      address: doc.address || '',
-      pinCode: doc.pinCode || ''
-    });
-    this.isModalOpen = true;
+    const rawQual = (doc.qualification || '').trim();
+    const matchedQual = this.activeQualificationsList.find(q => q.toLowerCase() === rawQual.toLowerCase()) || rawQual;
+
+    const rawCouncil = (doc.registrationCouncil || '').trim();
+    const matchedCouncil = this.masterData?.registrationCouncils?.find(
+      c => c.toLowerCase() === rawCouncil.toLowerCase()
+    ) || rawCouncil;
+
+    const rawGender = (doc.gender || 'MALE').toString().trim().toUpperCase();
+    const matchedGender = ['MALE', 'FEMALE', 'OTHER'].includes(rawGender) ? rawGender : 'MALE';
+
+    return {
+      formValues: {
+        fullName: doc.fullName || '',
+        mobileNumber: mobileFormatted,
+        gender: matchedGender,
+        email: doc.email || '',
+        qualification: matchedQual,
+        specializationId: specId || '',
+        departmentId: deptId || '',
+        professionalExperienceDate: this.formatDateForInput(doc.professionalExperienceDate),
+        registrationNumber: doc.registrationNumber || '',
+        registrationCouncil: matchedCouncil,
+        hospitalName: resolvedHospitalName,
+        address: doc.address || '',
+        pinCode: doc.pinCode || ''
+      },
+      modeIds: modeIds.length ? modeIds : (this.masterData.consultationModes?.length ? [this.masterData.consultationModes[0].id] : [1]),
+      hospitalIds
+    };
   }
 
   openResubmitModal(doc: DoctorProfileData): void {
@@ -1019,14 +1126,7 @@ export class HospitalDoctorsComponent implements OnInit {
 
       this.existingProfilePhotoUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
       this.photoPreviewUrl = this.existingProfilePhotoUrl;
-      this.matchedDoctorDocs = Array.isArray(doc.documents) && doc.documents.length > 0
-        ? doc.documents
-        : (Array.isArray(doc.documentUrls)
-          ? doc.documentUrls.filter(Boolean).map((url, idx) => ({
-              documentUrl: url,
-              documentName: String(url).split('/').pop()?.split('?')[0] || `Document ${idx + 1}`
-            }))
-          : []);
+      this.matchedDoctorDocs = this.extractExistingDoctorDocs(doc);
 
       let mobileFormatted = (doc.mobileNumber || '').trim();
       if (mobileFormatted && !mobileFormatted.startsWith('+91')) {
@@ -1072,6 +1172,36 @@ export class HospitalDoctorsComponent implements OnInit {
     this.modalFieldErrors = [];
   }
 
+  private extractExistingDoctorDocs(doc: any): Array<{ documentId?: any; documentName: string; documentUrl: string }> {
+    if (!doc) return [];
+    const list: Array<{ documentId?: any; documentName: string; documentUrl: string }> = [];
+    if (Array.isArray(doc.documents) && doc.documents.length > 0) {
+      doc.documents.forEach((d: any, idx: number) => {
+        const rawUrl = typeof d === 'string'
+          ? d
+          : (d?.documentUrl || d?.url || d?.fileUrl || d?.documentPath || '');
+        if (!rawUrl) return;
+        const name = (typeof d === 'object' ? (d?.documentName || d?.name || d?.documentType) : '') ||
+          String(rawUrl).split('/').pop()?.split('?')[0] ||
+          `Document ${idx + 1}`;
+        list.push({
+          documentId: typeof d === 'object' ? d?.documentId : idx + 1,
+          documentName: name,
+          documentUrl: rawUrl
+        });
+      });
+    } else if (Array.isArray(doc.documentUrls) && doc.documentUrls.length > 0) {
+      doc.documentUrls.filter(Boolean).forEach((url: string, idx: number) => {
+        list.push({
+          documentId: idx + 1,
+          documentName: String(url).split('/').pop()?.split('?')[0] || `Document ${idx + 1}`,
+          documentUrl: url
+        });
+      });
+    }
+    return list;
+  }
+
   openDocumentViewer(url: string, name?: string): void {
     if (!url) return;
     const isPdf = /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name || '');
@@ -1103,40 +1233,116 @@ export class HospitalDoctorsComponent implements OnInit {
     this.enlargedDoc = null;
   }
 
+  get activeQualificationsList(): string[] {
+    return (Array.isArray(this.masterData?.qualifications) && this.masterData.qualifications.length > 0)
+      ? this.masterData.qualifications
+      : this.qualificationsList;
+  }
+
+  get filteredGenders(): string[] {
+    const q = (this.dropdownSearch.gender || '').trim().toLowerCase();
+    const list = ['MALE', 'FEMALE', 'OTHER'];
+    return q ? list.filter(g => g.toLowerCase().includes(q)) : list;
+  }
+
+  get filteredQualifications(): string[] {
+    const q = (this.dropdownSearch.qualification || '').trim().toLowerCase();
+    const list = this.activeQualificationsList;
+    return q ? list.filter(item => item.toLowerCase().includes(q)) : list;
+  }
+
+  get filteredSpecializations(): Array<{ id: number; categoryName: string }> {
+    const q = (this.dropdownSearch.specialization || '').trim().toLowerCase();
+    const list = this.masterData?.specializations || [];
+    return q ? list.filter(s => (s.categoryName || '').toLowerCase().includes(q)) : list;
+  }
+
+  get filteredDepartments(): Array<{ id: number; categoryName: string }> {
+    const q = (this.dropdownSearch.department || '').trim().toLowerCase();
+    const list = this.masterData?.departments || [];
+    return q ? list.filter(d => (d.categoryName || '').toLowerCase().includes(q)) : list;
+  }
+
+  get filteredCouncils(): string[] {
+    const q = (this.dropdownSearch.council || '').trim().toLowerCase();
+    const list = this.masterData?.registrationCouncils || [];
+    return q ? list.filter(c => String(c || '').toLowerCase().includes(q)) : list;
+  }
+
   get filteredMasterHospitals(): Array<{ id: number; hospitalName: string; location?: string | null }> {
     const list = this.masterData?.hospitals || [];
-    const q = (this.hospitalSearchQuery || '').trim().toLowerCase();
+    const q = (this.dropdownSearch.hospital || '').trim().toLowerCase();
     if (!q) return list;
     return list.filter(h => (h.hospitalName || '').toLowerCase().includes(q));
   }
 
-  toggleHospitalDropdown(event: Event): void {
+  getSelectedSpecializationLabel(): string {
+    const val = this.doctorForm?.get('specializationId')?.value;
+    if (val === null || val === undefined || val === '') return '';
+    const fromMaster = this.masterData?.specializations?.find(s => String(s.id) === String(val))?.categoryName;
+    if (fromMaster) return fromMaster;
+    const rawSpec = this.editingDoctor?.specialization as any;
+    return (typeof rawSpec === 'object' ? (rawSpec?.categoryName || rawSpec?.name) : '') || this.editingDoctor?.specializationName || '';
+  }
+
+  getSelectedDepartmentLabel(): string {
+    const val = this.doctorForm?.get('departmentId')?.value;
+    if (val === null || val === undefined || val === '') return '';
+    const fromMaster = this.masterData?.departments?.find(d => String(d.id) === String(val))?.categoryName;
+    if (fromMaster) return fromMaster;
+    const rawDept = this.editingDoctor?.department as any;
+    return (typeof rawDept === 'object' ? (rawDept?.categoryName || rawDept?.name) : '') || this.editingDoctor?.departmentName || '';
+  }
+
+  toggleFormDropdown(
+    key: 'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospital',
+    event: Event
+  ): void {
     event.stopPropagation();
-    this.isHospitalDropdownOpen = !this.isHospitalDropdownOpen;
-    if (this.isHospitalDropdownOpen) {
-      this.hospitalSearchQuery = '';
+    const next = this.activeFormDropdown === key ? null : key;
+    if (this.activeFormDropdown && !next) {
+      this.markDropdownControlTouched(this.activeFormDropdown);
+    }
+    this.activeFormDropdown = next;
+    if (next) {
+      this.dropdownSearch[next] = '';
     }
   }
 
-  selectHospitalOption(name: string): void {
-    this.doctorForm.get('hospitalName')?.setValue(name);
-    this.isHospitalDropdownOpen = false;
-    this.isResubmitMode = false;
-    this.hospitalSearchQuery = '';
+  private markDropdownControlTouched(
+    key: 'gender' | 'qualification' | 'specialization' | 'department' | 'council' | 'hospital'
+  ): void {
+    const controlMap: Record<typeof key, string> = {
+      gender: 'gender',
+      qualification: 'qualification',
+      specialization: 'specializationId',
+      department: 'departmentId',
+      council: 'registrationCouncil',
+      hospital: 'hospitalName'
+    };
+    this.doctorForm?.get(controlMap[key])?.markAsTouched();
+  }
+
+  selectFormDropdownOption(controlName: string, value: any): void {
+    const ctrl = this.doctorForm?.get(controlName);
+    ctrl?.setValue(value);
+    ctrl?.markAsDirty();
+    ctrl?.markAsTouched();
+    this.activeFormDropdown = null;
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
     const target = event.target as HTMLElement | null;
-    if (!target || !target.closest('.hd-hosp-wrap')) {
-      this.isHospitalDropdownOpen = false;
-    this.isResubmitMode = false;
+    if (this.activeFormDropdown && (!target || !target.closest('.hd-hosp-wrap'))) {
+      this.markDropdownControlTouched(this.activeFormDropdown);
+      this.activeFormDropdown = null;
     }
   }
 
   closeModal(): void {
     if (this.isSubmitting) return;
-    this.isHospitalDropdownOpen = false;
+    this.activeFormDropdown = null;
     this.isResubmitMode = false;
     this.isModalOpen = false;
   }
@@ -1308,6 +1514,16 @@ export class HospitalDoctorsComponent implements OnInit {
     const effectiveHospitalName = String(raw.hospitalName || '').trim();
     if (effectiveHospitalName) {
       formData.append('hospitalName', effectiveHospitalName);
+      const matchedHosp = this.masterData?.hospitals?.find(
+        h => String(h.hospitalName || '').trim().toLowerCase() === effectiveHospitalName.toLowerCase()
+      );
+      if (matchedHosp?.id) {
+        formData.append('hospitalIds', String(matchedHosp.id));
+      } else if (this.selectedHospitalIds.length > 0) {
+        this.selectedHospitalIds.forEach(id => formData.append('hospitalIds', String(id)));
+      }
+    } else if (this.selectedHospitalIds.length > 0) {
+      this.selectedHospitalIds.forEach(id => formData.append('hospitalIds', String(id)));
     }
     formData.append('address', String(raw.address || '').trim());
     formData.append('pinCode', String(raw.pinCode || '').trim());
@@ -1369,7 +1585,11 @@ export class HospitalDoctorsComponent implements OnInit {
       return;
     }
 
-    if (this.modalMode === 'edit' && this.isResubmitMode && this.editingDoctor) {
+    const isEditingRejectedDoctor =
+      this.modalMode === 'edit' &&
+      (this.isResubmitMode || String(this.editingDoctor?.registrationStatus || '').toUpperCase() === 'REJECTED');
+
+    if (isEditingRejectedDoctor && this.editingDoctor) {
       const cleanMobile = (this.editingDoctor.mobileNumber || '').replace(/\D/g, '').slice(-10);
       this.doctorService.markDoctorResubmitted(this.editingDoctor.id, this.editingDoctor.mobileNumber);
       try {
@@ -1390,7 +1610,7 @@ export class HospitalDoctorsComponent implements OnInit {
       } catch {}
     }
 
-    const wasResubmit = this.modalMode === 'edit' && this.isResubmitMode;
+    const wasResubmit = isEditingRejectedDoctor;
     this.isModalOpen = false;
     this.isResubmitMode = false;
     this.successMessage = wasResubmit

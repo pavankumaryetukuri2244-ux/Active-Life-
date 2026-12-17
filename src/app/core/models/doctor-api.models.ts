@@ -38,6 +38,7 @@ export interface MasterDataResponse {
   frequencies?: Array<{ id: number; name: string } | string>;
   medicationForms?: Array<{ id: number; name: string } | string>;
   hospitals?: Array<{ id: number; hospitalName: string; location?: string | null }>;
+  hospitalTypes?: Array<{ id: number; name?: string; typeName?: string; categoryName?: string; displayName?: string }>;
 }
 
 export interface DoctorDocumentItem {

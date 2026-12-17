@@ -43,89 +43,184 @@ export interface DoctorPortalState {
       color: #0F172A;
     }
 
-    .dp-hero-card {
-      background: linear-gradient(135deg, #0082B3 0%, #00A0D2 100%);
+    .dp-light-hero-card {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F4F8FF 55%, #F6F3FF 100%);
+      border: 1px solid #E2E8F0;
       border-radius: 20px;
-      padding: 28px 30px;
-      color: #FFFFFF;
-      box-shadow: 0 10px 28px rgba(0, 136, 186, 0.22);
+      padding: 24px 26px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
       margin-bottom: 24px;
     }
 
-    .dp-hero-greeting {
-      font-size: 14px;
-      font-weight: 500;
-      opacity: 0.92;
-      margin-bottom: 4px;
+    .dp-admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
     }
 
-    .dp-hero-name {
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      margin: 0 0 4px 0;
-      color: #FFFFFF;
+    .dp-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
     }
 
-    .dp-hero-specialty {
-      font-size: 14px;
-      opacity: 0.92;
-      margin: 0;
+    .dp-header-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
     }
 
     .dp-initials-badge {
-      width: 48px;
-      height: 48px;
+      width: 56px;
+      height: 56px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.22);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(135deg, #DBEAFE 0%, #EDE9FE 100%);
+      border: 1px solid #C7D2FE;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.12);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 700;
-      color: #FFFFFF;
+      color: #4338CA;
       overflow: hidden;
+      flex-shrink: 0;
     }
 
-    .dp-hero-logout-btn {
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      color: #FFFFFF;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    .dp-hero-greeting {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4F46E5;
+      line-height: 1.25;
+      margin: 0;
     }
 
-    .dp-hero-logout-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.26);
-    }
-
-    .dp-kpi-tile {
-      background: rgba(255, 255, 255, 0.17);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
-      padding: 16px 18px;
-    }
-
-    .dp-kpi-num {
-      font-size: 26px;
+    .dp-hero-name {
+      font-size: 24px;
       font-weight: 700;
-      line-height: 1.15;
-      margin-bottom: 4px;
-      color: #FFFFFF;
+      letter-spacing: -0.4px;
+      line-height: 1.2;
+      margin: 0;
+      color: #0F172A !important;
+    }
+
+    .dp-header-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dp-meta-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 8px 14px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+
+    .dp-meta-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dp-meta-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748B;
+      line-height: 1.2;
+    }
+
+    .dp-meta-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #0F172A;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .dp-stat-card {
+      background: #FFFFFF;
+      border-radius: 14px;
+      border: 1px solid #E2E8F0;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 100%;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dp-stat-card--blue {
+      background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%);
+      border-color: #DBEAFE;
+    }
+
+    .dp-stat-card--violet {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F5F3FF 100%);
+      border-color: #E9D5FF;
+    }
+
+    .dp-stat-card--sky {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0F9FF 100%);
+      border-color: #BAE6FD;
+    }
+
+    .dp-stat-card--mint {
+      background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%);
+      border-color: #A7F3D0;
+    }
+
+    .dp-stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
     }
 
     .dp-kpi-label {
-      font-size: 13px;
-      opacity: 0.92;
-      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #64748B;
+      margin: 0 0 4px 0;
+      white-space: nowrap;
+    }
+
+    .dp-kpi-num {
+      font-size: 25px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #1E293B;
       margin: 0;
+    }
+
+    .dp-stat-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     .dp-surface-card {
@@ -347,6 +442,7 @@ export class DoctorPortalComponent implements OnInit {
   isLoading = true;
   dashboardError = '';
   isLoggingOut = false;
+  photoLoadFailed = false;
 
   constructor(
     private router: Router,
@@ -534,7 +630,16 @@ export class DoctorPortalComponent implements OnInit {
   }
 
   get formattedMobile(): string {
-    return this.mobileNumber ? `+${this.countryCode} ${this.mobileNumber}` : '';
+    const raw = (this.mobileNumber || this.profile?.mobileNumber || '').trim();
+    if (!raw) return '';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 10) {
+      return `+${this.countryCode || '91'} ${digits}`;
+    }
+    if (digits.length === 12 && digits.startsWith('91')) {
+      return `+91 ${digits.slice(2)}`;
+    }
+    return raw.startsWith('+') ? raw : `+${this.countryCode || '91'} ${raw}`;
   }
 
   get activeRegistrationStatus(): string {
