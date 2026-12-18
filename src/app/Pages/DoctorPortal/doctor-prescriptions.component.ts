@@ -514,7 +514,10 @@ export interface MedicineFormRow {
 })
 export class DoctorPrescriptionsComponent implements OnInit {
   @Input() embeddedInCall = false;
+  @Input() embeddedInModal = false;
+  @Input() initialAppointment: ConsultationRecord | null = null;
   @Output() backToVideo = new EventEmitter<void>();
+  @Output() prescriptionSaved = new EventEmitter<void>();
 
   appointmentsQueue: ConsultationRecord[] = [];
 
@@ -664,6 +667,16 @@ export class DoctorPrescriptionsComponent implements OnInit {
         this.consultationDate = String(params['consultationDate']);
       }
     });
+
+    if (this.initialAppointment) {
+      this.selectedAppointmentId = this.initialAppointment.appointmentId || this.initialAppointment.id || '';
+      this.patientName = this.initialAppointment.patientName || this.initialAppointment.fullName || '';
+      this.patientAge = this.initialAppointment.age || '';
+      this.patientCode = this.initialAppointment.patientCode || (this.initialAppointment.patientId ? `PAT-${this.initialAppointment.patientId}` : '');
+      if (this.initialAppointment.appointmentDate) {
+        this.consultationDate = this.initialAppointment.appointmentDate;
+      }
+    }
 
     if (!this.selectedAppointmentId && this.callService.isActive && this.callService.activeAppointmentId) {
       this.selectedAppointmentId = this.callService.activeAppointmentId;
@@ -976,6 +989,7 @@ export class DoctorPrescriptionsComponent implements OnInit {
     }
 
     this.saveNotice = res.message || 'Prescription saved successfully.';
+    this.prescriptionSaved.emit();
   }
 
   backToQueue(): void {

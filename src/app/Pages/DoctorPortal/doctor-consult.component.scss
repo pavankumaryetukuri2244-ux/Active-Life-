@@ -219,21 +219,52 @@
 
 .dc-room-backdrop {
   position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: #020617;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 256px;
+  z-index: 2200;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+:host-context(.closed-sidebar:not(.closed-sidebar-open):not(.closed-sidebar-md)) .dc-room-backdrop {
+  left: 76px;
+}
+
+@media (max-width: 991.98px) {
+  .dc-room-backdrop {
+    left: 0 !important;
+    padding: 12px;
+  }
+}
+
+.dc-rx-dialog {
+  width: 100%;
+  max-width: 880px;
+  max-height: min(92vh, 100%);
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  border: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .dc-room-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: #0f172a;
+  gap: 12px;
+  padding: 16px 22px;
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
   color: #fff;
-  border-bottom: 1px solid #1e293b;
+  flex-shrink: 0;
 }
 
 .dc-room-tabs {
@@ -259,11 +290,13 @@
 }
 
 .dc-room-banner {
-  padding: 10px 14px;
-  background: #0f172a;
-  color: #e2e8f0;
+  padding: 10px 22px;
+  background: #eff6ff;
+  color: #1e40af;
+  border-bottom: 1px solid #dbeafe;
   font-size: 13px;
-  text-align: center;
+  font-weight: 500;
+  flex-shrink: 0;
 }
 
 .dc-jitsi-host {
@@ -282,23 +315,23 @@
 }
 
 .dc-room-body {
-  flex: 1;
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
+  background: #f8fafc;
 }
 
 .dc-prescription-panel {
-  padding: 16px;
+  padding: 20px 22px;
   background: #f8fafc;
-  flex: 1;
-  overflow: auto;
 }
 
 .dc-med-row {
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: 12px;
+  padding: 14px;
   margin-top: 10px;
   background: #fff;
 }

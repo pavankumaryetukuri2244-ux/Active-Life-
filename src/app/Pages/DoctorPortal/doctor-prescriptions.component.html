@@ -1,29 +1,31 @@
 <div class="dx-page" [class.dx-page--embedded]="embeddedInCall">
 
-  <!-- Light Hero Card matching HealthDoctor theme -->
-  <div class="dx-hero">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-      <div class="d-flex align-items-center gap-3">
-        <div class="dx-hero-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
-            <path d="m8.5 8.5 7 7"></path>
+  @if (!embeddedInModal) {
+    <!-- Light Hero Card matching HealthDoctor theme -->
+    <div class="dx-hero">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="dx-hero-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+              <path d="m8.5 8.5 7 7"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="dx-hero-title">Prescription Management</h1>
+            <p class="dx-hero-sub">Write &amp; upload digital prescriptions for your patients</p>
+          </div>
+        </div>
+        <button type="button" class="dx-back-btn" (click)="backToQueue()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-        </div>
-        <div>
-          <h1 class="dx-hero-title">Prescription Management</h1>
-          <p class="dx-hero-sub">Write &amp; upload digital prescriptions for your patients</p>
-        </div>
+          <span>{{ embeddedInCall ? 'Back to Full Video' : 'Back to Consultations' }}</span>
+        </button>
       </div>
-      <button type="button" class="dx-back-btn" (click)="backToQueue()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        <span>{{ embeddedInCall ? 'Back to Full Video' : 'Back to Consultations' }}</span>
-      </button>
     </div>
-  </div>
+  }
 
   <!-- Feedback Alerts -->
   @if (saveError) {
@@ -71,7 +73,7 @@
         </div>
       </div>
 
-      @if (appointmentsQueue.length > 1) {
+      @if (!embeddedInModal && appointmentsQueue.length > 1) {
         <div class="d-flex align-items-center gap-2">
           <label class="form-label mb-0 text-muted" style="font-size: 13px;">Patient Queue:</label>
           <div class="dx-sdd" style="min-width: 220px;" (click)="$event.stopPropagation()">

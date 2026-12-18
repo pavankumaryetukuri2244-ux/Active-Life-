@@ -203,13 +203,13 @@
           <div class="fw-semibold text-dark text-break">{{ doc.registrationCouncil || '—' }}</div>
         </div>
         @if (doc.address) {
-        <div class="col-lg-6 col-sm-12">
+        <div class="col-lg-3 col-sm-6">
           <div style="font-size: 11.5px; color: #64748B; font-weight: 600;">Address</div>
           <div class="text-dark text-break">{{ doc.address }}@if (doc.pinCode) { - {{ doc.pinCode }} }</div>
         </div>
         }
         @if (doc.consultationModes?.length) {
-        <div class="col-lg-6 col-sm-12">
+        <div class="col-lg-9 col-sm-6" [class.offset-lg-3]="!doc.address">
           <div style="font-size: 11.5px; color: #64748B; font-weight: 600;">Consultation Modes</div>
           <div class="text-dark">{{ getModesText(doc) }}</div>
         </div>

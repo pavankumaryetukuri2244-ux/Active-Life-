@@ -10,6 +10,7 @@ import { Subscription } from 'rxjs';
 import { CommonService } from '../../services/common.service';
 import { DoctorService } from '../../services/doctor.service';
 import { ActiveConsultationCallService, ConsultationJoinWindow } from '../../services/active-consultation-call.service';
+import { DoctorPrescriptionsComponent } from './doctor-prescriptions.component';
 import {
   ConsultationRecord,
   PrescriptionMedicineInput,
@@ -31,7 +32,7 @@ export interface ConsultationViewItem extends ConsultationRecord {
   templateUrl: './doctor-consult.component.html',
   styleUrls: ['./doctor-consult.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, DoctorPrescriptionsComponent],
 })
 export class DoctorConsultComponent implements OnInit, OnDestroy {
   queue: ConsultationViewItem[] = [];
@@ -635,6 +636,15 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       this.activeItem.sessionStatus = 'completed';
       this.commonService.ToastSuccess(`Consultation with ${this.activeItem.patientName || 'patient'} completed.`);
     }
+    this.closeRoomModal();
+    void this.loadTodayQueue();
+  }
+
+  onModalPrescriptionSaved(): void {
+    if (this.activeItem) {
+      this.activeItem.sessionStatus = 'completed';
+    }
+    this.commonService.ToastSuccess('Prescription saved successfully.');
     this.closeRoomModal();
     void this.loadTodayQueue();
   }
