@@ -118,13 +118,7 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   }
 
   canJoinConsultation(item: ConsultationViewItem): boolean {
-    if (item.sessionStatus === 'completed') {
-      return false;
-    }
-    if (this.callService.isCallActiveFor(item.appointmentId || item.id)) {
-      return true;
-    }
-    return this.getJoinWindow(item).state === 'ready';
+    return item.sessionStatus !== 'completed';
   }
 
   getStartButtonLabel(item: ConsultationViewItem): string {
@@ -134,13 +128,6 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     const id = item.appointmentId || item.id;
     if (this.callService.isCallActiveFor(id) || item.sessionStatus === 'started' || item.sessionStatus === 'paused') {
       return 'Open room';
-    }
-    const win = this.getJoinWindow(item);
-    if (win.state === 'too_early') {
-      return win.startTimeLabel ? `Starts ${win.startTimeLabel}` : `Wait ${win.startsInLabel}`;
-    }
-    if (win.state === 'ended') {
-      return 'Completed';
     }
     return 'Start';
   }
@@ -346,25 +333,6 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       if (prescriptionOnly) {
         joinRes = await this.consultationService.getStatus(appointmentId);
       } else {
-        // 1. Always check local + authoritative backend slot timings BEFORE joining
-        const localWin = this.getJoinWindow(item);
-        if (localWin.state === 'too_early') {
-          this.commonService.isSpinnerVisible.set(false);
-          this.commonService.SwalWarning(
-            `This consultation is booked for ${localWin.startTimeLabel}${localWin.endTimeLabel ? ' – ' + localWin.endTimeLabel : ''}. You can only join at the scheduled start time.`,
-            'Consultation Not Started Yet',
-          );
-          return;
-        }
-        if (localWin.state === 'ended') {
-          this.commonService.isSpinnerVisible.set(false);
-          this.commonService.SwalWarning(
-            `The scheduled consultation slot${localWin.startTimeLabel ? ' (' + localWin.startTimeLabel + (localWin.endTimeLabel ? ' – ' + localWin.endTimeLabel : '') + ')' : ''} has already ended.`,
-            'Consultation Slot Ended',
-          );
-          return;
-        }
-
         const statusRes = await this.consultationService.getStatus(appointmentId);
         if (statusRes.success && statusRes.data) {
           const statusUpper = String(statusRes.data.status || '').toUpperCase();
@@ -382,21 +350,11 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
             this.commonService.SwalWarning('This consultation has already been completed or ended.', 'Consultation Ended');
             return;
           }
-
-          const backendWin = this.callService.evaluateJoinWindow(item, statusRes.data, this.doctorSlotDurationMinutes);
-          if (backendWin.state === 'too_early') {
+          if ((statusRes.data as any).canJoin === false && (statusRes.data as any).joinMessage) {
             this.commonService.isSpinnerVisible.set(false);
             this.commonService.SwalWarning(
-              `This consultation is booked for ${backendWin.startTimeLabel}${backendWin.endTimeLabel ? ' – ' + backendWin.endTimeLabel : ''}. You can only join at the scheduled start time.`,
-              'Consultation Not Started Yet',
-            );
-            return;
-          }
-          if (backendWin.state === 'ended') {
-            this.commonService.isSpinnerVisible.set(false);
-            this.commonService.SwalWarning(
-              `The scheduled consultation slot${backendWin.startTimeLabel ? ' (' + backendWin.startTimeLabel + (backendWin.endTimeLabel ? ' – ' + backendWin.endTimeLabel : '') + ')' : ''} has already ended.`,
-              'Consultation Slot Ended',
+              String((statusRes.data as any).joinMessage),
+              'Consultation Not Available',
             );
             return;
           }

@@ -35,8 +35,14 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
       req.url.includes('verify-otp') ||
       req.url.includes('send-otp');
 
+    const userRoleHeader = (getTabSessionItem('userRole') || '').trim().toUpperCase();
+    const isHospitalRoute = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/hospital');
+    const primaryToken = (getTabSessionItem('accessToken') || '').trim();
+    const hospitalToken = (getTabSessionItem('hospitalAccessToken') || '').trim();
     const token = (
-      getTabSessionItem('accessToken') ||
+      ((userRoleHeader === 'HOSPITAL_ADMIN' || isHospitalRoute) && hospitalToken.length > 20 ? hospitalToken : '') ||
+      primaryToken ||
+      hospitalToken ||
       getTabSessionItem('tempDoctorToken') ||
       getTabSessionItem('doctor_token') ||
       ''
@@ -58,8 +64,9 @@ export class DoctorAuthInterceptor implements HttpInterceptor {
           return throwError(() => error);
         }
 
+        const isMediaAssetRequest = /\/uploads\//i.test(req.url);
         const userRole = (getTabSessionItem('userRole') || '').trim().toUpperCase();
-        if (error.status === 401 && userRole === 'DOCTOR') {
+        if (error.status === 401 && userRole === 'DOCTOR' && !isMediaAssetRequest) {
           clearTabSession();
           setTabSessionItem('isLoggedIn', 'false');
           this.router.navigate(['/pages/login-boxed'], {

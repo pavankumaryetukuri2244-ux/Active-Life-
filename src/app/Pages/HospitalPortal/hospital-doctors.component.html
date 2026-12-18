@@ -141,14 +141,16 @@
   } @else {
   <div class="d-flex flex-column gap-3">
     @for (doc of filteredDoctors; track (doc.id || $index)) {
-    <div class="hd-card">
+    <div class="hd-card"
+      [style.border-color]="highlightedDoctorId && (doc.id === highlightedDoctorId || doc.registrationNumber === highlightedDoctorId) ? '#0284C7' : null"
+      [style.box-shadow]="highlightedDoctorId && (doc.id === highlightedDoctorId || doc.registrationNumber === highlightedDoctorId) ? '0 0 0 2px rgba(2, 132, 199, 0.25)' : null">
       <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
           <div class="hd-avatar" style="border: 1px solid #BAE6FD;">
-            @if (doc.profilePhotoUrl) {
-            <img [src]="commonService.formatMediaUrl(doc.profilePhotoUrl)" alt="Doctor"
-              (error)="doc.profilePhotoUrl = ''"
-              (click)="openPhotoViewer(commonService.formatMediaUrl(doc.profilePhotoUrl))"
+            @if (getDoctorPhotoSrc(doc)) {
+            <img [src]="getDoctorPhotoSrc(doc)" alt="Doctor"
+              (error)="onCardPhotoError(doc)"
+              (click)="openPhotoViewer(getDoctorPhotoSrc(doc) || doc.profilePhotoUrl!)"
               title="Click to view profile photo"
               style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" />
             } @else {
@@ -163,9 +165,7 @@
               </span>
             </div>
             <div style="font-size: 13.5px; color: #475569; margin-top: 4px;">
-              {{ doc.qualification }} &bull; {{ getSpecName(doc) }}
-              @if (getDeptName(doc)) { &bull; {{ getDeptName(doc) }} }
-              @if (doc.yearsOfExperience != null) { &bull; {{ doc.yearsOfExperience }} yrs exp }
+              {{ getDoctorSubtitle(doc) }}
             </div>
           </div>
         </div>
@@ -638,18 +638,27 @@
             @if (photoErrorMsg) {
             <div class="hd-err">{{ photoErrorMsg }}</div>
             }
-            @if (photoPreviewUrl && !removeExistingPhoto) {
+            @if ((photoPreviewUrl || existingProfilePhotoUrl) && !removeExistingPhoto) {
             <div class="d-flex align-items-center gap-2 mt-2">
-              <img [src]="photoPreviewUrl" alt="Preview" (click)="openPhotoViewer(photoPreviewUrl)"
+              @if (!photoPreviewFailed && photoPreviewUrl) {
+              <img [src]="photoPreviewUrl" alt="Preview" (error)="onPreviewPhotoError()"
+                (click)="openPhotoViewer(photoPreviewUrl || existingProfilePhotoUrl)"
                 title="Click to view profile photo"
                 style="width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid #CBD5E1; cursor: pointer;" />
+              } @else {
+              <div (click)="openPhotoViewer(photoPreviewUrl || existingProfilePhotoUrl)"
+                title="Click to view profile photo"
+                style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #CBD5E1; background: #EFF6FF; color: #0284C7; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 13px;">
+                {{ getInitials(doctorForm.get('fullName')?.value || editingDoctor?.fullName || 'DR') }}
+              </div>
+              }
               <button type="button" class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-semibold"
-                (click)="openPhotoViewer(photoPreviewUrl)">
+                (click)="openPhotoViewer(photoPreviewUrl || existingProfilePhotoUrl)">
                 View Photo
               </button>
               @if (modalMode === 'edit') {
               <button type="button" class="btn btn-sm btn-link text-danger p-0"
-                (click)="removeExistingPhoto = true; selectedPhotoFile = null; photoPreviewUrl = ''">
+                (click)="removeExistingPhoto = true; selectedPhotoFile = null; photoPreviewUrl = ''; photoPreviewFailed = false">
                 Remove Photo
               </button>
               }
@@ -760,20 +769,31 @@
   </div>
   }
 
-  @if (enlargedPhotoUrl) {
+  @if (enlargedPhotoUrl || enlargedPhotoLoading || enlargedPhotoError) {
   <div (click)="closePhotoViewer()"
     style="position: fixed; inset: 0; z-index: 2150; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 24px;">
     <div (click)="$event.stopPropagation()"
-      style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center;">
-      <div class="d-flex align-items-center justify-content-between w-100 mb-2 px-1">
+      style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); min-width: 300px; max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center;">
+      <div class="d-flex align-items-center justify-content-between w-100 mb-2 px-1 gap-3">
         <span style="font-size: 14px; font-weight: 700; color: #0F172A;">Profile Photo Preview</span>
         <button type="button" (click)="closePhotoViewer()" aria-label="Close"
           style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: #F1F5F9; color: #0F172A; font-size: 18px; line-height: 1; cursor: pointer;">
           &times;
         </button>
       </div>
-      <img [src]="enlargedPhotoUrl" alt="Profile Photo"
+      @if (enlargedPhotoLoading) {
+      <div class="py-5 px-4 text-center text-muted" style="font-size: 13.5px;">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+        Loading profile photo...
+      </div>
+      } @else if (enlargedPhotoError) {
+      <div class="py-4 px-4 text-center text-danger" style="font-size: 13.5px;">
+        {{ enlargedPhotoError }}
+      </div>
+      } @else {
+      <img [src]="enlargedPhotoUrl" alt="Profile Photo" (error)="onEnlargedPhotoError()"
         style="max-width: 85vw; max-height: 76vh; object-fit: contain; border-radius: 10px;" />
+      }
     </div>
   </div>
   }
@@ -782,7 +802,7 @@
   <div (click)="closeDocumentViewer()"
     style="position: fixed; inset: 0; z-index: 2200; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 24px;">
     <div (click)="$event.stopPropagation()"
-      style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center;">
+      style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); min-width: 320px; max-width: 92vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center;">
       <div class="d-flex align-items-center justify-content-between w-100 mb-2 px-1 gap-3">
         <span style="font-size: 14px; font-weight: 700; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ enlargedDoc.name }}</span>
         <button type="button" (click)="closeDocumentViewer()" aria-label="Close"
@@ -790,11 +810,20 @@
           &times;
         </button>
       </div>
-      @if (enlargedDoc.isPdf) {
+      @if (enlargedDoc.loading) {
+      <div class="py-5 px-4 text-center text-muted" style="font-size: 13.5px;">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+        Loading certificate...
+      </div>
+      } @else if (enlargedDoc.error) {
+      <div class="py-4 px-4 text-center text-danger" style="font-size: 13.5px;">
+        {{ enlargedDoc.error }}
+      </div>
+      } @else if (enlargedDoc.isPdf) {
       <iframe [src]="enlargedDoc.safeUrl" title="Document Preview"
         style="width: 80vw; height: 76vh; border: 1px solid #E2E8F0; border-radius: 10px;"></iframe>
       } @else {
-      <img [src]="enlargedDoc.url" [alt]="enlargedDoc.name"
+      <img [src]="enlargedDoc.url" [alt]="enlargedDoc.name" (error)="onEnlargedDocError()"
         style="max-width: 85vw; max-height: 76vh; object-fit: contain; border-radius: 10px;" />
       }
     </div>

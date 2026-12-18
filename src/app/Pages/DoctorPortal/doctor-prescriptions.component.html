@@ -213,15 +213,15 @@
   </div>
 
   <!-- Dynamic Medicine Cards (strictly medicines[] spec keys) -->
-  @for (med of medicines; track $index) {
+  @for (med of medicines; track $index; let medIdx = $index) {
     <div class="dx-card dx-med-card mb-3">
       <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
         <div class="dx-med-title">
-          <span class="dx-med-badge">{{ $index + 1 }}</span>
-          <span>Medicine {{ $index + 1 }}</span>
+          <span class="dx-med-badge">{{ medIdx + 1 }}</span>
+          <span>Medicine {{ medIdx + 1 }}</span>
         </div>
         @if (medicines.length > 1) {
-          <button type="button" class="dx-remove-btn" (click)="removeMedicine($index)">
+          <button type="button" class="dx-remove-btn" (click)="removeMedicine(medIdx)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -243,21 +243,21 @@
         <div class="col-lg-6 col-md-12">
           <label class="dx-field-label">Frequency *</label>
           <div class="dx-sdd" (click)="$event.stopPropagation()">
-            <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === ('freq-' + $index)"
-              (click)="toggleDropdown('freq-' + $index, $event)">
+            <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === ('freq-' + medIdx)"
+              (click)="toggleDropdown('freq-' + medIdx, $event)">
               <span class="text-truncate" [class.text-muted]="!med.frequency">{{ med.frequency || 'Select frequency' }}</span>
               <span style="font-size: 11px; color: #64748B;">▾</span>
             </button>
-            @if (activeDropdown === ('freq-' + $index)) {
+            @if (activeDropdown === ('freq-' + medIdx)) {
               <div class="dx-sdd-menu">
                 <div class="dx-sdd-search-wrap">
                   <input type="text" class="dx-sdd-search" placeholder="Search frequency..."
-                    [(ngModel)]="dropdownSearch['freq-' + $index]" (click)="$event.stopPropagation()" />
+                    [(ngModel)]="dropdownSearch['freq-' + medIdx]" (click)="$event.stopPropagation()" />
                 </div>
                 <div class="dx-sdd-list">
-                  @for (freq of filterOptions(frequencyOptions, 'freq-' + $index); track freq) {
+                  @for (freq of filterOptions(frequencyOptions, 'freq-' + medIdx); track freq) {
                     <button type="button" class="dx-sdd-item" [class.selected]="med.frequency === freq"
-                      (click)="selectMedicineFrequency($index, freq, $event)">
+                      (click)="selectMedicineFrequency(medIdx, freq, $event)">
                       <span>{{ freq }}</span>
                       @if (med.frequency === freq) { <span>✓</span> }
                     </button>
@@ -286,26 +286,26 @@
         <div class="col-lg-4 col-sm-12">
           <label class="dx-field-label">Medication Form</label>
           <div class="dx-sdd" (click)="$event.stopPropagation()">
-            <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === ('form-' + $index)"
-              (click)="toggleDropdown('form-' + $index, $event)">
+            <button type="button" class="dx-sdd-trigger" [class.open]="activeDropdown === ('form-' + medIdx)"
+              (click)="toggleDropdown('form-' + medIdx, $event)">
               <span class="text-truncate" [class.text-muted]="!med.medicationForm">{{ med.medicationForm || 'Select medication form' }}</span>
               <span style="font-size: 11px; color: #64748B;">▾</span>
             </button>
-            @if (activeDropdown === ('form-' + $index)) {
+            @if (activeDropdown === ('form-' + medIdx)) {
               <div class="dx-sdd-menu">
                 <div class="dx-sdd-search-wrap">
                   <input type="text" class="dx-sdd-search" placeholder="Search form..."
-                    [(ngModel)]="dropdownSearch['form-' + $index]" (click)="$event.stopPropagation()" />
+                    [(ngModel)]="dropdownSearch['form-' + medIdx]" (click)="$event.stopPropagation()" />
                 </div>
                 <div class="dx-sdd-list">
                   @if (med.medicationForm) {
-                    <button type="button" class="dx-sdd-item text-muted" (click)="selectMedicineForm($index, '', $event)">
+                    <button type="button" class="dx-sdd-item text-muted" (click)="selectMedicineForm(medIdx, '', $event)">
                       <span>Clear selection</span>
                     </button>
                   }
-                  @for (form of filterOptions(medicationFormOptions, 'form-' + $index); track form) {
+                  @for (form of filterOptions(medicationFormOptions, 'form-' + medIdx); track form) {
                     <button type="button" class="dx-sdd-item" [class.selected]="med.medicationForm === form"
-                      (click)="selectMedicineForm($index, form, $event)">
+                      (click)="selectMedicineForm(medIdx, form, $event)">
                       <span>{{ form }}</span>
                       @if (med.medicationForm === form) { <span>✓</span> }
                     </button>

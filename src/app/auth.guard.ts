@@ -6,7 +6,7 @@ import { getTabSessionItem, setTabSessionItem } from './core/utils/tab-session.u
   providedIn: 'root'
 })
 export class AuthGuard implements CanActivate {
-  constructor(private router: Router) {}
+  constructor(private router: Router) { }
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
     const targetUrl = (state?.url || '').split('?')[0];

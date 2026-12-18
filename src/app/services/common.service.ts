@@ -611,15 +611,55 @@ export class CommonService {
       return '';
     }
     let clean = url.trim().replace(/\\/g, '/');
-    if (clean.startsWith('http://localhost') || clean.startsWith('http://127.0.0.1')) {
-      const pathOnly = clean.replace(/^http:\/\/[^/]+/, '');
-      return `${this.doctorService}${pathOnly}`;
+    if (!clean) {
+      return '';
     }
-    if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:')) {
+    if (clean.startsWith('blob:') || clean.startsWith('data:')) {
       return clean;
     }
+
+    // Rewrite direct S3 bucket URLs (blocked by OAI 403) to CloudFront CDN
+    clean = clean.replace(
+      /^https?:\/\/healthappams\.s3\.[^/]+\.amazonaws\.com/i,
+      'https://d2kmj2okvs22p9.cloudfront.net'
+    );
+
+    const apiOriginMatch = this.doctorService.match(/^(https?:\/\/[^/]+)/i);
+    const apiOrigin = apiOriginMatch ? apiOriginMatch[1] : 'https://api.activelifedeveloper.com';
+    const doctorServiceRoot = this.doctorService.replace(/\/api\/v1\/?$/, '');
+    const adminServiceUrl = (environment as any).serviceUrl || `${apiOrigin}/healthappadmin`;
+
+    // Rewrite localhost / internal VM IP URLs to the public API gateway
+    const internalHostMatch = clean.match(/^https?:\/\/(?:localhost|127\.0\.0\.1|20\.193\.140\.173)(?::(\d+))?(\/.*)?$/i);
+    if (internalHostMatch) {
+      const port = internalHostMatch[1] || '';
+      const pathOnly = internalHostMatch[2] || '/';
+      if (port === '8085' || pathOnly.startsWith('/healthappadmin')) {
+        return pathOnly.startsWith('/healthappadmin')
+          ? `${apiOrigin}${pathOnly}`
+          : `${adminServiceUrl}${pathOnly}`;
+      }
+      if (pathOnly.startsWith('/doctorservice') || pathOnly.startsWith('/medicalrecords')) {
+        return `${apiOrigin}${pathOnly}`;
+      }
+      if (pathOnly.startsWith('/api/v1')) {
+        return `${doctorServiceRoot}${pathOnly}`;
+      }
+      return `${this.doctorService}${pathOnly}`;
+    }
+
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      return clean;
+    }
+
     if (!clean.startsWith('/')) {
       clean = '/' + clean;
+    }
+    if (clean.startsWith('/doctorservice/') || clean.startsWith('/healthappadmin/') || clean.startsWith('/medicalrecords/')) {
+      return `${apiOrigin}${clean}`;
+    }
+    if (clean.startsWith('/api/v1/')) {
+      return `${doctorServiceRoot}${clean}`;
     }
     return `${this.doctorService}${clean}`;
   }

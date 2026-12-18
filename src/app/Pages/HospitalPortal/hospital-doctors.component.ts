@@ -345,8 +345,12 @@ export class HospitalDoctorsComponent implements OnInit {
   lookupErrorMsg = '';
   lookupStatusMsg = '';
   isExistingDoctorMatch = false;
+  isAlreadyLinkedMatch = false;
   matchedDoctorId = 0;
   duplicateExistingDoctor: DoctorProfileData | null = null;
+  duplicateLookupRegNo = '';
+  duplicateLookupMobile = '';
+  highlightedDoctorId: number | string | null = null;
   showProfileExistsPopup = false;
   profileExistsMessage = '';
   existingProfilePhotoUrl = '';
@@ -367,8 +371,13 @@ export class HospitalDoctorsComponent implements OnInit {
 
   selectedPhotoFile: File | null = null;
   photoPreviewUrl = '';
+  photoPreviewFailed = false;
   enlargedPhotoUrl = '';
-  enlargedDoc: { url: string; safeUrl?: SafeResourceUrl; name: string; isPdf: boolean; isObjectUrl?: boolean } | null = null;
+  enlargedPhotoLoading = false;
+  enlargedPhotoError = '';
+  enlargedDoc: { url: string; safeUrl?: SafeResourceUrl; name: string; isPdf: boolean; isObjectUrl?: boolean; loading?: boolean; error?: string } | null = null;
+  resolvedPhotoUrls: Record<string, string> = {};
+  photoLoadFailedMap: Record<string, boolean> = {};
   removeExistingPhoto = false;
   selectedCertFiles: File[] = [];
   fileValidationError = '';
@@ -661,7 +670,176 @@ export class HospitalDoctorsComponent implements OnInit {
     }
 
     const rawList = Array.isArray(listRes.data) ? listRes.data : [];
-    this.doctors = this.syncDoctorApprovalStatuses(rawList);
+    const syncedList = this.syncDoctorApprovalStatuses(rawList);
+    const hydratedExtras = await this.fetchSavedExtraDoctors(syncedList);
+    this.doctors = [...hydratedExtras, ...syncedList];
+    void this.hydrateDoctorPhotos(this.doctors);
+  }
+
+  private getSavedDoctorsStorageKey(): string {
+    const hospId = (getTabSessionItem('hospitalId') || '').trim();
+    const adminMob = (getTabSessionItem('doctorMobile') || getTabSessionItem('hospitalMobile') || '').replace(/\D/g, '').slice(-10);
+    return `hospital_linked_doctors_${hospId || adminMob || 'default'}`;
+  }
+
+  private readSavedDoctorRefs(): Array<{ id?: number; regNo?: string }> {
+    try {
+      const raw = localStorage.getItem(this.getSavedDoctorsStorageKey());
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveDoctorRef(doctorId?: number, regNo?: string): void {
+    const id = Number(doctorId || 0);
+    const cleanReg = String(regNo || '').trim();
+    if (id <= 0 && !cleanReg) return;
+    const refs = this.readSavedDoctorRefs();
+    const exists = refs.some(r =>
+      (id > 0 && Number(r.id || 0) === id) ||
+      (cleanReg && String(r.regNo || '').trim().toLowerCase() === cleanReg.toLowerCase())
+    );
+    if (!exists) {
+      refs.unshift({ ...(id > 0 ? { id } : {}), ...(cleanReg ? { regNo: cleanReg } : {}) });
+      try {
+        localStorage.setItem(this.getSavedDoctorsStorageKey(), JSON.stringify(refs.slice(0, 50)));
+      } catch {}
+    }
+  }
+
+  private async fetchSavedExtraDoctors(existingList: DoctorProfileData[]): Promise<DoctorProfileData[]> {
+    const refs = this.readSavedDoctorRefs();
+    if (refs.length === 0) return [];
+    const extras: DoctorProfileData[] = [];
+    for (const ref of refs) {
+      const refId = Number(ref.id || 0);
+      const refReg = String(ref.regNo || '').trim().toLowerCase();
+      const alreadyInList = existingList.some(d =>
+        (refId > 0 && Number(d.id || 0) === refId) ||
+        (refReg && String(d.registrationNumber || '').trim().toLowerCase() === refReg)
+      );
+      if (alreadyInList) continue;
+
+      let fetched: DoctorProfileData | null = null;
+      if (refId > 0) {
+        const profRes = await this.doctorService.getProfile(refId);
+        if (profRes.success && profRes.data) {
+          fetched = { ...profRes.data, id: profRes.data.id ?? refId };
+        }
+      }
+      if (!fetched && ref.regNo) {
+        const lookupRes = await this.doctorService.lookupDoctorByRegistration(ref.regNo);
+        if (lookupRes.success && lookupRes.data?.exists && lookupRes.data.doctor) {
+          fetched = lookupRes.data.doctor;
+        }
+      }
+      if (fetched) {
+        extras.push(...this.syncDoctorApprovalStatuses([fetched]));
+      }
+    }
+    return extras;
+  }
+
+  private extractProfilePhotoUrl(doc: any): string {
+    if (!doc || typeof doc !== 'object') return '';
+    const direct = String(
+      doc.profilePhotoUrl ||
+      doc.photoUrl ||
+      doc.profilePhoto ||
+      doc.profileImageUrl ||
+      doc.profileImage ||
+      doc.avatarUrl ||
+      doc.imageUrl ||
+      ''
+    ).trim();
+    if (direct && direct.toLowerCase() !== 'null') return direct;
+    if (Array.isArray(doc.documents)) {
+      const photoDoc = doc.documents.find((d: any) =>
+        /photo|avatar|profile/i.test(String(d?.documentType || d?.type || d?.documentName || d?.name || ''))
+      );
+      const fromDoc = String(photoDoc?.documentUrl || photoDoc?.url || photoDoc?.fileUrl || '').trim();
+      if (fromDoc) return fromDoc;
+    }
+    return '';
+  }
+
+  private async hydrateDoctorPhotos(list: DoctorProfileData[]): Promise<void> {
+    for (const doc of list) {
+      const rawUrl = this.extractProfilePhotoUrl(doc);
+      if (!rawUrl) continue;
+      const formatted = this.commonService.formatMediaUrl(rawUrl);
+      if (this.resolvedPhotoUrls[rawUrl]) continue;
+      const resolved = await this.doctorService.resolveAuthorizedMediaUrl(rawUrl);
+      if (resolved) {
+        this.resolvedPhotoUrls[rawUrl] = resolved;
+        delete this.photoLoadFailedMap[rawUrl];
+      } else if (formatted !== rawUrl || /api\.activelifedeveloper\.com/i.test(formatted)) {
+        this.photoLoadFailedMap[rawUrl] = true;
+      }
+    }
+  }
+
+  getDoctorPhotoSrc(doc: DoctorProfileData): string {
+    const rawUrl = this.extractProfilePhotoUrl(doc);
+    if (!rawUrl || this.photoLoadFailedMap[rawUrl]) return '';
+    return this.resolvedPhotoUrls[rawUrl] || this.commonService.formatMediaUrl(rawUrl);
+  }
+
+  async onCardPhotoError(doc: DoctorProfileData): Promise<void> {
+    const rawUrl = this.extractProfilePhotoUrl(doc);
+    if (!rawUrl) return;
+    if (!this.resolvedPhotoUrls[rawUrl]) {
+      const resolved = await this.doctorService.resolveAuthorizedMediaUrl(rawUrl);
+      if (resolved && resolved !== this.commonService.formatMediaUrl(rawUrl)) {
+        this.resolvedPhotoUrls[rawUrl] = resolved;
+        return;
+      }
+    }
+    this.photoLoadFailedMap[rawUrl] = true;
+  }
+
+  private async loadPreviewPhoto(rawUrl?: string | null): Promise<void> {
+    this.photoPreviewFailed = false;
+    const clean = (rawUrl || '').trim();
+    if (!clean) {
+      this.photoPreviewUrl = '';
+      return;
+    }
+    const formatted = this.commonService.formatMediaUrl(clean);
+    const cached = this.resolvedPhotoUrls[clean];
+    if (cached) {
+      this.photoPreviewUrl = cached;
+      return;
+    }
+    const resolved = await this.doctorService.resolveAuthorizedMediaUrl(clean);
+    if (this.isModalOpen && !this.selectedPhotoFile && !this.removeExistingPhoto && this.existingProfilePhotoUrl === formatted) {
+      if (resolved) {
+        this.resolvedPhotoUrls[clean] = resolved;
+        this.photoPreviewUrl = resolved;
+        this.photoPreviewFailed = false;
+      } else {
+        this.photoPreviewFailed = true;
+      }
+    }
+  }
+
+  async onPreviewPhotoError(): Promise<void> {
+    if (this.selectedPhotoFile) {
+      this.photoPreviewFailed = true;
+      return;
+    }
+    const target = this.existingProfilePhotoUrl || this.photoPreviewUrl;
+    if (target && !target.startsWith('blob:') && !target.startsWith('data:')) {
+      const resolved = await this.doctorService.resolveAuthorizedMediaUrl(target);
+      if (resolved && resolved !== target) {
+        this.photoPreviewUrl = resolved;
+        this.photoPreviewFailed = false;
+        return;
+      }
+    }
+    this.photoPreviewFailed = true;
   }
 
   private syncDoctorApprovalStatuses(list: DoctorProfileData[]): DoctorProfileData[] {
@@ -721,6 +899,26 @@ export class HospitalDoctorsComponent implements OnInit {
     return doc.departmentName || '';
   }
 
+  getDoctorSubtitle(doc: DoctorProfileData): string {
+    const parts: string[] = [];
+    const qual = String(doc?.qualification || '').trim();
+    if (qual) parts.push(qual);
+
+    const spec = this.getSpecName(doc);
+    if (spec && spec !== '—') parts.push(spec);
+
+    const dept = this.getDeptName(doc);
+    if (dept && !parts.some(p => p.toLowerCase() === dept.trim().toLowerCase())) {
+      parts.push(dept.trim());
+    }
+
+    if (doc?.yearsOfExperience != null) {
+      const yrs = Number(doc.yearsOfExperience);
+      parts.push(`${yrs} ${yrs === 1 ? 'year' : 'years'} of experience`);
+    }
+    return parts.join(' • ');
+  }
+
   getModesText(doc: DoctorProfileData): string {
     if (!Array.isArray(doc.consultationModes) || doc.consultationModes.length === 0) return '—';
     return doc.consultationModes
@@ -768,6 +966,7 @@ export class HospitalDoctorsComponent implements OnInit {
     this.lookupErrorMsg = '';
     this.lookupStatusMsg = '';
     this.isExistingDoctorMatch = false;
+    this.isAlreadyLinkedMatch = false;
     this.matchedDoctorId = 0;
     this.duplicateExistingDoctor = null;
     this.showProfileExistsPopup = false;
@@ -786,6 +985,7 @@ export class HospitalDoctorsComponent implements OnInit {
     this.certErrorMsg = '';
     this.selectedPhotoFile = null;
     this.photoPreviewUrl = '';
+    this.photoPreviewFailed = false;
     this.removeExistingPhoto = false;
     this.selectedCertFiles = [];
     this.selectedModeIds = this.masterData.consultationModes?.length ? [this.masterData.consultationModes[0].id] : [1];
@@ -814,11 +1014,13 @@ export class HospitalDoctorsComponent implements OnInit {
     this.isResubmitMode = resubmit || (doc.registrationStatus || '').toUpperCase() === 'REJECTED';
     this.registerStep = 'form';
     this.isExistingDoctorMatch = false;
+    this.isAlreadyLinkedMatch = false;
     this.matchedDoctorId = 0;
     this.duplicateExistingDoctor = null;
     this.showProfileExistsPopup = false;
     this.profileExistsMessage = '';
-    this.existingProfilePhotoUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
+    const initialRawPhoto = this.extractProfilePhotoUrl(doc);
+    this.existingProfilePhotoUrl = initialRawPhoto ? this.commonService.formatMediaUrl(initialRawPhoto) : '';
     this.matchedDoctorDocs = this.extractExistingDoctorDocs(doc);
     this.activeFormDropdown = null;
     this.dropdownSearch = { gender: '', qualification: '', specialization: '', department: '', council: '', hospital: '' };
@@ -833,7 +1035,11 @@ export class HospitalDoctorsComponent implements OnInit {
     this.certErrorMsg = '';
     this.selectedPhotoFile = null;
     this.removeExistingPhoto = false;
-    this.photoPreviewUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
+    this.photoPreviewFailed = false;
+    this.photoPreviewUrl = this.getDoctorPhotoSrc(doc) || this.existingProfilePhotoUrl;
+    if (initialRawPhoto) {
+      void this.loadPreviewPhoto(initialRawPhoto);
+    }
     this.selectedCertFiles = [];
 
     const initialMapped = this.mapDoctorToFormValues(doc);
@@ -865,8 +1071,11 @@ export class HospitalDoctorsComponent implements OnInit {
         if (docsFromLive.length > 0) {
           this.matchedDoctorDocs = docsFromLive;
         }
-        if (!this.photoPreviewUrl && mergedDoc.profilePhotoUrl) {
-          this.photoPreviewUrl = this.commonService.formatMediaUrl(mergedDoc.profilePhotoUrl);
+        const liveRawPhoto = this.extractProfilePhotoUrl(mergedDoc);
+        if (!this.photoPreviewUrl && liveRawPhoto) {
+          this.existingProfilePhotoUrl = this.commonService.formatMediaUrl(liveRawPhoto);
+          this.photoPreviewUrl = this.existingProfilePhotoUrl;
+          void this.loadPreviewPhoto(liveRawPhoto);
         }
 
         const liveMapped = this.mapDoctorToFormValues(mergedDoc);
@@ -1018,34 +1227,116 @@ export class HospitalDoctorsComponent implements OnInit {
     this.openEditModal(doc, true);
   }
 
-  openPhotoViewer(url: string): void {
-    if (url) {
-      this.enlargedPhotoUrl = url;
+  async openPhotoViewer(url: string): Promise<void> {
+    if (!url) return;
+    const formatted = this.commonService.formatMediaUrl(url);
+    this.enlargedPhotoError = '';
+    this.enlargedPhotoUrl = formatted;
+    if (formatted.startsWith('blob:') || formatted.startsWith('data:')) {
+      this.enlargedPhotoLoading = false;
+      return;
     }
+    this.enlargedPhotoLoading = true;
+    const resolved = await this.doctorService.resolveAuthorizedMediaUrl(formatted);
+    if (!this.enlargedPhotoUrl) return;
+    this.enlargedPhotoLoading = false;
+    if (resolved) {
+      this.enlargedPhotoUrl = resolved;
+      this.enlargedPhotoError = '';
+    } else {
+      this.enlargedPhotoError = 'Unable to load profile photo preview.';
+    }
+  }
+
+  onEnlargedPhotoError(): void {
+    this.enlargedPhotoLoading = false;
+    this.enlargedPhotoError = 'Unable to load profile photo preview.';
   }
 
   closePhotoViewer(): void {
     this.enlargedPhotoUrl = '';
+    this.enlargedPhotoLoading = false;
+    this.enlargedPhotoError = '';
   }
 
-  private openProfileExistsPopup(message: string, existingDoc?: DoctorProfileData | null): void {
+  private openProfileExistsPopup(
+    message: string,
+    existingDoc?: DoctorProfileData | null,
+    regNo?: string,
+    mobile?: string
+  ): void {
     this.successMessage = '';
     this.duplicateExistingDoctor = existingDoc || null;
+    this.duplicateLookupRegNo = (regNo || existingDoc?.registrationNumber || '').trim();
+    this.duplicateLookupMobile = (mobile || existingDoc?.mobileNumber || '').trim();
     this.profileExistsMessage = message;
     this.isModalOpen = false;
     this.showProfileExistsPopup = true;
   }
 
-  closeProfileExistsPopup(): void {
+  async closeProfileExistsPopup(refreshAndFocus: boolean = true): Promise<void> {
+    const targetId = this.matchedDoctorId || (this.duplicateExistingDoctor?.id ? Number(this.duplicateExistingDoctor.id) : 0);
+    const targetReg = this.duplicateLookupRegNo || this.duplicateExistingDoctor?.registrationNumber || '';
+    const targetMobile = this.duplicateLookupMobile || this.duplicateExistingDoctor?.mobileNumber || '';
     this.showProfileExistsPopup = false;
     this.profileExistsMessage = '';
+    if (refreshAndFocus) {
+      await this.refreshAndFocusDoctor(targetId, targetReg, targetMobile);
+    }
   }
 
-  openDuplicateDoctorEdit(): void {
+  async openDuplicateDoctorEdit(): Promise<void> {
     const doc = this.duplicateExistingDoctor;
-    this.closeProfileExistsPopup();
+    await this.closeProfileExistsPopup(false);
     if (doc) {
       this.openEditModal(doc);
+    }
+  }
+
+  private async refreshAndFocusDoctor(
+    doctorId?: number,
+    regNo?: string,
+    mobile?: string
+  ): Promise<void> {
+    this.statusFilter = 'ALL';
+    this.searchQuery = '';
+    await this.loadDoctorsAndMasterData();
+
+    let match = this.findExistingHospitalDoctor(regNo, mobile, doctorId);
+    const lookupId = Number(doctorId || match?.id || 0);
+    if (lookupId > 0) {
+      const profileRes = await this.doctorService.getProfile(lookupId);
+      if (profileRes.success && profileRes.data) {
+        const freshDoc = this.syncDoctorApprovalStatuses([
+          { ...match, ...profileRes.data, id: profileRes.data.id ?? lookupId }
+        ])[0];
+        if (match) {
+          this.doctors = this.doctors.map(d => (d === match || Number(d.id || 0) === Number(freshDoc.id || 0)) ? freshDoc : d);
+        } else {
+          this.doctors = [freshDoc, ...this.doctors];
+        }
+        match = freshDoc;
+        void this.hydrateDoctorPhotos([freshDoc]);
+      }
+    } else if (!match && regNo) {
+      const lookupRes = await this.doctorService.lookupDoctorByRegistration(regNo);
+      if (lookupRes.success && lookupRes.data?.exists && lookupRes.data.doctor) {
+        const freshDoc = this.syncDoctorApprovalStatuses([lookupRes.data.doctor])[0];
+        this.doctors = [freshDoc, ...this.doctors.filter(d => Number(d.id || 0) !== Number(freshDoc.id || 0))];
+        match = freshDoc;
+        void this.hydrateDoctorPhotos([freshDoc]);
+      }
+    }
+
+    if (match) {
+      this.saveDoctorRef(match.id ? Number(match.id) : lookupId, match.registrationNumber || regNo);
+      this.doctors = [match, ...this.doctors.filter(d => d !== match && Number(d.id || 0) !== Number(match!.id || 0))];
+      this.highlightedDoctorId = match.id ?? match.registrationNumber ?? null;
+      setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 50);
+    } else if (lookupId > 0 || regNo) {
+      this.saveDoctorRef(lookupId, regNo);
     }
   }
 
@@ -1108,6 +1399,7 @@ export class HospitalDoctorsComponent implements OnInit {
       this.matchedDoctorId = doc.id ? Number(doc.id) : 0;
       const linkedMatch = this.findExistingHospitalDoctor(doc.registrationNumber || regNo, doc.mobileNumber, this.matchedDoctorId);
       const isAlreadyLinked = this.isAlreadyLinkedToCurrentHospital(doc, linkedMatch);
+      this.isAlreadyLinkedMatch = isAlreadyLinked;
       this.duplicateExistingDoctor = linkedMatch || (isAlreadyLinked ? doc : null);
       this.lookupStatusMsg = isAlreadyLinked
         ? `Doctor profile already exists under your hospital (${doc.registrationNumber || regNo}).`
@@ -1124,8 +1416,32 @@ export class HospitalDoctorsComponent implements OnInit {
         ? modes
         : (this.masterData.consultationModes?.length ? [this.masterData.consultationModes[0].id] : [1]);
 
-      this.existingProfilePhotoUrl = doc.profilePhotoUrl ? this.commonService.formatMediaUrl(doc.profilePhotoUrl) : '';
-      this.photoPreviewUrl = this.existingProfilePhotoUrl;
+      const lookupRawPhoto = this.extractProfilePhotoUrl(doc) || this.extractProfilePhotoUrl(linkedMatch);
+      this.existingProfilePhotoUrl = lookupRawPhoto ? this.commonService.formatMediaUrl(lookupRawPhoto) : '';
+      this.photoPreviewUrl = this.getDoctorPhotoSrc(doc) || this.existingProfilePhotoUrl;
+      this.photoPreviewFailed = false;
+      if (lookupRawPhoto) {
+        void this.loadPreviewPhoto(lookupRawPhoto);
+      } else if (this.matchedDoctorId > 0) {
+        const lookupIdSnapshot = this.matchedDoctorId;
+        void this.doctorService.getProfile(lookupIdSnapshot).then(profileRes => {
+          if (!this.isModalOpen || this.matchedDoctorId !== lookupIdSnapshot || this.selectedPhotoFile || this.removeExistingPhoto) {
+            return;
+          }
+          const fetchedRawPhoto = this.extractProfilePhotoUrl(profileRes?.data);
+          if (fetchedRawPhoto && !this.existingProfilePhotoUrl) {
+            this.existingProfilePhotoUrl = this.commonService.formatMediaUrl(fetchedRawPhoto);
+            this.photoPreviewUrl = this.existingProfilePhotoUrl;
+            void this.loadPreviewPhoto(fetchedRawPhoto);
+          }
+          if (this.matchedDoctorDocs.length === 0 && profileRes?.data) {
+            const extraDocs = this.extractExistingDoctorDocs(profileRes.data);
+            if (extraDocs.length > 0) {
+              this.matchedDoctorDocs = extraDocs;
+            }
+          }
+        });
+      }
       this.matchedDoctorDocs = this.extractExistingDoctorDocs(doc);
 
       let mobileFormatted = (doc.mobileNumber || '').trim();
@@ -1151,6 +1467,7 @@ export class HospitalDoctorsComponent implements OnInit {
       });
     } else {
       this.isExistingDoctorMatch = false;
+      this.isAlreadyLinkedMatch = false;
       this.matchedDoctorId = 0;
       this.existingProfilePhotoUrl = '';
       this.matchedDoctorDocs = [];
@@ -1179,7 +1496,7 @@ export class HospitalDoctorsComponent implements OnInit {
       doc.documents.forEach((d: any, idx: number) => {
         const rawUrl = typeof d === 'string'
           ? d
-          : (d?.documentUrl || d?.url || d?.fileUrl || d?.documentPath || '');
+          : (d?.documentUrl || d?.url || d?.fileUrl || d?.documentPath || d?.filePath || d?.path || d?.downloadUrl || d?.certificateUrl || '');
         if (!rawUrl) return;
         const name = (typeof d === 'object' ? (d?.documentName || d?.name || d?.documentType) : '') ||
           String(rawUrl).split('/').pop()?.split('?')[0] ||
@@ -1202,15 +1519,47 @@ export class HospitalDoctorsComponent implements OnInit {
     return list;
   }
 
-  openDocumentViewer(url: string, name?: string): void {
+  async openDocumentViewer(url: string, name?: string): Promise<void> {
     if (!url) return;
-    const isPdf = /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name || '');
+    const formatted = this.commonService.formatMediaUrl(url);
+    const isPdf = /\.pdf(\?|$)/i.test(formatted) || /\.pdf$/i.test(name || '');
+    const directOrBlob = formatted.startsWith('blob:') || formatted.startsWith('data:');
     this.enlargedDoc = {
-      url,
-      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined,
+      url: formatted,
+      safeUrl: isPdf && directOrBlob ? this.sanitizer.bypassSecurityTrustResourceUrl(formatted) : undefined,
       name: name || 'Document Preview',
-      isPdf
+      isPdf,
+      loading: !directOrBlob,
+      error: ''
     };
+    if (directOrBlob) return;
+
+    const resolved = await this.doctorService.resolveAuthorizedMediaUrl(formatted);
+    if (!this.enlargedDoc || this.enlargedDoc.name !== (name || 'Document Preview')) {
+      return;
+    }
+    this.enlargedDoc.loading = false;
+    if (!resolved) {
+      this.enlargedDoc.error = 'Unable to load certificate preview.';
+      return;
+    }
+    const mime = this.doctorService.getMediaMimeType(resolved);
+    const detectedPdf = isPdf || mime.includes('pdf');
+    this.enlargedDoc = {
+      url: resolved,
+      safeUrl: detectedPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(resolved) : undefined,
+      name: name || 'Document Preview',
+      isPdf: detectedPdf,
+      loading: false,
+      error: ''
+    };
+  }
+
+  onEnlargedDocError(): void {
+    if (this.enlargedDoc) {
+      this.enlargedDoc.loading = false;
+      this.enlargedDoc.error = 'Unable to load certificate preview.';
+    }
   }
 
   openLocalFileViewer(file: File): void {
@@ -1379,11 +1728,14 @@ export class HospitalDoctorsComponent implements OnInit {
 
     this.selectedPhotoFile = file;
     this.removeExistingPhoto = false;
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.photoPreviewUrl = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
+    if (this.selectedPhotoFile) {
+      this.photoPreviewFailed = false;
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.photoPreviewUrl = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    }
   }
 
   onCertFilesSelected(event: any): void {
@@ -1469,16 +1821,18 @@ export class HospitalDoctorsComponent implements OnInit {
       preCheckMobile = '+91' + preCheckMobile.replace(/^\+?91/, '');
     }
     if (this.modalMode === 'register') {
+      const regLabel = String(raw.registrationNumber || '').trim();
       const existingHospitalDoc =
-        this.findExistingHospitalDoctor(raw.registrationNumber, preCheckMobile, this.matchedDoctorId) ||
+        this.findExistingHospitalDoctor(regLabel, preCheckMobile, this.matchedDoctorId) ||
         this.duplicateExistingDoctor;
-      if (existingHospitalDoc) {
-        const regLabel = String(raw.registrationNumber || existingHospitalDoc.registrationNumber || '').trim();
+      if (existingHospitalDoc || this.isAlreadyLinkedMatch) {
         this.openProfileExistsPopup(
           regLabel
             ? `Doctor profile already exists (Reg. No: ${regLabel}). This doctor is already registered under your hospital.`
             : 'Doctor profile already exists. This doctor is already registered under your hospital.',
-          existingHospitalDoc
+          existingHospitalDoc,
+          regLabel,
+          preCheckMobile
         );
         return;
       }
@@ -1487,6 +1841,12 @@ export class HospitalDoctorsComponent implements OnInit {
     const formData = new FormData();
     if (this.modalMode === 'edit' && this.editingDoctor?.id) {
       formData.append('id', String(this.editingDoctor.id));
+    }
+    if (this.modalMode === 'register') {
+      const currentHospitalId = Number(getTabSessionItem('hospitalId') || 0);
+      if (currentHospitalId > 0) {
+        formData.append('hospitalId', String(currentHospitalId));
+      }
     }
     if (this.modalMode === 'edit' && this.isResubmitMode) {
       formData.append('registrationStatus', 'PENDING');
@@ -1573,7 +1933,9 @@ export class HospitalDoctorsComponent implements OnInit {
         this.duplicateExistingDoctor;
       this.openProfileExistsPopup(
         combinedResMsg || (regLabel ? `Doctor profile already exists (Reg. No: ${regLabel}).` : 'Doctor profile already exists.'),
-        dupDoc
+        dupDoc,
+        regLabel,
+        formattedMobile
       );
       return;
     }
@@ -1611,11 +1973,13 @@ export class HospitalDoctorsComponent implements OnInit {
     }
 
     const wasResubmit = isEditingRejectedDoctor;
+    const savedRegNo = String(raw.registrationNumber || '').trim();
+    const savedDoctorId = Number(res.data?.id || res.data?.doctorId || this.matchedDoctorId || this.editingDoctor?.id || 0);
     this.isModalOpen = false;
     this.isResubmitMode = false;
+    await this.refreshAndFocusDoctor(savedDoctorId, savedRegNo, formattedMobile);
     this.successMessage = wasResubmit
       ? 'Doctor application resubmitted successfully for administrator review.'
       : (res.message || (this.modalMode === 'register' ? 'Doctor registered successfully.' : 'Doctor profile updated successfully.'));
-    await this.loadDoctorsAndMasterData();
   }
 }

@@ -578,7 +578,13 @@ export class DoctorProfileComponent implements OnInit {
       this.selectedModes = ['VIDEO'];
     }
     if (profile.profilePhotoUrl) {
-      this.photoPreviewUrl = this.commonService.formatMediaUrl(profile.profilePhotoUrl);
+      const formattedPhoto = this.commonService.formatMediaUrl(profile.profilePhotoUrl);
+      this.photoPreviewUrl = formattedPhoto;
+      void this.doctorService.resolveAuthorizedMediaUrl(formattedPhoto).then(resolved => {
+        if (resolved && !this.selectedPhotoFile && !this.removeExistingPhoto) {
+          this.photoPreviewUrl = resolved;
+        }
+      });
     }
     this.removeExistingPhoto = false;
     const documentUrls = [
@@ -664,13 +670,16 @@ export class DoctorProfileComponent implements OnInit {
     this.selectedCertFiles.splice(index, 1);
   }
 
-  viewProfilePhoto(): void {
+  async viewProfilePhoto(): Promise<void> {
     if (!this.photoPreviewUrl) return;
     this.closeDocumentPreview();
     this.previewDocumentTitle = 'Profile Photo';
     this.previewDocumentIsImage = true;
-    this.previewDocumentImageUrl = this.photoPreviewUrl;
-    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.photoPreviewUrl);
+    const target = (this.photoPreviewUrl.startsWith('blob:') || this.photoPreviewUrl.startsWith('data:'))
+      ? this.photoPreviewUrl
+      : ((await this.doctorService.resolveAuthorizedMediaUrl(this.photoPreviewUrl)) || this.photoPreviewUrl);
+    this.previewDocumentImageUrl = target;
+    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(target);
   }
 
   viewSelectedCert(file: File): void {
@@ -683,12 +692,15 @@ export class DoctorProfileComponent implements OnInit {
     this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl);
   }
 
-  viewExistingDocument(url: string, index: number): void {
+  async viewExistingDocument(url: string, index: number): Promise<void> {
     this.closeDocumentPreview();
     this.previewDocumentTitle = `Uploaded document ${index + 1}`;
-    this.previewDocumentIsImage = /\.(png|jpe?g|gif|webp)(?:[?#]|$)/i.test(url);
-    this.previewDocumentImageUrl = this.previewDocumentIsImage ? url : null;
-    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+    const formatted = this.commonService.formatMediaUrl(url);
+    const resolved = (await this.doctorService.resolveAuthorizedMediaUrl(formatted)) || formatted;
+    const mime = this.doctorService.getMediaMimeType(resolved);
+    this.previewDocumentIsImage = mime ? mime.startsWith('image/') : /\.(png|jpe?g|gif|webp)(?:[?#]|$)/i.test(formatted);
+    this.previewDocumentImageUrl = this.previewDocumentIsImage ? resolved : null;
+    this.previewDocumentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(resolved);
   }
 
   closeDocumentPreview(): void {

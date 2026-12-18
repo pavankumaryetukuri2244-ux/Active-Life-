@@ -402,11 +402,8 @@ export class ActiveConsultationCallService {
     }
 
     let state: ConsultationJoinWindow['state'] = 'ready';
-    let startsInLabel = '';
-    if (startMs !== null && nowMs < startMs) {
-      state = 'too_early';
-      startsInLabel = this.formatCountdown(Math.max(1, Math.ceil((startMs - nowMs) / 1000)));
-    } else if (endMs !== null && nowMs >= endMs) {
+    const startsInLabel = '';
+    if (endMs !== null && nowMs >= endMs) {
       state = 'ended';
     }
 

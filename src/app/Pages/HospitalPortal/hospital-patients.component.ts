@@ -392,12 +392,15 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
     return 'hp-q-today';
   }
 
-  openDocumentViewer(url: string, name?: string): void {
+  async openDocumentViewer(url: string, name?: string): Promise<void> {
     if (!url) return;
-    const isPdf = /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(name || '');
+    const formatted = this.commonService.formatMediaUrl(url);
+    const resolved = (await this.doctorService.resolveAuthorizedMediaUrl(formatted)) || formatted;
+    const mime = this.doctorService.getMediaMimeType(resolved);
+    const isPdf = mime.includes('pdf') || /\.pdf(\?|$)/i.test(formatted) || /\.pdf$/i.test(name || '');
     this.enlargedDoc = {
-      url,
-      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined,
+      url: resolved,
+      safeUrl: isPdf ? this.sanitizer.bypassSecurityTrustResourceUrl(resolved) : undefined,
       name: name || 'Document Preview',
       isPdf
     };

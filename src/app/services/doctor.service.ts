@@ -1593,6 +1593,108 @@ export class DoctorService {
     );
   }
 
+  private mediaBlobCache = new Map<string, string>();
+  private mediaMimeCache = new Map<string, string>();
+  private mediaInFlight = new Map<string, Promise<string>>();
+
+  getMediaMimeType(url?: string | null): string {
+    if (!url) return '';
+    return this.mediaMimeCache.get(url) || '';
+  }
+
+  private async fetchProtectedMediaBlob(url: string, withAuth: boolean): Promise<{ blobUrl: string; mime: string } | null> {
+    try {
+      const options: { headers?: HttpHeaders; responseType: 'blob' } = {
+        responseType: 'blob'
+      };
+      if (withAuth) {
+        const headers = this.getAuthHeaders(false);
+        if (headers.keys().length > 0) {
+          options.headers = headers;
+        }
+      }
+      const blob = await firstValueFrom(this.http.get(url, options));
+      if (!blob || blob.size === 0) return null;
+      const type = String(blob.type || '').toLowerCase();
+      if (type.includes('application/json') || type.includes('text/html') || type.includes('text/plain')) {
+        return null;
+      }
+      const blobUrl = URL.createObjectURL(blob);
+      return { blobUrl, mime: type };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Resolves media/document URLs that require Bearer authentication (such as /doctorservice/api/v1/uploads/...)
+   * into displayable blob: URLs so <img> and <iframe> tags render without 401 errors.
+   */
+  async resolveAuthorizedMediaUrl(rawUrl?: string | null): Promise<string> {
+    const formatted = this.commonService.formatMediaUrl(rawUrl);
+    if (!formatted || formatted.startsWith('blob:') || formatted.startsWith('data:')) {
+      return formatted;
+    }
+
+    const cached = this.mediaBlobCache.get(formatted);
+    if (cached) return cached;
+
+    const existingPromise = this.mediaInFlight.get(formatted);
+    if (existingPromise) return existingPromise;
+
+    const requiresApiGatewayFetch =
+      /api\.activelifedeveloper\.com/i.test(formatted) ||
+      /\/(?:doctorservice|healthappadmin|medicalrecords|uploads)\//i.test(formatted) ||
+      formatted.startsWith('/');
+
+    if (!requiresApiGatewayFetch) {
+      return formatted;
+    }
+
+    const task = (async (): Promise<string> => {
+      const candidates: Array<{ url: string; auth: boolean }> = [{ url: formatted, auth: true }];
+
+      const uploadsMatch = formatted.match(/\/uploads\/(.+)$/i);
+      const apiV1Match = formatted.match(/\/doctorservice\/api\/v1\/(.+)$/i);
+      const relPath = (uploadsMatch?.[1] || apiV1Match?.[1] || '').replace(/^\/+/, '');
+      if (relPath) {
+        const apiOriginMatch = this.baseUrl.match(/^(https?:\/\/[^/]+)/i);
+        const apiOrigin = apiOriginMatch ? apiOriginMatch[1] : 'https://api.activelifedeveloper.com';
+        if (uploadsMatch?.[1]) {
+          candidates.push(
+            { url: `${apiOrigin}/doctorservice/uploads/${relPath}`, auth: true },
+            { url: `${apiOrigin}/healthappadmin/uploads/${relPath}`, auth: true }
+          );
+        }
+        const cfRelPath = relPath.replace(/^uploads\//i, '');
+        candidates.push(
+          { url: `https://d2kmj2okvs22p9.cloudfront.net/${cfRelPath}`, auth: false },
+          { url: `https://d2kmj2okvs22p9.cloudfront.net/prod/${cfRelPath}`, auth: false }
+        );
+      }
+
+      for (const candidate of candidates) {
+        const fetched = await this.fetchProtectedMediaBlob(candidate.url, candidate.auth);
+        if (fetched) {
+          this.mediaBlobCache.set(formatted, fetched.blobUrl);
+          if (fetched.mime) {
+            this.mediaMimeCache.set(fetched.blobUrl, fetched.mime);
+          }
+          return fetched.blobUrl;
+        }
+      }
+
+      return '';
+    })();
+
+    this.mediaInFlight.set(formatted, task);
+    try {
+      return await task;
+    } finally {
+      this.mediaInFlight.delete(formatted);
+    }
+  }
+
   clearResubmissionMarker(id: any, numId?: number, mobile?: string): void {
     const map = this.readResubmissionStore();
     const digits = (mobile || '').replace(/\D/g, '').slice(-10);
