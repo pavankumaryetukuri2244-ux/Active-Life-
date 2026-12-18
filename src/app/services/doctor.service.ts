@@ -107,6 +107,13 @@ export class DoctorService {
     return this.commonService.doctorService;
   }
 
+  private get medicalRecordsBaseUrl(): string {
+    if (this.baseUrl.includes('/doctorservice')) {
+      return this.baseUrl.replace(/\/doctorservice(?:\/api\/v1)?\/?$/, '/medicalrecords/api/v1');
+    }
+    return 'https://api.activelifedeveloper.com/medicalrecords/api/v1';
+  }
+
   constructor(
     private http: HttpClient,
     private commonService: CommonService
@@ -548,6 +555,81 @@ export class DoctorService {
     }
   }
 
+  private extractActiveCategoryNames(data: any, targetSet: Set<string>): void {
+    if (!data || typeof data !== 'object') return;
+    const rawSources = [
+      data.categories,
+      data.masterCategories,
+      data.prescriptionCategories,
+      data.recordCategories,
+      data.medicalRecordCategories
+    ];
+    for (const source of rawSources) {
+      if (!Array.isArray(source) || source.length === 0) continue;
+      for (const item of source) {
+        if (item && typeof item === 'object' && (item.isActive === false || item.active === false)) {
+          continue;
+        }
+        const val = typeof item === 'string'
+          ? item
+          : (item?.categoryName || item?.name || item?.displayName || '');
+        const trimmed = String(val || '').trim();
+        if (trimmed) targetSet.add(trimmed);
+      }
+      if (targetSet.size > 0) return;
+    }
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        if (item && typeof item === 'object' && (item.isActive === false || item.active === false)) {
+          continue;
+        }
+        const val = typeof item === 'string'
+          ? item
+          : (item?.categoryName || item?.name || item?.displayName || '');
+        const trimmed = String(val || '').trim();
+        if (trimmed) targetSet.add(trimmed);
+      }
+    }
+  }
+
+  private async fetchMedicalRecordsCategories(targetSet: Set<string>): Promise<void> {
+    if (!this.getToken()) return;
+    const runPost = (url: string) =>
+      firstValueFrom(this.http.post<ApiResponse<any>>(url, {}, { headers: this.getAuthHeaders() }));
+    const runGet = (url: string) =>
+      firstValueFrom(this.http.get<ApiResponse<any>>(url, { headers: this.getAuthHeaders(false) }));
+
+    // 1. Call Medical Records service master-data API (/medicalrecords/api/v1/master-data)
+    try {
+      const mrRes = await runPost(`${this.medicalRecordsBaseUrl}/master-data`).catch(async (err: any) => {
+        if (err?.status === 0 && !this.medicalRecordsBaseUrl.startsWith('/')) {
+          return await runPost('/medicalrecords/api/v1/master-data');
+        }
+        if (err?.status === 405) {
+          return await runGet(`${this.medicalRecordsBaseUrl}/master-data`);
+        }
+        throw err;
+      });
+      this.extractActiveCategoryNames(mrRes?.data ?? mrRes, targetSet);
+      if (targetSet.size > 0) return;
+    } catch {
+      // fall through
+    }
+
+    // 2. Try doctorservice /medical-records/categories if exposed
+    try {
+      const docCatRes = await runGet(`${this.baseUrl}/medical-records/categories`).catch(async (err: any) => {
+        if (err?.status === 405) {
+          return await runPost(`${this.baseUrl}/medical-records/categories`);
+        }
+        throw err;
+      });
+      this.extractActiveCategoryNames(docCatRes?.data ?? docCatRes, targetSet);
+    } catch {
+      // ignore optional fallback failure
+    }
+  }
+
   async getPrescriptionMasterData(): Promise<ServiceResult<{
     frequencies: Array<{ id?: number; name: string } | string>;
     categories: string[];
@@ -560,29 +642,14 @@ export class DoctorService {
       const frequencies = Array.isArray(data.frequencies) ? data.frequencies : [];
       const medicationForms = Array.isArray(data.medicationForms) ? data.medicationForms : [];
       const hospitals = Array.isArray(data.hospitals) ? data.hospitals : [];
-      const rawCatSources = [
-        data.categories,
-        data.prescriptionCategories,
-        data.recordCategories,
-        data.medicalRecordCategories,
-        data.specializations,
-        data.departments
-      ];
+
+      // Strictly read master_categories (never fall back to specializations/departments)
       const catSet = new Set<string>();
-      for (const source of rawCatSources) {
-        if (!Array.isArray(source) || source.length === 0) continue;
-        for (const item of source) {
-          const val = typeof item === 'string'
-            ? item
-            : (item?.categoryName || item?.name || item?.displayName || '');
-          const trimmed = String(val || '').trim();
-          if (trimmed) catSet.add(trimmed);
-        }
-        // Prefer dedicated categories arrays when returned; otherwise combine specializations/departments
-        if (source === data.categories || source === data.prescriptionCategories || source === data.recordCategories || source === data.medicalRecordCategories) {
-          if (catSet.size > 0) break;
-        }
+      this.extractActiveCategoryNames(data, catSet);
+      if (catSet.size === 0) {
+        await this.fetchMedicalRecordsCategories(catSet);
       }
+
       return {
         success: this.isApiSuccess(res),
         data: {

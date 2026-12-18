@@ -262,7 +262,7 @@ export class HospitalConsultationsComponent implements OnInit {
     this.prescriptionDescription = '';
     this.prescriptionMedicines = [this.newPrescriptionMedicine()];
     this.prescriptionFiles = [];
-    if (!this.categoryOptions.length || !this.frequencyOptions.length) {
+    if (!this.categoryOptions.length || !this.frequencyOptions.length || !this.medicationFormOptions.length) {
       void this.loadPrescriptionMasterOptions();
     }
     void this.loadRegisteredHospitalOptions();

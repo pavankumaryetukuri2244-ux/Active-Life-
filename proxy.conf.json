@@ -5,6 +5,12 @@
     "changeOrigin": true,
     "logLevel": "debug"
   },
+  "/medicalrecords": {
+    "target": "https://api.activelifedeveloper.com",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/healthappdashboard": {
     "target": "https://api.activelifedeveloper.com",
     "secure": false,
