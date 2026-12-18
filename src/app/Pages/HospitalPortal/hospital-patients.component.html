@@ -63,7 +63,7 @@
 
                 <div class="d-inline-flex align-items-center gap-2 flex-shrink-0">
                   <span class="badge bg-light text-dark border fw-semibold" style="font-size: 11.5px; padding: 5px 10px; border-radius: 999px;">
-                    {{ p.medicalRecords ? getPatientRecords(p).length : (p.recordCount || 0) }} records
+                    {{ p.medicalRecords ? getPatientMedicalRecords(p).length : (p.recordCount || 0) }} records
                   </span>
                   @if (p.appointmentStatus) {
                     <span class="badge border fw-semibold"
@@ -187,17 +187,17 @@
               </div>
             </div>
 
-            <!-- Medical Records -->
+            <!-- Medical Records Section -->
             <div>
-              <div style="font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 10px;">
-                Medical Records ({{ getPatientRecords(selectedPatient).length }})
+              <div style="font-size: 13px; font-weight: 700; color: #1D4ED8; margin-bottom: 10px;">
+                Medical Records ({{ getPatientMedicalRecords(selectedPatient).length }})
               </div>
-              @if (!getPatientRecords(selectedPatient).length) {
+              @if (!getPatientMedicalRecords(selectedPatient).length) {
                 <div style="font-size: 13px; color: #94A3B8;">No active medical records returned for this patient.</div>
               } @else {
                 <div class="d-flex flex-column gap-2">
-                  @for (rec of getPatientRecords(selectedPatient); track (rec.recordId || $index)) {
-                    <div class="p-3 rounded-3 border" style="background: #F8FAFC;">
+                  @for (rec of getPatientMedicalRecords(selectedPatient); track (rec.recordId || $index)) {
+                    <div class="p-3 rounded-3 border" style="background: #F8FAFC; border-left: 4px solid #3B82F6 !important;">
                       <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                         <div>
                           <strong style="font-size: 14px; color: #0F172A;">{{ rec.reportName || rec.recordType || 'Medical Record' }}</strong>
@@ -211,17 +211,8 @@
                         @if (rec.doctorName) { <span>By {{ rec.doctorName }}</span> }
                         @if (rec.hospitalName) { <span> &bull; {{ rec.hospitalName }}</span> }
                       </div>
-                      @if (rec.description) {
-                        <div style="font-size: 12.5px; color: #334155; margin-top: 4px;">{{ rec.description }}</div>
-                      }
-                      @if (rec.medicines?.length) {
-                        <div class="mt-2 d-flex flex-wrap gap-1">
-                          @for (med of rec.medicines!; track $index) {
-                            <span class="badge bg-success-subtle text-success-emphasis border" style="font-size: 11px;">
-                              {{ med.medicineName || med.name }} {{ med.dosage || '' }}
-                            </span>
-                          }
-                        </div>
+                      @if (getRecordDescription(rec)) {
+                        <div style="font-size: 12.5px; color: #334155; margin-top: 4px;">{{ getRecordDescription(rec) }}</div>
                       }
                       @if (rec.files?.length) {
                         <div class="mt-2 d-flex flex-wrap gap-2">

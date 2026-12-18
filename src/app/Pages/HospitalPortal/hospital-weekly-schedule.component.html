@@ -17,21 +17,31 @@
         <div class="hws-select-wrap">
           <button id="weeklyDoctor" type="button" class="hws-input hws-select-btn"
             [disabled]="isLoadingDoctors || doctors.length === 0"
-            (click)="toggleDoctorDropdown($event)">
+            (click)="toggleDropdown('doctor', $event, isLoadingDoctors || doctors.length === 0)">
             <span [class.text-muted]="!selectedDoctorId">{{ doctorPlaceholderLabel }}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
-          @if (isDoctorDropdownOpen && doctors.length > 0) {
-            <div class="hws-select-menu" role="listbox">
-              @for (doctor of doctors; track doctor.id) {
-                <button type="button" class="hws-select-option" role="option"
-                  [class.active]="selectedDoctorId === ('' + doctor.id)"
-                  (click)="selectDoctor(doctor.id!)">
-                  <span>{{ doctor.fullName }}</span>
-                </button>
-              }
+          @if (activeDropdown === 'doctor' && doctors.length > 0) {
+            <div class="hws-select-menu" role="listbox" (click)="$event.stopPropagation()">
+              <div class="hws-select-search-wrap">
+                <input type="text" class="hws-select-search" placeholder="Search doctor..." [(ngModel)]="dropdownSearch['doctor']" autofocus>
+              </div>
+              <div class="hws-select-list">
+                @for (doctor of filteredDoctors; track doctor.id) {
+                  <button type="button" class="hws-select-option" role="option"
+                    [class.active]="selectedDoctorId === ('' + doctor.id)"
+                    (click)="selectDoctor(doctor.id!)">
+                    <span>{{ doctor.fullName }}</span>
+                    @if (selectedDoctorId === ('' + doctor.id)) {
+                      <span>✓</span>
+                    }
+                  </button>
+                } @empty {
+                  <div class="hws-select-empty">No doctors match "{{ dropdownSearch['doctor'] }}"</div>
+                }
+              </div>
             </div>
           }
         </div>
@@ -132,12 +142,44 @@
                     @if (offlineAppointments) {
                       <div class="col-sm-8 col-lg-4">
                         <label class="form-label small fw-semibold">Hospital <span class="text-danger">*</span></label>
-                        <select class="hws-input" [(ngModel)]="session.hospitalId" [disabled]="day.saving" required>
-                          <option [ngValue]="null">Select hospital</option>
-                          @for (hospital of hospitals; track hospital.id) {
-                            <option [ngValue]="hospital.id">{{ hospital.hospitalName }}</option>
+                        @let hospKey = 'hospital-' + day.day + '-' + $index;
+                        <div class="hws-select-wrap">
+                          <button type="button" class="hws-input hws-select-btn"
+                            [disabled]="day.saving"
+                            (click)="toggleDropdown(hospKey, $event, day.saving)">
+                            <span [class.text-muted]="!session.hospitalId">{{ getHospitalNameById(session.hospitalId) || 'Select hospital' }}</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                          </button>
+                          @if (activeDropdown === hospKey) {
+                            <div class="hws-select-menu" role="listbox" (click)="$event.stopPropagation()">
+                              <div class="hws-select-search-wrap">
+                                <input type="text" class="hws-select-search" placeholder="Search hospital..." [(ngModel)]="dropdownSearch[hospKey]" autofocus>
+                              </div>
+                              <div class="hws-select-list">
+                                @if (!(dropdownSearch[hospKey] || '').trim()) {
+                                  <button type="button" class="hws-select-option" role="option"
+                                    [class.active]="!session.hospitalId"
+                                    (click)="selectSessionHospital(session, null, hospKey)">
+                                    <span class="text-muted">Select hospital</span>
+                                    @if (!session.hospitalId) { <span>✓</span> }
+                                  </button>
+                                }
+                                @for (hospital of getFilteredHospitals(hospKey); track hospital.id) {
+                                  <button type="button" class="hws-select-option" role="option"
+                                    [class.active]="session.hospitalId === hospital.id"
+                                    (click)="selectSessionHospital(session, hospital.id, hospKey)">
+                                    <span>{{ hospital.hospitalName }}</span>
+                                    @if (session.hospitalId === hospital.id) { <span>✓</span> }
+                                  </button>
+                                } @empty {
+                                  <div class="hws-select-empty">No hospitals match "{{ dropdownSearch[hospKey] }}"</div>
+                                }
+                              </div>
+                            </div>
                           }
-                        </select>
+                        </div>
                       </div>
                     }
                     <div class="col-sm-4 col-lg-2 d-grid">
@@ -199,13 +241,43 @@
       <div class="row g-3 align-items-end">
         <div class="col-md-5">
           <label class="form-label fw-semibold" for="slotDuration">Slot duration</label>
-          <select id="slotDuration" class="hws-input" [(ngModel)]="slotDurationId"
-            [disabled]="isLoadingSlotConfig || isSavingSlotConfig || slotDurationOptions.length === 0">
-            <option value="">Choose duration</option>
-            @for (duration of slotDurationOptions; track duration.id) {
-              <option [ngValue]="duration.id">{{ duration.displayName }}</option>
+          <div class="hws-select-wrap">
+            <button id="slotDuration" type="button" class="hws-input hws-select-btn"
+              [disabled]="isLoadingSlotConfig || isSavingSlotConfig || slotDurationOptions.length === 0"
+              (click)="toggleDropdown('slotDuration', $event, isLoadingSlotConfig || isSavingSlotConfig || slotDurationOptions.length === 0)">
+              <span [class.text-muted]="slotDurationId === '' || slotDurationId === null">{{ slotDurationPlaceholderLabel }}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            @if (activeDropdown === 'slotDuration' && slotDurationOptions.length > 0) {
+              <div class="hws-select-menu hws-select-menu--up" role="listbox" (click)="$event.stopPropagation()">
+                <div class="hws-select-search-wrap">
+                  <input type="text" class="hws-select-search" placeholder="Search duration..." [(ngModel)]="dropdownSearch['slotDuration']" autofocus>
+                </div>
+                <div class="hws-select-list">
+                  @if (!(dropdownSearch['slotDuration'] || '').trim()) {
+                    <button type="button" class="hws-select-option" role="option"
+                      [class.active]="slotDurationId === ''"
+                      (click)="selectSlotDuration('')">
+                      <span class="text-muted">Choose duration</span>
+                      @if (slotDurationId === '') { <span>✓</span> }
+                    </button>
+                  }
+                  @for (duration of filteredSlotDurations; track duration.id) {
+                    <button type="button" class="hws-select-option" role="option"
+                      [class.active]="slotDurationId === duration.id"
+                      (click)="selectSlotDuration(duration.id)">
+                      <span>{{ duration.displayName }}</span>
+                      @if (slotDurationId === duration.id) { <span>✓</span> }
+                    </button>
+                  } @empty {
+                    <div class="hws-select-empty">No durations match "{{ dropdownSearch['slotDuration'] }}"</div>
+                  }
+                </div>
+              </div>
             }
-          </select>
+          </div>
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold" for="consultationFee">Consultation fee</label>

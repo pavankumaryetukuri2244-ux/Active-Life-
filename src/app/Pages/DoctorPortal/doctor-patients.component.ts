@@ -361,74 +361,204 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
     return raw ? String(raw).trim() : '';
   }
 
-  getVisitsList(patient: PatientDirectoryItem): any[] {
+  getPatientMetaLine(patient: PatientDirectoryItem): string {
+    const age = patient?.age ?? patient?.profile?.age;
+    const gender = patient?.gender ?? patient?.profile?.gender;
+    const bloodGroup = patient?.bloodGroup ?? patient?.profile?.bloodGroup;
+    return [age ? `${age} yrs` : '', gender || '', bloodGroup || ''].filter(Boolean).join(' · ');
+  }
+
+  private getScopedRecordEntries(patient: PatientDirectoryItem): any[] {
     if (!patient) return [];
     const seen = new Set<string>();
     const combined: any[] = [];
 
-    const pushItem = (entry: any) => {
-      if (!entry || typeof entry !== 'object') return;
+    const patientMemberId =
+      patient.patientId ??
+      patient.memberId ??
+      (patient as any).familyMemberId ??
+      (patient as any).patientProfileId ??
+      (patient as any).profileId;
+    const patientNameLower = this.getPatientName(patient).trim().toLowerCase();
+
+    const belongsToSelectedPatient = (entry: any): boolean => {
+      const recMemberId =
+        entry?.patientId ??
+        entry?.memberId ??
+        entry?.familyMemberId ??
+        entry?.patientProfileId ??
+        entry?.profileId ??
+        entry?.patient?.id ??
+        entry?.member?.id;
+      if (patientMemberId != null && recMemberId != null) {
+        return String(recMemberId) === String(patientMemberId);
+      }
+      const recName = String(
+        entry?.patientName ||
+        entry?.memberName ||
+        entry?.familyMemberName ||
+        entry?.patientFullName ||
+        entry?.forPatient ||
+        ''
+      ).trim().toLowerCase();
+      if (patientNameLower && recName) {
+        return recName === patientNameLower;
+      }
+      return true;
+    };
+
+    const pushItem = (entry: any, sourceTag: string) => {
+      if (!entry || typeof entry !== 'object' || !belongsToSelectedPatient(entry)) return;
       const dedupeKey = String(
-        entry.id ??
-        entry.appointmentId ??
         entry.recordId ??
-        `${entry.appointmentDate || entry.date || entry.recordDate || entry.createdAt || ''}|${entry.title || entry.reportName || entry.category || entry.chiefComplaint || entry.diagnosisNotes || entry.notes || ''}`
+        entry.appointmentId ??
+        entry.id ??
+        `${entry.appointmentDate || entry.date || entry.recordDate || entry.createdAt || ''}|${entry.reportName || entry.title || entry.categoryName || entry.category || entry.chiefComplaint || entry.diagnosisNotes || entry.notes || entry.description || ''}`
       );
       if (dedupeKey && seen.has(dedupeKey)) return;
       if (dedupeKey) seen.add(dedupeKey);
-      combined.push(entry);
+      combined.push({ ...entry, _sourceTag: sourceTag });
     };
 
-    const consultationArrays = this.collectArrays(patient, [
+    this.collectArrays(patient, ['prescriptions']).forEach(item => pushItem(item, 'prescription'));
+    this.collectArrays(patient, ['medicalRecords', 'records', 'reports', 'labReports']).forEach(item => pushItem(item, 'medicalRecord'));
+    this.collectArrays(patient, [
       'consultations', 'visits', 'consultationHistory', 'history', 'visitHistory', 'recentConsultations', 'appointments'
-    ]);
-    consultationArrays.forEach(pushItem);
-
-    const recordArrays = this.collectArrays(patient, [
-      'records', 'medicalRecords', 'prescriptions', 'reports', 'labReports'
-    ]);
-    recordArrays.forEach(pushItem);
+    ]).forEach(item => pushItem(item, 'consultation'));
 
     return combined;
   }
 
-  getDocumentsList(patient: PatientDirectoryItem): any[] {
-    if (!patient) return [];
-    const docs: any[] = [];
-    const seen = new Set<string>();
+  getVisitsList(patient: PatientDirectoryItem): any[] {
+    return this.getScopedRecordEntries(patient);
+  }
 
-    const addDoc = (doc: any) => {
-      if (!doc) return;
-      if (typeof doc === 'string') {
-        if (!seen.has(doc)) {
-          seen.add(doc);
-          docs.push({ name: '', url: doc });
+  isPrescriptionRecord(visit: any): boolean {
+    if (!visit || typeof visit !== 'object') return false;
+    if (visit._sourceTag === 'prescription') return true;
+    const typeText = String(visit.recordType || visit.type || '').trim().toUpperCase();
+    if (typeText.includes('PRESCRIPTION')) return true;
+    if (Array.isArray(visit.medicines) && visit.medicines.length > 0) return true;
+    if (visit.medicineName) return true;
+    return false;
+  }
+
+  getPrescriptionsList(patient: PatientDirectoryItem): any[] {
+    return this.getScopedRecordEntries(patient).filter(v => this.isPrescriptionRecord(v));
+  }
+
+  getMedicalRecordsList(patient: PatientDirectoryItem): any[] {
+    return this.getScopedRecordEntries(patient).filter(v => !this.isPrescriptionRecord(v));
+  }
+
+  getRecordCategory(visit: any): string {
+    return String(visit?.categoryName || visit?.category || '').trim();
+  }
+
+  getRecordDescription(visit: any): string {
+    const text =
+      visit?.description ??
+      visit?.notes ??
+      visit?.diagnosisNotes ??
+      visit?.chiefComplaint ??
+      visit?.symptoms ??
+      visit?.summary ??
+      visit?.reason ??
+      '';
+    return String(text || '').trim();
+  }
+
+  getMedicinesList(visit: any): any[] {
+    if (Array.isArray(visit?.medicines) && visit.medicines.length > 0) {
+      return visit.medicines;
+    }
+    if (visit?.medicineName) {
+      return [
+        {
+          medicineName: visit.medicineName,
+          dosage: visit.dosage,
+          frequency: visit.frequency,
+          durationDays: visit.durationDays ?? visit.days,
+          medicationForm: visit.medicationForm
+        }
+      ];
+    }
+    return [];
+  }
+
+  formatMedicineSummary(med: any): string {
+    const name = String(med?.medicineName || med?.name || '').trim();
+    const form = String(med?.medicationForm || '').trim();
+    const dosage = String(med?.dosage || '').trim();
+    const freq = String(med?.frequency || '').trim();
+    const daysNum = Number(med?.durationDays ?? med?.days ?? 0);
+    const daysLabel = daysNum > 0 ? `${daysNum} day${daysNum === 1 ? '' : 's'}` : '';
+    const title = form ? `${name} (${form})` : name;
+    return [title, dosage, freq, daysLabel].filter(Boolean).join(' · ');
+  }
+
+  getRecordFiles(visit: any): Array<{ url: string; name: string }> {
+    if (!visit || typeof visit !== 'object') return [];
+    const results: Array<{ url: string; name: string }> = [];
+    const seenUrls = new Set<string>();
+
+    const addFile = (raw: any) => {
+      if (!raw) return;
+      if (typeof raw === 'string') {
+        const clean = raw.trim();
+        if (clean && !seenUrls.has(clean)) {
+          seenUrls.add(clean);
+          results.push({ url: clean, name: clean.split('/').pop()?.split('?')[0] || 'Document' });
         }
         return;
       }
-      const url = doc.url || doc.fileUrl || doc.documentUrl || doc.reportUrl || doc.filePath ||
-        doc.documentPath || doc.downloadUrl || doc.path || doc.docUrl || doc.src || '';
-      const label = doc.reportName || doc.title || doc.name || doc.fileName || doc.category || '';
-      const key = url || `${label}_${docs.length}`;
-      if (url && !seen.has(key)) {
-        seen.add(key);
-        docs.push({ ...doc, url, reportName: label });
+      const url = String(
+        raw.url || raw.fileUrl || raw.documentUrl || raw.reportUrl || raw.filePath ||
+        raw.documentPath || raw.downloadUrl || raw.path || raw.docUrl || raw.src || ''
+      ).trim();
+      const name = String(
+        raw.fileName || raw.documentName || raw.reportName || raw.name || raw.title ||
+        (url ? url.split('/').pop()?.split('?')[0] : '') || 'Document'
+      ).trim();
+      if (url && !seenUrls.has(url)) {
+        seenUrls.add(url);
+        results.push({ url, name });
       }
     };
 
-    const directDocs = this.collectArrays(patient, [
-      'documents', 'medicalDocuments', 'uploadedDocuments', 'files', 'reports'
-    ]);
-    directDocs.forEach(addDoc);
+    if (Array.isArray(visit.files)) visit.files.forEach(addFile);
+    if (Array.isArray(visit.documents)) visit.documents.forEach(addFile);
+    if (Array.isArray(visit.medicalDocuments)) visit.medicalDocuments.forEach(addFile);
+    if (Array.isArray(visit.uploadDocuments)) visit.uploadDocuments.forEach(addFile);
+    if (visit.url || visit.fileUrl || visit.documentUrl || visit.reportUrl || visit.filePath || visit.documentPath || visit.downloadUrl || visit.path || visit.docUrl || visit.src) {
+      addFile(visit);
+    }
+    return results;
+  }
 
-    this.getVisitsList(patient).forEach(v => {
-      if (Array.isArray(v.documents)) v.documents.forEach(addDoc);
-      if (Array.isArray(v.files)) v.files.forEach(addDoc);
-      if (Array.isArray(v.medicalDocuments)) v.medicalDocuments.forEach(addDoc);
-      if (Array.isArray(v.uploadDocuments)) v.uploadDocuments.forEach(addDoc);
-      if (v.url || v.fileUrl || v.documentUrl || v.reportUrl || v.filePath || v.documentPath || v.downloadUrl || v.path || v.docUrl || v.src) addDoc(v);
+  getDocumentsList(patient: PatientDirectoryItem): any[] {
+    if (!patient) return [];
+    const recordFileUrls = new Set<string>();
+    this.getScopedRecordEntries(patient).forEach(entry => {
+      this.getRecordFiles(entry).forEach(f => recordFileUrls.add(f.url));
     });
 
+    const docs: any[] = [];
+    const seen = new Set<string>();
+    const addDoc = (doc: any) => {
+      if (!doc) return;
+      const url = typeof doc === 'string'
+        ? doc
+        : (doc.url || doc.fileUrl || doc.documentUrl || doc.reportUrl || doc.filePath ||
+          doc.documentPath || doc.downloadUrl || doc.path || doc.docUrl || doc.src || '');
+      const label = typeof doc === 'string' ? '' : (doc.reportName || doc.title || doc.name || doc.fileName || doc.category || '');
+      if (url && !recordFileUrls.has(url) && !seen.has(url)) {
+        seen.add(url);
+        docs.push(typeof doc === 'string' ? { name: url.split('/').pop()?.split('?')[0] || 'Document', url } : { ...doc, url, reportName: label });
+      }
+    };
+
+    this.collectArrays(patient, ['documents', 'medicalDocuments', 'uploadedDocuments', 'files']).forEach(addDoc);
     return docs;
   }
 
@@ -436,6 +566,7 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
     return (
       visit?.reportName ||
       visit?.title ||
+      visit?.categoryName ||
       visit?.category ||
       visit?.recordType ||
       visit?.type ||
@@ -459,33 +590,28 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
   }
 
   getRecordDetails(visit: any): string {
-    const text =
-      visit?.diagnosisNotes ||
-      visit?.notes ||
-      visit?.description ||
-      visit?.chiefComplaint ||
-      visit?.symptoms ||
-      visit?.summary ||
-      visit?.reason ||
-      '';
-    if (text) return String(text);
-
-    if (Array.isArray(visit?.medicines) && visit.medicines.length > 0) {
-      return visit.medicines
-        .map((m: any) => [m.medicineName || m.name, m.dosage, m.frequency].filter(Boolean).join(' '))
-        .filter(Boolean)
-        .join(', ');
+    const desc = this.getRecordDescription(visit);
+    if (desc) return desc;
+    const meds = this.getMedicinesList(visit);
+    if (meds.length > 0) {
+      return meds.map(m => this.formatMedicineSummary(m)).filter(Boolean).join(', ');
     }
     return '';
   }
 
   getRecordCount(patient: PatientDirectoryItem): number {
-    const visitsLen = this.getVisitsList(patient).length;
-    const docsLen = this.getDocumentsList(patient).length;
-    const derivedCount = visitsLen || docsLen;
+    const medRecCount = this.getMedicalRecordsList(patient).length + this.getDocumentsList(patient).length;
+    const hasRecordArrays =
+      Array.isArray(patient?.medicalRecords) ||
+      Array.isArray((patient as any)?.records) ||
+      Array.isArray((patient as any)?.reports) ||
+      Array.isArray((patient as any)?.labReports) ||
+      Array.isArray(patient?.documents) ||
+      Array.isArray((patient as any)?.medicalDocuments);
+    if (hasRecordArrays) return medRecCount;
     if (typeof patient.recordCount === 'number') return patient.recordCount;
     if (typeof patient.totalVisits === 'number') return patient.totalVisits;
-    return derivedCount;
+    return medRecCount;
   }
 
   selectPatient(patient: PatientDirectoryItem): void {
@@ -495,6 +621,7 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
   writePrescriptionFor(patient: PatientDirectoryItem): void {
     this.router.navigate(['/doctor/prescriptions'], {
       queryParams: {
+        appointmentId: patient.appointmentId || '',
         patientName: this.getPatientName(patient),
         patientAge: patient.age || '',
         patientCode: this.getPatientCode(patient)

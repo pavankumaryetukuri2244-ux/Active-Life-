@@ -410,6 +410,106 @@ export interface MedicineFormRow {
       padding: 14px 20px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
     }
+
+    /* Compact drawer styling when embedded beside active video call */
+    .dx-page--embedded {
+      max-width: 100%;
+      padding: 0 4px 16px;
+    }
+
+    .dx-page--embedded .dx-hero {
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+
+    .dx-page--embedded .dx-hero-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    .dx-page--embedded .dx-hero-title {
+      font-size: 16px;
+      margin-bottom: 1px;
+    }
+
+    .dx-page--embedded .dx-hero-sub {
+      font-size: 12px;
+    }
+
+    .dx-page--embedded .dx-back-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .dx-page--embedded .dx-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px !important;
+    }
+
+    .dx-page--embedded .dx-section-head {
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+    }
+
+    .dx-page--embedded .dx-section-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+    }
+
+    .dx-page--embedded .dx-section-title {
+      font-size: 14px;
+    }
+
+    .dx-page--embedded .dx-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    .dx-page--embedded .dx-patient-name {
+      font-size: 14.5px;
+    }
+
+    .dx-page--embedded .dx-patient-sub {
+      font-size: 12px;
+    }
+
+    .dx-page--embedded .dx-field-label {
+      font-size: 11.5px;
+      margin-bottom: 4px;
+    }
+
+    .dx-page--embedded .dx-input,
+    .dx-page--embedded .dx-sdd-trigger {
+      padding: 7px 10px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    .dx-page--embedded .dx-action-footer {
+      padding: 10px 12px;
+      border-radius: 12px;
+      gap: 8px !important;
+    }
+
+    .dx-page--embedded .dx-add-med-btn,
+    .dx-page--embedded .dx-save-btn {
+      padding: 8px 14px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    .dx-page--embedded .col-md-4,
+    .dx-page--embedded .col-lg-6,
+    .dx-page--embedded .col-lg-4 {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
   `]
 })
 export class DoctorPrescriptionsComponent implements OnInit {

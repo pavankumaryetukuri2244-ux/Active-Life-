@@ -121,15 +121,31 @@
     </div>
   </div>
 
-  <!-- Today's Queue -->
+  <!-- Consultations Queue (Today & Previous) -->
   <div class="hc-card">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-      <h2 style="font-size: 16.5px; font-weight: 700; margin: 0; color: #0F172A;">
-        Today's Appointments Queue ({{ filteredAppointments.length }})
-      </h2>
-      <div class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2">
+      <div>
+        <h2 style="font-size: 16.5px; font-weight: 700; margin: 0; color: #0F172A;">
+          Consultations Queue ({{ filteredAppointments.length }})
+        </h2>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          @for (scope of [
+            { key: 'ALL', label: 'All (' + (todayAppointments.length + previousAppointments.length) + ')' },
+            { key: 'TODAY', label: 'Today (' + todayAppointments.length + ')' },
+            { key: 'PREVIOUS', label: 'Previous (' + previousAppointments.length + ')' }
+          ]; track scope.key) {
+            <button type="button" class="btn btn-sm fw-semibold"
+              [ngClass]="dateScope === scope.key ? 'btn-dark' : 'btn-outline-secondary'"
+              style="height: 34px; border-radius: 8px; padding: 0 10px;"
+              (click)="dateScope = $any(scope.key)">
+              {{ scope.label }}
+            </button>
+          }
+        </div>
         <input type="text" class="form-control form-control-sm"
-          style="width: 240px; height: 34px; border-radius: 10px; padding: 6px 12px;"
+          style="width: 220px; height: 34px; border-radius: 10px; padding: 6px 12px;"
           [(ngModel)]="searchQuery" placeholder="Search patient or doctor..." />
         <div class="d-flex align-items-center gap-1 flex-shrink-0">
           @for (tab of [
@@ -155,7 +171,7 @@
       </div>
     } @else if (filteredAppointments.length === 0) {
       <div class="text-center py-4" style="font-size: 13.5px; color: #94A3B8;">
-        No active appointments in today's consultation queue.
+        No consultations found for the selected filter.
       </div>
     } @else {
       <div class="table-responsive hc-appt-table-wrap">
@@ -165,7 +181,7 @@
               <th>Patient</th>
               <th>Doctor</th>
               <th>Mode</th>
-              <th>Time</th>
+              <th>Date &amp; Time</th>
               <th>Chief Complaint</th>
               <th>Status</th>
               <th>Prescription</th>
@@ -180,7 +196,10 @@
                 </td>
                 <td>{{ appt.doctorName || 'Doctor' }}</td>
                 <td>{{ appt.consultationLabel || appt.consultationMode }}</td>
-                <td style="font-weight: 600; color: #0F172A;">{{ appt.appointmentTime }}</td>
+                <td style="font-weight: 600; color: #0F172A;">
+                  @if (appt.appointmentDate) { <span>{{ appt.appointmentDate }} &bull; </span> }
+                  <span>{{ appt.appointmentTime || appt.slotTime || '—' }}</span>
+                </td>
                 <td class="hc-appt-complaint">{{ appt.chiefComplaint || appt.appointmentType || '—' }}</td>
                 <td>
                   <span class="hc-status-pill"

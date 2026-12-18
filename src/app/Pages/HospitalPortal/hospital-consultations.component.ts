@@ -147,9 +147,11 @@ export class HospitalConsultationsComponent implements OnInit {
   selectedDoctorId = '';
   searchQuery = '';
   statusFilter: 'ALL' | 'SCHEDULED' | 'COMPLETED' = 'ALL';
+  dateScope: 'ALL' | 'TODAY' | 'PREVIOUS' = 'ALL';
 
   dashboardData: DoctorDashboardResponse | null = null;
   todayAppointments: ConsultationRecord[] = [];
+  previousAppointments: ConsultationRecord[] = [];
   isLoading = true;
   errorMsg = '';
   prescriptionNotice = '';
@@ -388,12 +390,13 @@ export class HospitalConsultationsComponent implements OnInit {
 
     const docIdNum = this.selectedDoctorId ? Number(this.selectedDoctorId) : null;
 
-    const [docsRes, dashRes, todayRes] = await Promise.all([
+    const [docsRes, dashRes, todayRes, prevRes] = await Promise.all([
       this.hospitalDoctors.length
         ? Promise.resolve({ success: true, data: this.hospitalDoctors })
         : this.doctorService.getDoctorsList(),
       this.doctorService.getConsultationsDashboard(docIdNum),
-      this.doctorService.getTodayConsultations(docIdNum)
+      this.doctorService.getTodayConsultations(docIdNum),
+      this.doctorService.getPreviousConsultations(docIdNum)
     ]);
 
     if (docsRes.success && Array.isArray(docsRes.data)) {
@@ -415,6 +418,15 @@ export class HospitalConsultationsComponent implements OnInit {
       }
     }
 
+    const todayIds = new Set(
+      this.todayAppointments.map(a => Number(a.appointmentId || a.id || 0)).filter(id => id > 0)
+    );
+    const prevList = Array.isArray(prevRes?.data) ? prevRes.data : [];
+    this.previousAppointments = prevList.filter(a => {
+      const id = Number(a.appointmentId || a.id || 0);
+      return !(id > 0 && todayIds.has(id));
+    });
+
     this.isLoading = false;
   }
 
@@ -424,7 +436,14 @@ export class HospitalConsultationsComponent implements OnInit {
 
   get filteredAppointments(): ConsultationRecord[] {
     const q = (this.searchQuery || '').trim().toLowerCase();
-    return this.todayAppointments.filter(appt => {
+    const source =
+      this.dateScope === 'TODAY'
+        ? this.todayAppointments
+        : this.dateScope === 'PREVIOUS'
+          ? this.previousAppointments
+          : [...this.todayAppointments, ...this.previousAppointments];
+
+    return source.filter(appt => {
       const st = (appt.status || '').toUpperCase();
       if (this.statusFilter === 'SCHEDULED' && st === 'COMPLETED') {
         return false;

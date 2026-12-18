@@ -272,9 +272,8 @@ import { DoctorPrescriptionsComponent } from '../../../Pages/DoctorPortal/doctor
     }
 
     .acd-jitsi-wrap-side {
-      flex: 0 0 38%;
-      min-width: 320px;
-      max-width: 480px;
+      flex: 1 1 auto;
+      min-width: 0;
       border-right: 1px solid #1e293b;
     }
 
@@ -298,12 +297,15 @@ import { DoctorPrescriptionsComponent } from '../../../Pages/DoctorPortal/doctor
     }
 
     .acd-rx-pane {
-      flex: 1;
-      min-width: 0;
+      flex: 0 0 420px;
+      width: 420px;
+      max-width: 42vw;
+      min-width: 340px;
       min-height: 0;
       overflow-y: auto;
       background: #f8fafc;
-      padding: 20px 12px 32px;
+      border-left: 1px solid #cbd5e1;
+      padding: 12px 10px 24px;
     }
 
     @media (max-width: 991px) {
@@ -312,11 +314,18 @@ import { DoctorPrescriptionsComponent } from '../../../Pages/DoctorPortal/doctor
       }
 
       .acd-jitsi-wrap-side {
-        flex: 0 0 260px;
-        max-width: 100%;
-        min-width: 100%;
+        flex: 1 1 auto;
+        min-height: 240px;
         border-right: none;
         border-bottom: 1px solid #1e293b;
+      }
+
+      .acd-rx-pane {
+        flex: 0 0 46vh;
+        width: 100%;
+        max-width: 100%;
+        min-width: 100%;
+        border-left: none;
       }
 
       .acd-jitsi-host {

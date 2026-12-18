@@ -23,6 +23,7 @@ import {
 export interface ConsultationViewItem extends ConsultationRecord {
   sessionStatus: 'waiting' | 'started' | 'paused' | 'completed';
   notesDraft: string;
+  isPrevious?: boolean;
 }
 
 @Component({
@@ -34,6 +35,9 @@ export interface ConsultationViewItem extends ConsultationRecord {
 })
 export class DoctorConsultComponent implements OnInit, OnDestroy {
   queue: ConsultationViewItem[] = [];
+  todayQueue: ConsultationViewItem[] = [];
+  previousQueue: ConsultationViewItem[] = [];
+  queueFilter: 'all' | 'today' | 'previous' = 'all';
   isLoading = true;
   errorMessage = '';
   statusToast = '';
@@ -146,9 +150,10 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.commonService.isSpinnerVisible.set(true);
 
-    const [res, dashRes] = await Promise.all([
+    const [res, dashRes, prevRes] = await Promise.all([
       this.doctorService.getTodayConsultations(),
       this.doctorService.getConsultationsDashboard(),
+      this.doctorService.getPreviousConsultations(),
     ]);
 
     const completedIds = new Set<number>(
@@ -157,28 +162,62 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
         .filter((id) => id > 0),
     );
 
+    let todayRaw: ConsultationRecord[] = [];
     if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-      const mapped = res.data.map((item) => this.mapToViewItem(item, completedIds));
-      this.queue = this.callService.sortConsultationsNewestFirst(mapped, this.doctorSlotDurationMinutes);
-      this.finishQueueLoad();
-      return;
-    }
-
-    if (dashRes.success && dashRes.data) {
-      const merged = [
+      todayRaw = res.data;
+    } else if (dashRes.success && dashRes.data) {
+      todayRaw = [
         ...(Array.isArray(dashRes.data.upcoming) ? dashRes.data.upcoming : []),
         ...(Array.isArray(dashRes.data.completed) ? dashRes.data.completed : []),
       ];
-      if (merged.length > 0) {
-        const mapped = merged.map((item) => this.mapToViewItem(item, completedIds));
-        this.queue = this.callService.sortConsultationsNewestFirst(mapped, this.doctorSlotDurationMinutes);
-        this.finishQueueLoad();
-        return;
-      }
     }
 
-    this.queue = [];
+    const mappedToday = todayRaw.map((item) => this.mapToViewItem(item, completedIds, false));
+    this.todayQueue = this.callService.sortConsultationsNewestFirst(mappedToday, this.doctorSlotDurationMinutes);
+
+    const todayIds = new Set<number>(
+      this.todayQueue.map((c) => Number(c.appointmentId || c.id || 0)).filter((id) => id > 0),
+    );
+    const prevRaw = Array.isArray(prevRes?.data) ? prevRes.data : [];
+    const todayIso = this.getLocalTodayIso();
+
+    const filteredPrev = prevRaw.filter((item) => {
+      const id = Number(item.appointmentId || item.id || 0);
+      if (id > 0 && todayIds.has(id)) {
+        return false;
+      }
+      // If appointmentDate matches today and wasn't in todayQueue, still include it cleanly
+      const itemDate = String(item.appointmentDate || '').split('T')[0];
+      if (!itemDate && !id) {
+        return false;
+      }
+      if (itemDate === todayIso && id > 0 && todayIds.has(id)) {
+        return false;
+      }
+      return true;
+    });
+
+    this.previousQueue = filteredPrev.map((item) => this.mapToViewItem(item, completedIds, true));
+    this.queue = [...this.todayQueue, ...this.previousQueue];
     this.finishQueueLoad();
+  }
+
+  private getLocalTodayIso(): string {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  get displayedQueue(): ConsultationViewItem[] {
+    if (this.queueFilter === 'today') {
+      return this.todayQueue;
+    }
+    if (this.queueFilter === 'previous') {
+      return this.previousQueue;
+    }
+    return this.queue;
   }
 
   private finishQueueLoad(): void {
@@ -193,7 +232,11 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     }
   }
 
-  private mapToViewItem(item: ConsultationRecord, completedIds?: Set<number>): ConsultationViewItem {
+  private mapToViewItem(
+    item: ConsultationRecord,
+    completedIds?: Set<number>,
+    isPrevious = false,
+  ): ConsultationViewItem {
     const id = Number(item.appointmentId || item.id || 0);
     const statusValues = [
       item.status,
@@ -204,8 +247,15 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       .map((v) => String(v || '').trim().toUpperCase())
       .filter(Boolean);
 
+    const win = this.callService.evaluateJoinWindow(item, undefined, this.doctorSlotDurationMinutes, this.nowMs);
+    const isPastDate =
+      Boolean(item.appointmentDate) &&
+      String(item.appointmentDate).split('T')[0] < this.getLocalTodayIso();
+
     const isCompleted =
       (id > 0 && completedIds?.has(id)) ||
+      isPastDate ||
+      (isPrevious && win.state === 'ended') ||
       statusValues.some(
         (s) => s === 'COMPLETED' || s === 'ENDED' || s === 'TIME_EXPIRED' || s === 'PATIENT_NO_SHOW',
       );
@@ -217,6 +267,7 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       status: isCompleted ? 'COMPLETED' : item.status,
       sessionStatus,
       notesDraft: item.diagnosisNotes || '',
+      isPrevious,
     };
   }
 

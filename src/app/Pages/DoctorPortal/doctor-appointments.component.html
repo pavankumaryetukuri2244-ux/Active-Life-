@@ -205,7 +205,6 @@
                   </svg>
                   <span>
                     Session {{ $index + 1 }}: {{ sess.startTime }} - {{ sess.endTime }}
-                    @if (sess.consultationMode) { ({{ sess.consultationMode }}) }
                     @if (sess.hospitalName) { <span style="color: #475569; font-weight: 600;"> • {{ sess.hospitalName }}</span> }
                   </span>
 

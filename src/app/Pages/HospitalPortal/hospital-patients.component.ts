@@ -352,6 +352,39 @@ export class HospitalPatientsComponent implements OnInit, OnDestroy {
     });
   }
 
+  isPrescriptionRecord(rec: any): boolean {
+    if (!rec || typeof rec !== 'object') return false;
+    const typeText = String(rec.recordType || rec.type || '').trim().toUpperCase();
+    if (typeText.includes('PRESCRIPTION')) return true;
+    if (Array.isArray(rec.medicines) && rec.medicines.length > 0) return true;
+    return Boolean(rec.medicineName);
+  }
+
+  getPatientPrescriptions(p: PatientDirectoryItem | null): any[] {
+    return this.getPatientRecords(p).filter(rec => this.isPrescriptionRecord(rec));
+  }
+
+  getPatientMedicalRecords(p: PatientDirectoryItem | null): any[] {
+    return this.getPatientRecords(p).filter(rec => !this.isPrescriptionRecord(rec));
+  }
+
+  getRecordDescription(rec: any): string {
+    return String(
+      rec?.description ?? rec?.notes ?? rec?.diagnosisNotes ?? rec?.summary ?? ''
+    ).trim();
+  }
+
+  formatMedicineSummary(med: any): string {
+    const name = String(med?.medicineName || med?.name || '').trim();
+    const form = String(med?.medicationForm || '').trim();
+    const dosage = String(med?.dosage || '').trim();
+    const freq = String(med?.frequency || '').trim();
+    const daysNum = Number(med?.durationDays ?? med?.days ?? 0);
+    const daysLabel = daysNum > 0 ? `${daysNum} day${daysNum === 1 ? '' : 's'}` : '';
+    const title = form ? `${name} (${form})` : name;
+    return [title, dosage, freq, daysLabel].filter(Boolean).join(' · ');
+  }
+
   getQueueClass(group?: string): string {
     const g = (group || '').toUpperCase();
     if (g === 'COMPLETED') return 'hp-q-completed';

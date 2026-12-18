@@ -1285,6 +1285,146 @@ export class DoctorService {
     }
   }
 
+  async getPreviousConsultations(doctorId?: number | null): Promise<ServiceResult<ConsultationRecord[]>> {
+    const patientsRes = await this.getConsultationPatients('', doctorId);
+    if (!patientsRes.success || !Array.isArray(patientsRes.data)) {
+      return {
+        success: patientsRes.success,
+        data: [],
+        message: patientsRes.message,
+        errors: patientsRes.errors || null
+      };
+    }
+
+    const records: ConsultationRecord[] = [];
+    const seenKeys = new Set<string>();
+
+    const normalizeRecord = (entry: any, patient: PatientDirectoryItem): ConsultationRecord | null => {
+      if (!entry || typeof entry !== 'object') return null;
+      const apptId = Number(entry.appointmentId ?? entry.consultationId ?? entry.id ?? 0);
+      const patientName = String(
+        entry.patientName ||
+        entry.fullName ||
+        patient.patientName ||
+        patient.fullName ||
+        patient.name ||
+        patient.profile?.fullName ||
+        'Patient'
+      ).trim();
+      const appointmentDate = String(
+        entry.appointmentDate ||
+        entry.consultationDate ||
+        entry.visitDate ||
+        entry.date ||
+        (entry.scheduledStart ? String(entry.scheduledStart).split('T')[0] : '') ||
+        patient.appointmentDate ||
+        ''
+      ).trim();
+      const appointmentTime = String(
+        entry.appointmentTime ||
+        entry.slotTime ||
+        entry.time ||
+        patient.appointmentTime ||
+        ''
+      ).trim();
+
+      if (!apptId && !appointmentDate && !appointmentTime) {
+        return null;
+      }
+
+      const key = apptId > 0
+        ? `id:${apptId}`
+        : `meta:${patientName.toLowerCase()}|${appointmentDate}|${appointmentTime}`;
+      if (seenKeys.has(key)) return null;
+      seenKeys.add(key);
+
+      const rawStatus = String(
+        entry.status ||
+        entry.appointmentStatus ||
+        entry.scheduleStatus ||
+        entry.consultationStatus ||
+        patient.appointmentStatus ||
+        patient.queueGroup ||
+        'COMPLETED'
+      ).trim();
+
+      return {
+        id: apptId || undefined,
+        appointmentId: apptId || undefined,
+        doctorId: entry.doctorId ?? patient.doctorId,
+        doctorName: entry.doctorName || patient.doctorName,
+        patientId: entry.patientId ?? patient.patientId ?? patient.memberId,
+        patientCode: entry.patientCode || patient.patientCode,
+        patientName,
+        fullName: patientName,
+        age: entry.age ?? patient.age ?? patient.profile?.age,
+        gender: entry.gender ?? patient.gender ?? patient.profile?.gender,
+        bloodGroup: entry.bloodGroup ?? patient.bloodGroup ?? patient.profile?.bloodGroup,
+        consultationMode: entry.consultationMode || entry.mode || patient['consultationMode'] || 'VIDEO',
+        consultationLabel: entry.consultationLabel || patient['consultationLabel'],
+        scheduleStatus: entry.scheduleStatus || rawStatus,
+        appointmentType: entry.appointmentType || entry.visitType,
+        mode: entry.mode || entry.consultationMode,
+        appointmentDate,
+        appointmentTime,
+        slotTime: entry.slotTime || appointmentTime,
+        scheduledStart: entry.scheduledStart,
+        scheduledEnd: entry.scheduledEnd,
+        durationMinutes: entry.durationMinutes ?? entry.slotDurationMinutes,
+        status: rawStatus,
+        chiefComplaint: entry.chiefComplaint || entry.symptoms || entry.reason || patient['chiefComplaint'] || '',
+        symptoms: entry.symptoms || entry.chiefComplaint || '',
+        diagnosisNotes: entry.diagnosisNotes || entry.notes || entry.description || entry.summary || ''
+      };
+    };
+
+    const arrayKeys = [
+      'consultations',
+      'visits',
+      'consultationHistory',
+      'history',
+      'visitHistory',
+      'recentConsultations',
+      'appointments'
+    ];
+
+    for (const patient of patientsRes.data) {
+      let addedFromArrays = false;
+      for (const k of arrayKeys) {
+        const list = (patient as any)?.[k];
+        if (!Array.isArray(list)) continue;
+        for (const entry of list) {
+          const mapped = normalizeRecord(entry, patient);
+          if (mapped) {
+            records.push(mapped);
+            addedFromArrays = true;
+          }
+        }
+      }
+
+      if (!addedFromArrays && (patient.appointmentId || patient.appointmentDate || patient.appointmentTime)) {
+        const topMapped = normalizeRecord(patient, patient);
+        if (topMapped) {
+          records.push(topMapped);
+        }
+      }
+    }
+
+    records.sort((a, b) => {
+      const dateA = a.appointmentDate ? Date.parse(a.appointmentDate) || 0 : 0;
+      const dateB = b.appointmentDate ? Date.parse(b.appointmentDate) || 0 : 0;
+      if (dateB !== dateA) return dateB - dateA;
+      return (Number(b.appointmentId || b.id || 0)) - (Number(a.appointmentId || a.id || 0));
+    });
+
+    return {
+      success: true,
+      data: records,
+      message: patientsRes.message,
+      errors: null
+    };
+  }
+
   // 8. HOSPITAL LICENSE STATUS & RENEWAL
   private hospitalLicenseStatusSubject = new BehaviorSubject<HospitalLicenseStatus | null>(null);
   public hospitalLicenseStatus$ = this.hospitalLicenseStatusSubject.asObservable();

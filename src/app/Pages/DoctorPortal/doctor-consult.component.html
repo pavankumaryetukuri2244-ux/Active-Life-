@@ -10,12 +10,12 @@
         </div>
         <div>
           <h1 class="dc-hero-title">Consultation Management</h1>
-          <p class="dc-hero-sub">Today's patient queue — video and audio calls run inside this portal</p>
+          <p class="dc-hero-sub">Today's &amp; previous consultations — video and audio calls run inside this portal</p>
         </div>
       </div>
 
       <div class="d-flex align-items-center gap-2">
-        <span class="dc-hero-count">{{ queue.length }} {{ queue.length === 1 ? 'Consultation' : 'Consultations' }}</span>
+        <span class="dc-hero-count">{{ displayedQueue.length }} {{ displayedQueue.length === 1 ? 'Consultation' : 'Consultations' }}</span>
         <button type="button" class="dc-hero-refresh" (click)="loadTodayQueue()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
@@ -32,19 +32,49 @@
     <div class="alert alert-success border-0 rounded-3 mb-4 py-2 px-3">{{ statusToast }}</div>
   }
 
+  @if (!isLoading) {
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-sm fw-semibold rounded-pill px-3"
+          [ngClass]="queueFilter === 'all' ? 'btn-primary' : 'btn-light border'"
+          (click)="queueFilter = 'all'">
+          All ({{ queue.length }})
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm fw-semibold rounded-pill px-3"
+          [ngClass]="queueFilter === 'today' ? 'btn-primary' : 'btn-light border'"
+          (click)="queueFilter = 'today'">
+          Today ({{ todayQueue.length }})
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm fw-semibold rounded-pill px-3"
+          [ngClass]="queueFilter === 'previous' ? 'btn-primary' : 'btn-light border'"
+          (click)="queueFilter = 'previous'">
+          Previous ({{ previousQueue.length }})
+        </button>
+      </div>
+    </div>
+  }
+
   @if (isLoading) {
     <div class="dc-card text-center py-5">
       <div class="spinner-border text-primary mx-auto mb-2" role="status"></div>
-      <div style="font-size: 14px; color: #64748b;">Loading today's consultations...</div>
+      <div style="font-size: 14px; color: #64748b;">Loading consultations...</div>
     </div>
-  } @else if (queue.length === 0) {
+  } @else if (displayedQueue.length === 0) {
     <div class="dc-card text-center py-5">
       <button type="button" class="btn btn-link" (click)="loadTodayQueue()">Refresh queue</button>
-      <div style="font-size: 16px; font-weight: 600;">No consultations scheduled for today</div>
+      <div style="font-size: 16px; font-weight: 600;">
+        {{ queueFilter === 'today' ? 'No consultations scheduled for today' : (queueFilter === 'previous' ? 'No previous consultations found' : 'No consultations found') }}
+      </div>
     </div>
   } @else {
     <div class="row g-4">
-      @for (item of queue; track (item.appointmentId || item.id || $index)) {
+      @for (item of displayedQueue; track (item.appointmentId || item.id || $index)) {
         <div class="col-lg-6 col-12">
           <div class="dc-card">
             <div class="dc-patient-box">
@@ -61,6 +91,9 @@
                     <div class="dc-patient-sub">
                       @if (item.age) { <span>Age {{ item.age }} · </span> }
                       <span>{{ isOnlineMode(item) ? (item.consultationMode || 'Online') : 'In person' }}</span>
+                      @if (item.appointmentDate) {
+                        <span> · {{ item.appointmentDate }}</span>
+                      }
                       @if (item.appointmentTime || item.slotTime) {
                         <span> · {{ item.appointmentTime || item.slotTime }}</span>
                       }

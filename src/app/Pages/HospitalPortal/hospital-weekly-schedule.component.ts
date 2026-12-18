@@ -52,12 +52,19 @@ const WEEK_DAYS = [
     .hws-input { width: 100%; height: 42px; border: 1px solid #CBD5E1; border-radius: 10px; background: #F8FAFC; padding: 0 14px; font-size: 14px; color: #0F172A; }
     .hws-input:focus { outline: 0; border-color: #0284C7; background: #FFF; }
     .hws-select-wrap { position: relative; width: 100%; }
-    .hws-select-btn { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+    .hws-select-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+    .hws-select-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hws-select-btn:disabled { cursor: not-allowed; opacity: 0.65; }
-    .hws-select-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40; background: #FFF; border: 1px solid #CBD5E1; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,.10); padding: 4px 0; max-height: 240px; overflow-y: auto; }
-    .hws-select-option { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border: 0; background: transparent; text-align: left; font-size: 14px; color: #0F172A; cursor: pointer; }
+    .hws-select-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1080; background: #FFF; border: 1px solid #CBD5E1; border-radius: 12px; box-shadow: 0 12px 28px rgba(15,23,42,.14); overflow: hidden; }
+    .hws-select-menu--up { top: auto; bottom: calc(100% + 4px); }
+    .hws-select-search-wrap { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; background: #F8FAFC; }
+    .hws-select-search { width: 100%; height: 34px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 10px; font-size: 13px; color: #0F172A; background: #FFF; outline: 0; }
+    .hws-select-search:focus { border-color: #0284C7; }
+    .hws-select-list { max-height: 220px; overflow-y: auto; padding: 4px; }
+    .hws-select-option { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 13.5px; color: #0F172A; cursor: pointer; }
     .hws-select-option:hover { background: #F1F5F9; }
     .hws-select-option.active { background: #EFF6FF; color: #0284C7; font-weight: 600; }
+    .hws-select-empty { padding: 12px; text-align: center; font-size: 13px; color: #64748B; }
     @media (max-width: 575px) { .hws-card { padding: 16px; } .hws-actions { width: 100%; } .hws-actions button { flex: 1 1 auto; } }
   `]
 })
@@ -85,7 +92,8 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
   errorMessage = '';
   successMessage = '';
 
-  isDoctorDropdownOpen = false;
+  activeDropdown: string | null = null;
+  dropdownSearch: Record<string, string> = {};
 
   constructor(
     private doctorService: DoctorService,
@@ -99,22 +107,74 @@ export class HospitalWeeklyScheduleComponent implements OnInit {
     return found ? found.fullName : 'Choose a doctor';
   }
 
-  toggleDoctorDropdown(event: Event): void {
+  get slotDurationPlaceholderLabel(): string {
+    if (this.slotDurationId === '' || this.slotDurationId === null || this.slotDurationId === undefined) {
+      return 'Choose duration';
+    }
+    const found = this.slotDurationOptions.find(opt => Number(opt.id) === Number(this.slotDurationId));
+    return found ? found.displayName : 'Choose duration';
+  }
+
+  get filteredDoctors(): DoctorProfileData[] {
+    const query = (this.dropdownSearch['doctor'] || '').trim().toLowerCase();
+    if (!query) return this.doctors;
+    return this.doctors.filter(doctor =>
+      String(doctor.fullName || '').toLowerCase().includes(query) ||
+      String(doctor.id || '').includes(query)
+    );
+  }
+
+  get filteredSlotDurations(): Array<{ id: number; durationMinutes: number; displayName: string }> {
+    const query = (this.dropdownSearch['slotDuration'] || '').trim().toLowerCase();
+    if (!query) return this.slotDurationOptions;
+    return this.slotDurationOptions.filter(opt =>
+      String(opt.displayName || '').toLowerCase().includes(query) ||
+      String(opt.durationMinutes || '').includes(query)
+    );
+  }
+
+  getFilteredHospitals(key: string): Array<{ id: number; hospitalName: string }> {
+    const query = (this.dropdownSearch[key] || '').trim().toLowerCase();
+    if (!query) return this.hospitals;
+    return this.hospitals.filter(hospital =>
+      String(hospital.hospitalName || '').toLowerCase().includes(query)
+    );
+  }
+
+  toggleDropdown(key: string, event: Event, disabled = false): void {
     event.stopPropagation();
-    if (this.isLoadingDoctors || this.doctors.length === 0) return;
-    this.isDoctorDropdownOpen = !this.isDoctorDropdownOpen;
+    if (disabled) return;
+    const isOpening = this.activeDropdown !== key;
+    this.activeDropdown = isOpening ? key : null;
+    if (isOpening) {
+      this.dropdownSearch[key] = '';
+    }
   }
 
   async selectDoctor(doctorId: string | number): Promise<void> {
     this.selectedDoctorId = String(doctorId);
-    this.isDoctorDropdownOpen = false;
+    this.activeDropdown = null;
+    this.dropdownSearch['doctor'] = '';
     await this.onDoctorChange();
+  }
+
+  selectSlotDuration(durationId: number | ''): void {
+    this.slotDurationId = durationId;
+    this.activeDropdown = null;
+    this.dropdownSearch['slotDuration'] = '';
+  }
+
+  selectSessionHospital(session: WeeklySessionDraft, hospitalId: number | null, key: string): void {
+    session.hospitalId = hospitalId;
+    this.activeDropdown = null;
+    this.dropdownSearch[key] = '';
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
-    if (!this.elRef.nativeElement.contains(event.target)) {
-      this.isDoctorDropdownOpen = false;
+    const target = event.target as HTMLElement | null;
+    if (!this.elRef.nativeElement.contains(target) || !target?.closest('.hws-select-wrap')) {
+      this.activeDropdown = null;
     }
   }
 
