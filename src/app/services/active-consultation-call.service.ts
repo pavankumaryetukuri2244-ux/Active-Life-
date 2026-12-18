@@ -46,6 +46,15 @@ export class ActiveConsultationCallService {
   medicines: PrescriptionMedicineInput[] = [this.createDefaultMedicine()];
 
   readonly consultationEnded$ = new Subject<number>();
+  prescriptionUploadDocs: Array<{ fileName: string; dataUrl: string }> = [];
+  private lastEndedDraft: {
+    appointmentId: number;
+    clinicalNotes: string;
+    medicines: PrescriptionMedicineInput[];
+    testsAndAdvice: string;
+    followUpNotes: string;
+    uploadDocuments: Array<{ fileName: string; dataUrl: string }>;
+  } | null = null;
 
   private hostElement?: HTMLElement;
   private jitsiApi?: JitsiExternalApi;
@@ -548,6 +557,15 @@ export class ActiveConsultationCallService {
     }
   }
 
+  consumeLastEndedDraft(appointmentId: number) {
+    if (this.lastEndedDraft && this.lastEndedDraft.appointmentId === appointmentId) {
+      const d = this.lastEndedDraft;
+      this.lastEndedDraft = null;
+      return d;
+    }
+    return null;
+  }
+
   private async handleRemoteOrTimedCutoff(noticeMessage: string, notifyBackendEnd: boolean): Promise<void> {
     if (this.isAutoEnding || !this.isActive) {
       return;
@@ -566,6 +584,16 @@ export class ActiveConsultationCallService {
 
     if (appointmentId && (this.clinicalNotes.trim() || this.testsAndAdvice.trim() || this.followUpNotes.trim())) {
       await this.saveDraftNotes();
+    }
+    if (appointmentId) {
+      this.lastEndedDraft = {
+        appointmentId,
+        clinicalNotes: this.clinicalNotes,
+        medicines: this.medicines.map((m) => ({ ...m })),
+        testsAndAdvice: this.testsAndAdvice,
+        followUpNotes: this.followUpNotes,
+        uploadDocuments: [...this.prescriptionUploadDocs],
+      };
     }
 
     if (notifyBackendEnd && appointmentId) {
@@ -785,7 +813,7 @@ export class ActiveConsultationCallService {
         reportName: 'Consultation Prescription',
         description: [this.clinicalNotes, this.testsAndAdvice, this.followUpNotes].filter(Boolean).join('\n'),
         medicines: validMeds,
-        uploadDocuments: [],
+        uploadDocuments: this.prescriptionUploadDocs,
       });
     }
 

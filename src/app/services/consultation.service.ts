@@ -116,11 +116,11 @@ export class ConsultationService {
     }
   }
 
-  private async get<T>(path: string): Promise<ServiceResult<T>> {
+  private async get<T>(path: string, forDoctor = false): Promise<ServiceResult<T>> {
     const url = `${this.baseUrl}${path}`;
     try {
       const res = await firstValueFrom(
-        this.http.get<ApiEnvelope<T>>(url, { headers: this.headers() }),
+        this.http.get<ApiEnvelope<T>>(url, { headers: this.headers(forDoctor) }),
       );
       return { success: this.isOk(res), message: res?.message || 'OK', data: res?.data };
     } catch (err: unknown) {
@@ -129,7 +129,7 @@ export class ConsultationService {
         try {
           const proxyUrl = `/doctorservice/api/v1/consultations${path}`;
           const res = await firstValueFrom(
-            this.http.get<ApiEnvelope<T>>(proxyUrl, { headers: this.headers() }),
+            this.http.get<ApiEnvelope<T>>(proxyUrl, { headers: this.headers(forDoctor) }),
           );
           return { success: this.isOk(res), message: res?.message || 'OK', data: res?.data };
         } catch {
@@ -143,8 +143,8 @@ export class ConsultationService {
     }
   }
 
-  getStatus(appointmentId: number): Promise<ServiceResult<ConsultationView>> {
-    return this.get<ConsultationView>(`/${appointmentId}/status`);
+  getStatus(appointmentId: number, forDoctor = false): Promise<ServiceResult<ConsultationView>> {
+    return this.get<ConsultationView>(`/${appointmentId}/status`, forDoctor);
   }
 
   getDoctorJoinToken(appointmentId: number): Promise<ServiceResult<JoinTokenView>> {

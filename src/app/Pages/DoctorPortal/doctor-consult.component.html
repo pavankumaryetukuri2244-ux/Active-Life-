@@ -133,14 +133,19 @@
                     End
                   </button>
                 </div>
+                @if (item.sessionStatus === 'completed' && canEditPrescription(item)) {
+                  <button type="button" class="dc-btn-rx mt-2" (click)="openPrescriptionOnly(item)">
+                    Edit prescription
+                  </button>
+                }
               } @else {
                 @if (item.sessionStatus === 'completed') {
                   <div class="small fw-semibold mb-1" style="color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 6px 10px;">
                     Consultation completed
                   </div>
                 }
-                <button type="button" class="dc-btn-rx" [disabled]="item.sessionStatus === 'completed'" (click)="openPrescriptionOnly(item)">
-                  {{ item.sessionStatus === 'completed' ? 'Completed' : 'Add prescription' }}
+                <button type="button" class="dc-btn-rx" [disabled]="item.sessionStatus === 'completed' && !canEditPrescription(item)" (click)="openPrescriptionOnly(item)">
+                  {{ item.sessionStatus === 'completed' ? 'Edit prescription' : 'Add prescription' }}
                 </button>
               }
             </div>
@@ -194,6 +199,24 @@
               }
             </div>
           }
+
+          <label class="dc-label mt-3">Upload Prescription / Report (Optional)</label>
+          <div class="p-3 border rounded-3 bg-white mb-3">
+            <label class="btn btn-sm btn-outline-primary w-100 mb-2">
+              + Upload Image / PDF
+              <input type="file" accept="image/*,application/pdf" multiple class="d-none" (change)="onPrescriptionFileSelected($event)" />
+            </label>
+            @if (prescriptionUploadDocs.length === 0) {
+              <div class="small text-muted">No file attached</div>
+            } @else {
+              @for (doc of prescriptionUploadDocs; track $index) {
+                <div class="d-flex justify-content-between align-items-center bg-light rounded px-2 py-1 mb-1 small">
+                  <span class="text-truncate" style="max-width: 240px;">{{ doc.fileName }}</span>
+                  <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removePrescriptionUploadDoc($index)">Remove</button>
+                </div>
+              }
+            }
+          </div>
 
           <label class="dc-label mt-3">Tests &amp; advice</label>
           <textarea class="dc-notes-area mb-2" rows="2" [(ngModel)]="testsAndAdvice"></textarea>

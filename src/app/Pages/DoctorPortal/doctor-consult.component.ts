@@ -67,6 +67,10 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   private endedSub?: Subscription;
   private clockInterval?: ReturnType<typeof setInterval>;
 
+  prescriptionUploadDocs: Array<{ fileName: string; dataUrl: string }> = [];
+  private queuePollInterval?: ReturnType<typeof setInterval>;
+  private readonly notifiedEvents = new Set<string>();
+
   constructor(
     private route: ActivatedRoute,
     public commonService: CommonService,
@@ -76,18 +80,24 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.requestWebNotificationPermission();
     this.clockInterval = setInterval(() => {
       this.nowMs = Date.now();
     }, 1000);
     this.endedSub = this.callService.consultationEnded$.subscribe((endedAppointmentId) => {
+      const draft = this.callService.consumeLastEndedDraft(endedAppointmentId);
       const match = this.queue.find((item) => Number(item.appointmentId || item.id) === endedAppointmentId);
       if (match) {
         match.sessionStatus = 'completed';
+        if (draft) {
+          void this.openPrescriptionWithDraft(match, draft);
+        }
       }
       void this.loadTodayQueue();
     });
     void this.loadDoctorSlotDuration();
     void this.loadTodayQueue();
+    this.startQueueNotificationPoller();
   }
 
   ngOnDestroy(): void {
@@ -95,6 +105,123 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
     if (this.clockInterval) {
       clearInterval(this.clockInterval);
       this.clockInterval = undefined;
+    }
+    if (this.queuePollInterval) {
+      clearInterval(this.queuePollInterval);
+      this.queuePollInterval = undefined;
+    }
+  }
+
+  private requestWebNotificationPermission(): void {
+    try {
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+        void Notification.requestPermission();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private emitWebPushNotification(dedupeKey: string, title: string, body: string, item?: ConsultationViewItem): void {
+    if (this.notifiedEvents.has(dedupeKey)) {
+      return;
+    }
+    this.notifiedEvents.add(dedupeKey);
+    this.commonService.ToastSuccess(`${title}: ${body}`);
+    try {
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        const notif = new Notification(title, { body, tag: dedupeKey });
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+          if (item && item.sessionStatus !== 'completed') {
+            void this.startConsultation(item);
+          }
+        };
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private startQueueNotificationPoller(): void {
+    if (this.queuePollInterval) {
+      clearInterval(this.queuePollInterval);
+    }
+    this.queuePollInterval = setInterval(async () => {
+      if (this.showRoomModal || this.callService.isActive) {
+        return;
+      }
+      const res = await this.doctorService.getTodayConsultations();
+      if (!res.success || !Array.isArray(res.data)) {
+        return;
+      }
+      const latest = res.data.map((item) => this.mapToViewItem(item));
+      for (const item of latest) {
+        const aptId = Number(item.appointmentId || item.id);
+        if (!aptId || item.sessionStatus === 'completed') continue;
+        if (!this.queue.some((q) => Number(q.appointmentId || q.id) === aptId)) {
+          this.emitWebPushNotification(
+            `new_apt_${aptId}`,
+            'New Consultation',
+            `${item.patientName || 'Patient'} booked a consultation${item.appointmentTime ? ` at ${item.appointmentTime}` : ''}.`,
+            item,
+          );
+        }
+        if (this.isOnlineMode(item)) {
+          const stRes = await this.consultationService.getStatus(aptId, true);
+          if (stRes.success && stRes.data?.patientPresent) {
+            this.emitWebPushNotification(
+              `patient_waiting_${aptId}`,
+              'Patient in Waiting Room',
+              `${item.patientName || 'Patient'} has joined the waiting room. Click to start.`,
+              item,
+            );
+          }
+        }
+      }
+      this.queue = latest;
+    }, 15000);
+  }
+
+  canEditPrescription(item: ConsultationViewItem): boolean {
+    if (!item || item.sessionStatus !== 'completed') {
+      return true;
+    }
+    const rawAny = item as unknown as Record<string, unknown>;
+    const rawEnd = rawAny['actualEnd'] || rawAny['completedAt'] || rawAny['scheduledEnd'] || rawAny['updatedAt'];
+    if (rawEnd) {
+      const endMs = Date.parse(String(rawEnd));
+      if (!Number.isNaN(endMs)) {
+        return Date.now() - endMs <= 24 * 60 * 60 * 1000;
+      }
+    }
+    if (rawAny['appointmentDate']) {
+      const dateMs = Date.parse(`${String(rawAny['appointmentDate']).slice(0, 10)}T23:59:59`);
+      if (!Number.isNaN(dateMs)) {
+        return Date.now() - dateMs <= 24 * 60 * 60 * 1000;
+      }
+    }
+    return true;
+  }
+
+  private async openPrescriptionWithDraft(
+    item: ConsultationViewItem,
+    draft: {
+      clinicalNotes: string;
+      medicines: PrescriptionMedicineInput[];
+      testsAndAdvice: string;
+      followUpNotes: string;
+      uploadDocuments: Array<{ fileName: string; dataUrl: string }>;
+    },
+  ): Promise<void> {
+    await this.openPrescriptionOnly(item);
+    if (draft.clinicalNotes) this.clinicalNotes = draft.clinicalNotes;
+    if (Array.isArray(draft.medicines) && draft.medicines.length > 0) this.medicines = draft.medicines;
+    if (draft.testsAndAdvice) this.testsAndAdvice = draft.testsAndAdvice;
+    if (draft.followUpNotes) this.followUpNotes = draft.followUpNotes;
+    if (Array.isArray(draft.uploadDocuments) && draft.uploadDocuments.length > 0) {
+      this.prescriptionUploadDocs = draft.uploadDocuments;
     }
   }
 
@@ -391,15 +518,43 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       this.activeItem = item;
       this.activeView = view;
       this.prescriptionOnlyMode = true;
+      this.prescriptionUploadDocs = [];
       this.clinicalNotes = view?.clinicalNotes || item.notesDraft || '';
       this.restoreDraftPrescription(view?.draftPrescription);
-      this.roomBanner = `Add prescription for ${item.patientName || 'patient'} (in-person visit).`;
+      this.roomBanner = `Prescription for ${item.patientName || 'patient'}.`;
       this.showRoomModal = true;
     } catch (err: unknown) {
       this.commonService.isSpinnerVisible.set(false);
       const message = err instanceof Error ? err.message : 'Unable to start consultation.';
       this.commonService.SwalError(message);
     }
+  }
+
+  onPrescriptionFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const files = input?.files;
+    if (!files || files.length === 0) return;
+    for (let i = 0; i < files.length && this.prescriptionUploadDocs.length < 4; i++) {
+      const file = files[i];
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+        if (dataUrl) {
+          this.prescriptionUploadDocs.push({
+            fileName: file.name || `prescription-${Date.now()}.jpg`,
+            dataUrl,
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+    if (input) {
+      input.value = '';
+    }
+  }
+
+  removePrescriptionUploadDoc(index: number): void {
+    this.prescriptionUploadDocs.splice(index, 1);
   }
 
   addMedicineRow(): void {
@@ -469,7 +624,7 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
         reportName: this.prescriptionOnlyMode ? 'Prescription' : 'Consultation Prescription',
         description: [this.clinicalNotes, this.testsAndAdvice, this.followUpNotes].filter(Boolean).join('\n'),
         medicines: validMeds,
-        uploadDocuments: [],
+        uploadDocuments: this.prescriptionUploadDocs,
       });
     }
     if (this.prescriptionOnlyMode) {
