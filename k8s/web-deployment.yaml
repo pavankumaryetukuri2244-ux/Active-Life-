@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: active-life-web
+  namespace: activelife
+  labels:
+    app: active-life-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: active-life-web
+  template:
+    metadata:
+      labels:
+        app: active-life-web
+    spec:
+      containers:
+        - name: active-life-web
+          image: 928008830534.dkr.ecr.ap-south-1.amazonaws.com/active-life-web:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: active-life-web
+  namespace: activelife
+  labels:
+    app: active-life-web
+spec:
+  type: ClusterIP
+  selector:
+    app: active-life-web
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: active-life-web-ingress
+  namespace: activelife
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/backend-protocol: HTTP
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:928008830534:certificate/e40c859b-8e63-4411-9017-882ac1db26f6
+    alb.ingress.kubernetes.io/subnets: subnet-008af3fa83a3a32df,subnet-0d94c475275dc1acb,subnet-081b55475a19868ac
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/healthcheck-port: traffic-port
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+    alb.ingress.kubernetes.io/success-codes: "200"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: active-life-web
+                port:
+                  number: 80
