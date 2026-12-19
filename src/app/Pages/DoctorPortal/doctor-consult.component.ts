@@ -13,7 +13,6 @@ import { ActiveConsultationCallService, ConsultationJoinWindow } from '../../ser
 import { DoctorPrescriptionsComponent } from './doctor-prescriptions.component';
 import {
   ConsultationRecord,
-  PrescriptionMedicineInput,
 } from '../../core/models/doctor-api.models';
 import {
   ConsultationService,
@@ -49,26 +48,12 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   activeView?: ConsultationView;
   roomBanner = '';
 
-  clinicalNotes = '';
-  testsAndAdvice = '';
-  followUpNotes = '';
-  medicines: PrescriptionMedicineInput[] = [
-    {
-      medicineName: '',
-      dosage: '500mg',
-      frequency: 'Twice Daily',
-      durationDays: 5,
-      medicationForm: 'Tablet',
-    },
-  ];
-
   doctorSlotDurationMinutes: number | null = null;
   nowMs = Date.now();
 
   private endedSub?: Subscription;
   private clockInterval?: ReturnType<typeof setInterval>;
 
-  prescriptionUploadDocs: Array<{ fileName: string; dataUrl: string }> = [];
   private queuePollInterval?: ReturnType<typeof setInterval>;
   private readonly notifiedEvents = new Set<string>();
 
@@ -91,7 +76,7 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       if (match) {
         match.sessionStatus = 'completed';
         if (draft) {
-          void this.openPrescriptionWithDraft(match, draft);
+          this.openPrescriptionOnly(match);
         }
       }
       void this.loadTodayQueue();
@@ -181,7 +166,8 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
           }
         }
       }
-      this.queue = latest;
+      this.todayQueue = this.callService.sortConsultationsNewestFirst(latest, this.doctorSlotDurationMinutes);
+      this.queue = [...this.todayQueue, ...this.previousQueue];
     }, 15000);
   }
 
@@ -204,26 +190,6 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       }
     }
     return true;
-  }
-
-  private async openPrescriptionWithDraft(
-    item: ConsultationViewItem,
-    draft: {
-      clinicalNotes: string;
-      medicines: PrescriptionMedicineInput[];
-      testsAndAdvice: string;
-      followUpNotes: string;
-      uploadDocuments: Array<{ fileName: string; dataUrl: string }>;
-    },
-  ): Promise<void> {
-    await this.openPrescriptionOnly(item);
-    if (draft.clinicalNotes) this.clinicalNotes = draft.clinicalNotes;
-    if (Array.isArray(draft.medicines) && draft.medicines.length > 0) this.medicines = draft.medicines;
-    if (draft.testsAndAdvice) this.testsAndAdvice = draft.testsAndAdvice;
-    if (draft.followUpNotes) this.followUpNotes = draft.followUpNotes;
-    if (Array.isArray(draft.uploadDocuments) && draft.uploadDocuments.length > 0) {
-      this.prescriptionUploadDocs = draft.uploadDocuments;
-    }
   }
 
   private async loadDoctorSlotDuration(): Promise<void> {
@@ -441,7 +407,11 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
   private async startSession(item: ConsultationViewItem, prescriptionOnly: boolean): Promise<void> {
     const appointmentId = Number(item.appointmentId || item.id);
     if (!appointmentId || Number.isNaN(appointmentId)) {
-      item.sessionStatus = 'started';
+      if (!prescriptionOnly) {
+        item.sessionStatus = 'started';
+      } else if (!this.isOnlineMode(item) && item.sessionStatus !== 'completed') {
+        item.sessionStatus = 'started';
+      }
       return;
     }
 
@@ -509,7 +479,11 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
         return;
       }
 
-      item.sessionStatus = 'started';
+      if (!prescriptionOnly) {
+        item.sessionStatus = 'started';
+      } else if (!this.isOnlineMode(item) && item.sessionStatus !== 'completed') {
+        item.sessionStatus = 'started';
+      }
 
       if (!prescriptionOnly && tokenRes.data) {
         await this.callService.startOrFocusCall(item, view, tokenRes.data);
@@ -519,9 +493,6 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       this.activeItem = item;
       this.activeView = view;
       this.prescriptionOnlyMode = true;
-      this.prescriptionUploadDocs = [];
-      this.clinicalNotes = view?.clinicalNotes || item.notesDraft || '';
-      this.restoreDraftPrescription(view?.draftPrescription);
       this.roomBanner = `Prescription for ${item.patientName || 'patient'}.`;
       this.showRoomModal = true;
     } catch (err: unknown) {
@@ -529,115 +500,6 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       const message = err instanceof Error ? err.message : 'Unable to start consultation.';
       this.commonService.SwalError(message);
     }
-  }
-
-  onPrescriptionFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    const files = input?.files;
-    if (!files || files.length === 0) return;
-    for (let i = 0; i < files.length && this.prescriptionUploadDocs.length < 4; i++) {
-      const file = files[i];
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-        if (dataUrl) {
-          this.prescriptionUploadDocs.push({
-            fileName: file.name || `prescription-${Date.now()}.jpg`,
-            dataUrl,
-          });
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-    if (input) {
-      input.value = '';
-    }
-  }
-
-  removePrescriptionUploadDoc(index: number): void {
-    this.prescriptionUploadDocs.splice(index, 1);
-  }
-
-  addMedicineRow(): void {
-    this.medicines.push({
-      medicineName: '',
-      dosage: '500mg',
-      frequency: 'Twice Daily',
-      durationDays: 5,
-      medicationForm: 'Tablet',
-    });
-  }
-
-  removeMedicineRow(index: number): void {
-    if (this.medicines.length > 1) {
-      this.medicines.splice(index, 1);
-    }
-  }
-
-  async saveDraftNotes(): Promise<void> {
-    if (!this.activeItem) {
-      return;
-    }
-    const appointmentId = Number(this.activeItem.appointmentId || this.activeItem.id);
-    const draft = JSON.stringify({
-      medicines: this.medicines,
-      testsAndAdvice: this.testsAndAdvice,
-      followUpNotes: this.followUpNotes,
-    });
-    const res = await this.consultationService.saveNotes(appointmentId, this.clinicalNotes, draft);
-    if (res.success) {
-      this.commonService.ToastSuccess('Prescription draft saved.');
-    } else {
-      this.commonService.ToastWarning(res.message || 'Could not save draft.');
-    }
-  }
-
-  private restoreDraftPrescription(raw?: string): void {
-    if (!raw) {
-      return;
-    }
-    try {
-      const parsed = JSON.parse(raw) as {
-        medicines?: PrescriptionMedicineInput[];
-        testsAndAdvice?: string;
-        followUpNotes?: string;
-      };
-      if (Array.isArray(parsed.medicines) && parsed.medicines.length > 0) {
-        this.medicines = parsed.medicines;
-      }
-      this.testsAndAdvice = parsed.testsAndAdvice || '';
-      this.followUpNotes = parsed.followUpNotes || '';
-    } catch {
-      // ignore invalid draft
-    }
-  }
-
-  async finalizePrescriptionAndEnd(): Promise<void> {
-    if (!this.activeItem) {
-      return;
-    }
-    await this.saveDraftNotes();
-    const validMeds = this.medicines.filter((m) => (m.medicineName || '').trim().length > 0);
-    const appointmentId = Number(this.activeItem.appointmentId || this.activeItem.id);
-    if (validMeds.length > 0) {
-      await this.doctorService.addPrescription({
-        appointmentId,
-        reportName: this.prescriptionOnlyMode ? 'Prescription' : 'Consultation Prescription',
-        description: [this.clinicalNotes, this.testsAndAdvice, this.followUpNotes].filter(Boolean).join('\n'),
-        medicines: validMeds,
-        uploadDocuments: this.prescriptionUploadDocs,
-      });
-    }
-    if (this.prescriptionOnlyMode) {
-      this.activeItem.sessionStatus = 'completed';
-      this.commonService.ToastSuccess('Prescription saved successfully.');
-    } else {
-      await this.consultationService.endConsultation(appointmentId);
-      this.activeItem.sessionStatus = 'completed';
-      this.commonService.ToastSuccess(`Consultation with ${this.activeItem.patientName || 'patient'} completed.`);
-    }
-    this.closeRoomModal();
-    void this.loadTodayQueue();
   }
 
   onModalPrescriptionSaved(): void {

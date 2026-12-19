@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -13,7 +12,7 @@ import { PatientDirectoryItem } from '../../core/models/doctor-api.models';
   selector: 'app-doctor-patients',
   templateUrl: './doctor-patients.component.html',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule],
   styles: [`
     .dp-patients-page {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -239,7 +238,6 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
   private searchSub?: Subscription;
 
   constructor(
-    private router: Router,
     private doctorService: DoctorService,
     public commonService: CommonService,
     private sanitizer: DomSanitizer
@@ -616,17 +614,6 @@ export class DoctorPatientsComponent implements OnInit, OnDestroy {
 
   selectPatient(patient: PatientDirectoryItem): void {
     this.selectedPatient = patient;
-  }
-
-  writePrescriptionFor(patient: PatientDirectoryItem): void {
-    this.router.navigate(['/doctor/prescriptions'], {
-      queryParams: {
-        appointmentId: patient.appointmentId || '',
-        patientName: this.getPatientName(patient),
-        patientAge: patient.age || '',
-        patientCode: this.getPatientCode(patient)
-      }
-    });
   }
 
   async openDocumentViewer(url: string, name?: string): Promise<void> {

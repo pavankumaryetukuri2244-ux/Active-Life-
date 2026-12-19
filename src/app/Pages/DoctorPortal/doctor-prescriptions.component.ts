@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorService } from '../../services/doctor.service';
+import { CommonService } from '../../services/common.service';
+import { ConsultationService, ConsultationView } from '../../services/consultation.service';
 import { ActiveConsultationCallService } from '../../services/active-consultation-call.service';
 import { getTabSessionItem } from '../../core/utils/tab-session.util';
 import {
@@ -12,10 +14,9 @@ import {
 
 export interface MedicineFormRow {
   medicineName: string;
-  frequency: string;
   dosage: string;
   durationDays: number;
-  medicationForm: string;
+  existingFrequency?: string;
 }
 
 @Component({
@@ -249,6 +250,73 @@ export interface MedicineFormRow {
     .dx-add-med-btn:hover {
       background: #DBEAFE;
       border-color: #2563EB;
+    }
+
+    .dx-add-med-btn--full {
+      width: 100%;
+      justify-content: center;
+      background: #FFFFFF;
+      border-color: #60A5FA;
+      color: #0284C7;
+      padding: 12px 18px;
+    }
+
+    .dx-upload-trigger {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid #BAE6FD;
+      background: #F0F9FF;
+      color: #0284C7;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .dx-upload-trigger:hover {
+      background: #E0F2FE;
+      border-color: #7DD3FC;
+    }
+
+    .dx-cancel-btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .dx-cancel-btn:hover:not(:disabled) {
+      background: #F8FAFC;
+      border-color: #94A3B8;
+    }
+
+    .dx-save-green-btn {
+      padding: 11px 20px;
+      border: none;
+      border-radius: 12px;
+      background: #00A36C;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 163, 108, 0.22);
+      transition: all 0.15s ease;
+    }
+
+    .dx-save-green-btn:hover:not(:disabled) {
+      background: #059669;
+    }
+
+    .dx-save-green-btn:disabled,
+    .dx-cancel-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .dx-save-btn {
@@ -516,40 +584,38 @@ export class DoctorPrescriptionsComponent implements OnInit {
   @Input() embeddedInCall = false;
   @Input() embeddedInModal = false;
   @Input() initialAppointment: ConsultationRecord | null = null;
+  @Input() initialConsultationView: ConsultationView | null = null;
   @Output() backToVideo = new EventEmitter<void>();
   @Output() prescriptionSaved = new EventEmitter<void>();
 
   appointmentsQueue: ConsultationRecord[] = [];
 
   selectedAppointmentId: number | string = '';
+  patientId: number | string = '';
   patientName = '';
   patientAge: string | number = '';
   patientCode = '';
   consultationDate = '';
 
-  category = '';
-  reportName = '';
-  hospitalName = '';
   description = '';
   attachedFiles: Array<{ fileName: string; dataUrl: string }> = [];
+  existingFiles: Array<{ fileName: string; url: string }> = [];
 
-  categoryOptions: string[] = [];
   frequencyOptions: string[] = [];
-  medicationFormOptions: string[] = [];
-  hospitalOptions: string[] = [];
 
   medicines: MedicineFormRow[] = [
     {
       medicineName: '',
-      frequency: '',
-      dosage: '',
-      durationDays: 5,
-      medicationForm: ''
+      dosage: '1-0-1',
+      durationDays: 5
     }
   ];
 
   isLoading = true;
+  isLoadingExisting = false;
   isSubmitting = false;
+  hasUserEditedForm = false;
+  previousLoadedLabel = '';
   saveNotice = '';
   saveError = '';
 
@@ -601,40 +667,18 @@ export class DoctorPrescriptionsComponent implements OnInit {
     this.activeDropdown = null;
   }
 
-  selectCategoryOption(value: string, event: Event): void {
-    event.stopPropagation();
-    this.category = value;
-    this.activeDropdown = null;
-  }
-
-  selectHospitalOption(value: string, event: Event): void {
-    event.stopPropagation();
-    this.hospitalName = value;
-    this.activeDropdown = null;
-  }
-
-  selectMedicineFrequency(index: number, value: string, event: Event): void {
-    event.stopPropagation();
-    if (this.medicines[index]) {
-      this.medicines[index].frequency = value;
-    }
-    this.activeDropdown = null;
-  }
-
-  selectMedicineForm(index: number, value: string, event: Event): void {
-    event.stopPropagation();
-    if (this.medicines[index]) {
-      this.medicines[index].medicationForm = value;
-    }
-    this.activeDropdown = null;
-  }
-
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private doctorService: DoctorService,
+    private commonService: CommonService,
+    private consultationService: ConsultationService,
     private callService: ActiveConsultationCallService
   ) {}
+
+  markUserEdited(): void {
+    this.hasUserEditedForm = true;
+  }
 
   ngOnInit(): void {
     const cleanMobile = (getTabSessionItem('doctorMobile') || '').replace(/\D/g, '');
@@ -670,6 +714,7 @@ export class DoctorPrescriptionsComponent implements OnInit {
 
     if (this.initialAppointment) {
       this.selectedAppointmentId = this.initialAppointment.appointmentId || this.initialAppointment.id || '';
+      this.patientId = this.initialAppointment.patientId || '';
       this.patientName = this.initialAppointment.patientName || this.initialAppointment.fullName || '';
       this.patientAge = this.initialAppointment.age || '';
       this.patientCode = this.initialAppointment.patientCode || (this.initialAppointment.patientId ? `PAT-${this.initialAppointment.patientId}` : '');
@@ -682,6 +727,9 @@ export class DoctorPrescriptionsComponent implements OnInit {
       this.selectedAppointmentId = this.callService.activeAppointmentId;
       const liveItem = this.callService.activeItem;
       const liveView = this.callService.activeView;
+      if (!this.patientId && liveItem?.patientId) {
+        this.patientId = liveItem.patientId;
+      }
       if (!this.patientName) {
         this.patientName = liveItem?.patientName || liveItem?.fullName || liveView?.patientName || '';
       }
@@ -698,43 +746,16 @@ export class DoctorPrescriptionsComponent implements OnInit {
 
     this.loadPrescriptionContext();
     this.loadMasterOptions();
+    void this.loadExistingPrescriptionForSelectedAppointment();
   }
 
   async loadMasterOptions(): Promise<void> {
-    const [masterRes, profileRes] = await Promise.all([
-      this.doctorService.getPrescriptionMasterData(),
-      this.doctorService.getProfile()
-    ]);
-
+    const masterRes = await this.doctorService.getPrescriptionMasterData();
     const rawFreq = Array.isArray(masterRes.data?.frequencies) ? masterRes.data!.frequencies : [];
     this.frequencyOptions = rawFreq
       .map(item => (typeof item === 'string' ? item : item?.name || ''))
       .map(v => v.trim())
       .filter(Boolean);
-
-    const rawForms = Array.isArray(masterRes.data?.medicationForms) ? masterRes.data!.medicationForms : [];
-    this.medicationFormOptions = rawForms
-      .map(item => (typeof item === 'string' ? item : item?.name || ''))
-      .map(v => v.trim())
-      .filter(Boolean);
-
-    this.categoryOptions = Array.isArray(masterRes.data?.categories) ? masterRes.data!.categories : [];
-
-    const hospSet = new Set<string>();
-    const profileHospitals = Array.isArray(profileRes?.data?.hospitals) ? profileRes.data!.hospitals : [];
-    for (const h of profileHospitals) {
-      const name = String(h?.hospitalName || '').trim();
-      if (name) hospSet.add(name);
-    }
-    if (profileRes?.data?.hospitalName?.trim()) {
-      hospSet.add(profileRes.data.hospitalName.trim());
-    }
-    const masterHospitals = Array.isArray(masterRes.data?.hospitals) ? masterRes.data!.hospitals : [];
-    for (const h of masterHospitals) {
-      const name = String(h?.hospitalName || '').trim();
-      if (name) hospSet.add(name);
-    }
-    this.hospitalOptions = Array.from(hospSet);
   }
 
   async loadPrescriptionContext(): Promise<void> {
@@ -771,6 +792,8 @@ export class DoctorPrescriptionsComponent implements OnInit {
 
   onAppointmentSelectionChange(): void {
     this.syncPatientFromSelectedAppointment();
+    this.hasUserEditedForm = false;
+    void this.loadExistingPrescriptionForSelectedAppointment();
   }
 
   private syncPatientFromSelectedAppointment(): void {
@@ -778,6 +801,7 @@ export class DoctorPrescriptionsComponent implements OnInit {
       item => String(item.appointmentId || item.id) === String(this.selectedAppointmentId)
     );
     if (match) {
+      this.patientId = match.patientId || '';
       this.patientName = match.patientName || match.fullName || 'Patient';
       this.patientAge = match.age || '';
       this.patientCode = match.patientCode || (match.patientId ? `PAT-${match.patientId}` : '');
@@ -787,18 +811,138 @@ export class DoctorPrescriptionsComponent implements OnInit {
     }
   }
 
+  private async loadExistingPrescriptionForSelectedAppointment(): Promise<void> {
+    const apptIdNum = Number(this.selectedAppointmentId || 0);
+    if (!apptIdNum) {
+      return;
+    }
+
+    this.isLoadingExisting = true;
+    this.previousLoadedLabel = '';
+    try {
+      // 1. Check initialAppointment and consultation view first
+      let mergedDescription = '';
+      let mergedMedicines: MedicineFormRow[] = [];
+      let mergedFiles: Array<{ fileName: string; url: string }> = [];
+
+      const applyCandidate = (cand: {
+        description?: string;
+        medicines?: Array<{ medicineName: string; dosage?: string; durationDays?: number; frequency?: string }>;
+        existingFiles?: Array<{ fileName: string; url: string }>;
+      } | null) => {
+        if (!cand) return;
+        if (!mergedDescription && cand.description?.trim()) {
+          mergedDescription = cand.description.trim();
+        }
+        if (mergedMedicines.length === 0 && Array.isArray(cand.medicines) && cand.medicines.length > 0) {
+          mergedMedicines = cand.medicines
+            .filter(m => String(m?.medicineName || '').trim().length > 0)
+            .map(m => ({
+              medicineName: String(m.medicineName).trim(),
+              dosage: String(m.dosage || m.frequency || '').trim(),
+              durationDays: Math.max(1, Number(m.durationDays) || 5),
+              existingFrequency: m.frequency ? String(m.frequency).trim() : undefined
+            }));
+        }
+        if (mergedFiles.length === 0 && Array.isArray(cand.existingFiles) && cand.existingFiles.length > 0) {
+          mergedFiles = cand.existingFiles;
+        }
+      };
+
+      // Check backend saved prescriptions/medical records via patients directory (highest source of truth)
+      const savedRx = await this.doctorService.getExistingPrescriptionForAppointment(apptIdNum, {
+        patientId: this.patientId || this.initialAppointment?.patientId,
+        patientCode: this.patientCode || this.initialAppointment?.patientCode,
+        patientName: this.patientName || this.initialAppointment?.patientName || this.initialAppointment?.fullName,
+        appointmentDate: this.consultationDate || this.initialAppointment?.appointmentDate
+      });
+      applyCandidate(savedRx);
+
+      // Check consultation status view (clinicalNotes / draftPrescription / nested prescription)
+      let view = this.initialConsultationView || this.callService.activeView || null;
+      if (!view || Number(view.appointmentId) !== apptIdNum) {
+        const statusRes = await this.consultationService.getStatus(apptIdNum);
+        if (statusRes.success && statusRes.data) {
+          view = statusRes.data;
+        }
+      }
+      if (view) {
+        applyCandidate(this.doctorService.extractNormalizedPrescriptionData(view));
+        if (!mergedDescription && view.clinicalNotes?.trim()) {
+          mergedDescription = view.clinicalNotes.trim();
+        }
+        if (mergedMedicines.length === 0 && view.draftPrescription) {
+          try {
+            const parsed = JSON.parse(view.draftPrescription) as {
+              medicines?: Array<{ medicineName?: string; dosage?: string; durationDays?: number; frequency?: string }>;
+            };
+            if (Array.isArray(parsed?.medicines)) {
+              applyCandidate({
+                medicines: parsed.medicines
+                  .filter(m => String(m?.medicineName || '').trim().length > 0)
+                  .map(m => ({
+                    medicineName: String(m.medicineName || '').trim(),
+                    dosage: String(m.dosage || m.frequency || '').trim(),
+                    durationDays: Math.max(1, Number(m.durationDays) || 5),
+                    frequency: m.frequency
+                  }))
+              });
+            }
+          } catch {
+            // ignore invalid JSON draft
+          }
+        }
+      }
+
+      // Check initialAppointment object directly (including card Diagnosis/Notes draft)
+      if (this.initialAppointment) {
+        applyCandidate(this.doctorService.extractNormalizedPrescriptionData(this.initialAppointment));
+        const cardNotesDraft = String((this.initialAppointment as any)?.notesDraft || '').trim();
+        const originalNotes = String(this.initialAppointment.diagnosisNotes || '').trim();
+        if (cardNotesDraft && (cardNotesDraft !== originalNotes || !mergedDescription)) {
+          mergedDescription = cardNotesDraft;
+        }
+      }
+
+      if (!this.hasUserEditedForm) {
+        this.description = mergedDescription;
+        this.medicines = mergedMedicines.length > 0
+          ? mergedMedicines
+          : [{ medicineName: '', dosage: '1-0-1', durationDays: 5 }];
+        this.existingFiles = mergedFiles;
+        this.attachedFiles = [];
+        if (savedRx?.isPreviousVisit && (mergedDescription || mergedMedicines.length > 0 || mergedFiles.length > 0)) {
+          this.previousLoadedLabel = savedRx.sourceDate
+            ? `Pre-filled from previous prescription (${savedRx.sourceDate})`
+            : 'Pre-filled from previous prescription';
+        }
+      }
+    } finally {
+      this.isLoadingExisting = false;
+    }
+  }
+
+  clearPrefilledForm(): void {
+    this.hasUserEditedForm = true;
+    this.previousLoadedLabel = '';
+    this.description = '';
+    this.medicines = [{ medicineName: '', dosage: '1-0-1', durationDays: 5 }];
+    this.existingFiles = [];
+    this.attachedFiles = [];
+  }
+
   addMedicine(): void {
+    this.hasUserEditedForm = true;
     this.medicines.push({
       medicineName: '',
-      frequency: '',
-      dosage: '',
-      durationDays: 5,
-      medicationForm: ''
+      dosage: '1-0-1',
+      durationDays: 5
     });
   }
 
   removeMedicine(index: number): void {
     if (this.medicines.length > 1) {
+      this.hasUserEditedForm = true;
       this.medicines.splice(index, 1);
     }
   }
@@ -835,6 +979,7 @@ export class DoctorPrescriptionsComponent implements OnInit {
           reader.readAsDataURL(file);
         }))
       );
+      this.hasUserEditedForm = true;
       this.attachedFiles = encoded;
     } catch (err: any) {
       this.saveError = err?.message || 'Unable to read selected files.';
@@ -842,7 +987,50 @@ export class DoctorPrescriptionsComponent implements OnInit {
   }
 
   removeAttachedFile(index: number): void {
+    this.hasUserEditedForm = true;
     this.attachedFiles.splice(index, 1);
+  }
+
+  removeExistingFile(index: number): void {
+    this.hasUserEditedForm = true;
+    this.existingFiles.splice(index, 1);
+  }
+
+  async openExistingFile(file: { fileName: string; url: string }): Promise<void> {
+    if (!file?.url) return;
+    const formatted = this.commonService.formatMediaUrl(file.url);
+    const resolved = (await this.doctorService.resolveAuthorizedMediaUrl(formatted)) || formatted;
+    window.open(resolved, '_blank', 'noopener,noreferrer');
+  }
+
+  private async resolveExistingFilesToUploadDocs(): Promise<Array<{ fileName: string; dataUrl: string }>> {
+    const out: Array<{ fileName: string; dataUrl: string }> = [];
+    for (const file of this.existingFiles.slice(0, 4)) {
+      if (!file?.url) continue;
+      if (file.url.startsWith('data:')) {
+        out.push({ fileName: file.fileName || 'prescription.png', dataUrl: file.url });
+        continue;
+      }
+      try {
+        const formatted = this.commonService.formatMediaUrl(file.url);
+        const resolved = (await this.doctorService.resolveAuthorizedMediaUrl(formatted)) || formatted;
+        const resp = await fetch(resolved);
+        if (!resp.ok) continue;
+        const blob = await resp.blob();
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject());
+          reader.onerror = () => reject();
+          reader.readAsDataURL(blob);
+        });
+        if (dataUrl.startsWith('data:')) {
+          out.push({ fileName: file.fileName || 'prescription.png', dataUrl });
+        }
+      } catch {
+        // ignore fetch/CORS error; digital Rx fallback handles it
+      }
+    }
+    return out;
   }
 
   private generateDigitalPrescriptionDataUrl(): string {
@@ -891,10 +1079,8 @@ export class DoctorPrescriptionsComponent implements OnInit {
           ctx.font = '13px sans-serif';
           ctx.fillStyle = '#475569';
           const details = [
-            med.medicationForm ? `Form: ${med.medicationForm}` : '',
             med.dosage ? `Dosage: ${med.dosage}` : '',
-            med.frequency ? `Frequency: ${med.frequency}` : '',
-            `Duration: ${med.durationDays || 1} day(s)`
+            `Days: ${med.durationDays || 1}`
           ].filter(Boolean).join(' | ');
           ctx.fillText(`   ${details}`, 30, y + 20);
           y += 46;
@@ -906,6 +1092,36 @@ export class DoctorPrescriptionsComponent implements OnInit {
       // fallback
     }
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  }
+
+  private resolveFrequencyForDosage(dosage: string, existingFrequency?: string): string {
+    const raw = (dosage || '').trim().toLowerCase();
+    const findMatch = (needle: string): string | undefined =>
+      this.frequencyOptions.find(opt => opt.toLowerCase().includes(needle));
+
+    const exact = this.frequencyOptions.find(opt => opt.toLowerCase() === raw);
+    if (exact) return exact;
+
+    if (raw === '1-1-1' || raw.includes('thrice') || raw.includes('tds') || raw.includes('tid')) {
+      return findMatch('thrice') || 'Thrice Daily';
+    }
+    if (raw === '1-0-1' || raw === '1-1-0' || raw === '0-1-1' || raw.includes('twice') || raw.includes('bd') || raw.includes('bid')) {
+      return findMatch('twice') || 'Twice Daily';
+    }
+    if (raw.includes('sos') || raw.includes('needed') || raw.includes('prn')) {
+      return findMatch('needed') || findMatch('sos') || 'As Needed';
+    }
+    if (raw === '1-0-0' || raw === '0-1-0' || raw === '0-0-1' || raw.includes('once') || raw.includes('od')) {
+      return findMatch('once') || 'Once Daily';
+    }
+    if (existingFrequency) {
+      const matchedExisting = this.frequencyOptions.find(
+        opt => opt.toLowerCase() === existingFrequency.trim().toLowerCase()
+      );
+      if (matchedExisting) return matchedExisting;
+      return existingFrequency;
+    }
+    return findMatch('once') || this.frequencyOptions[0] || 'Once Daily';
   }
 
   async savePrescription(): Promise<void> {
@@ -932,51 +1148,39 @@ export class DoctorPrescriptionsComponent implements OnInit {
         this.saveError = 'Medicine name cannot exceed 255 characters.';
         return;
       }
-      if (!m.frequency.trim()) {
-        this.saveError = 'Frequency is required.';
-        return;
-      }
-      if (m.frequency.trim().length > 100) {
-        this.saveError = 'Frequency cannot exceed 100 characters.';
-        return;
-      }
       if (!Number.isInteger(Number(m.durationDays)) || Number(m.durationDays) < 1) {
-        this.saveError = 'Duration must be at least 1 day.';
+        this.saveError = 'Days must be at least 1.';
         return;
       }
       if (m.dosage && m.dosage.trim().length > 100) {
         this.saveError = 'Dosage cannot exceed 100 characters.';
         return;
       }
-      if (m.medicationForm && m.medicationForm.trim().length > 50) {
-        this.saveError = 'Medication form cannot exceed 50 characters.';
-        return;
-      }
     }
 
     const mappedMedicines: PrescriptionMedicineInput[] = this.medicines.map(m => ({
       medicineName: m.medicineName.trim(),
-      frequency: m.frequency.trim(),
+      frequency: this.resolveFrequencyForDosage(m.dosage, m.existingFrequency),
       dosage: m.dosage.trim() || undefined,
-      durationDays: Math.max(1, Number(m.durationDays) || 1),
-      medicationForm: m.medicationForm.trim() || undefined
+      durationDays: Math.max(1, Number(m.durationDays) || 1)
     }));
 
-    const uploadDocuments = this.attachedFiles.length > 0
-      ? this.attachedFiles.slice(0, 4)
-      : [
-          {
-            fileName: `prescription-${appointmentIdNum}.png`,
-            dataUrl: this.generateDigitalPrescriptionDataUrl()
-          }
-        ];
-
     this.isSubmitting = true;
+    let uploadDocuments = this.attachedFiles.length > 0
+      ? this.attachedFiles.slice(0, 4)
+      : await this.resolveExistingFilesToUploadDocs();
+
+    if (uploadDocuments.length === 0) {
+      uploadDocuments = [
+        {
+          fileName: `prescription-${appointmentIdNum}.png`,
+          dataUrl: this.generateDigitalPrescriptionDataUrl()
+        }
+      ];
+    }
+
     const res = await this.doctorService.addPrescription({
       appointmentId: appointmentIdNum,
-      category: this.category.trim() || undefined,
-      reportName: this.reportName.trim() || undefined,
-      hospitalName: this.hospitalName.trim() || undefined,
       description: this.description.trim() || undefined,
       medicines: mappedMedicines,
       uploadDocuments
@@ -993,7 +1197,7 @@ export class DoctorPrescriptionsComponent implements OnInit {
   }
 
   backToQueue(): void {
-    if (this.embeddedInCall) {
+    if (this.embeddedInCall || this.embeddedInModal) {
       this.backToVideo.emit();
       return;
     }

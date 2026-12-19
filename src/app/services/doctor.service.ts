@@ -1374,8 +1374,11 @@ export class DoctorService {
         status: rawStatus,
         chiefComplaint: entry.chiefComplaint || entry.symptoms || entry.reason || patient['chiefComplaint'] || '',
         symptoms: entry.symptoms || entry.chiefComplaint || '',
-        diagnosisNotes: entry.diagnosisNotes || entry.notes || entry.description || entry.summary || ''
-      };
+        diagnosisNotes: entry.diagnosisNotes || entry.notes || entry.description || entry.summary || '',
+        documents: Array.isArray(entry.documents) ? entry.documents : (Array.isArray(entry.files) ? entry.files : undefined),
+        ...(Array.isArray(entry.medicines) ? { medicines: entry.medicines } : {}),
+        ...(entry.prescription ? { prescription: entry.prescription } : {})
+      } as ConsultationRecord;
     };
 
     const arrayKeys = [
@@ -1423,6 +1426,355 @@ export class DoctorService {
       message: patientsRes.message,
       errors: null
     };
+  }
+
+  async getExistingPrescriptionForAppointment(
+    appointmentId: number,
+    hints?: {
+      patientId?: number | string;
+      patientCode?: string;
+      patientName?: string;
+      appointmentDate?: string;
+    }
+  ): Promise<{
+    description: string;
+    medicines: Array<{ medicineName: string; dosage: string; durationDays: number; frequency?: string }>;
+    existingFiles: Array<{ fileName: string; url: string }>;
+    sourceDate?: string;
+    isPreviousVisit?: boolean;
+  } | null> {
+    const patientsRes = await this.getConsultationPatients('');
+    let patientsList = patientsRes.success && Array.isArray(patientsRes.data) ? patientsRes.data : [];
+
+    const targetApptId = Number(appointmentId || 0);
+    const hintPid = hints?.patientId != null ? String(hints.patientId).trim() : '';
+    const hintCode = String(hints?.patientCode || '').trim().toLowerCase();
+    const normalizeName = (val: any): string => String(val || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const hintName = normalizeName(hints?.patientName);
+    const hintDate = this.extractIsoDatePart(hints?.appointmentDate);
+
+    const extractPatientNames = (obj: any): string[] => {
+      if (!obj || typeof obj !== 'object') return [];
+      const names = new Set<string>();
+      const directFields = [
+        obj.patientName,
+        obj.fullName,
+        obj.patientFullName,
+        obj.name,
+        obj.userName,
+        obj.username,
+        obj.displayName,
+        obj.memberName,
+        obj.familyMemberName,
+      ];
+      for (const f of directFields) {
+        const n = normalizeName(f);
+        if (n) names.add(n);
+      }
+      const first = String(obj.firstName || obj.patientFirstName || '').trim();
+      const last = String(obj.lastName || obj.patientLastName || '').trim();
+      const combined = normalizeName(`${first} ${last}`);
+      if (combined) names.add(combined);
+
+      for (const nested of [obj.patient, obj.user, obj.member, obj.familyMember, obj.profile]) {
+        if (nested && typeof nested === 'object') {
+          extractPatientNames(nested).forEach(n => names.add(n));
+        }
+      }
+      return Array.from(names);
+    };
+
+    const doesPatientMatch = (patient: PatientDirectoryItem): boolean => {
+      if (!hintPid && !hintCode && !hintName) return false;
+      const pIds = [
+        patient.patientId,
+        patient.memberId,
+        patient.id,
+        patient.userId,
+        (patient as any).familyMemberId,
+        (patient as any).patientProfileId,
+        (patient as any).profileId,
+        (patient as any).patient?.id,
+        (patient as any).member?.id,
+        (patient as any).profile?.id,
+      ]
+        .filter(v => v != null)
+        .map(v => String(v).trim());
+      if (hintPid && pIds.includes(hintPid)) return true;
+      const pCode = String(patient.patientCode || '').trim().toLowerCase();
+      if (hintCode && pCode && pCode === hintCode) return true;
+      if (hintName) {
+        const candidateNames = extractPatientNames(patient);
+        if (candidateNames.includes(hintName)) return true;
+      }
+      return false;
+    };
+
+    if (hintName && !patientsList.some(doesPatientMatch)) {
+      const searchedRes = await this.getConsultationPatients(hints?.patientName || '');
+      if (searchedRes.success && Array.isArray(searchedRes.data) && searchedRes.data.length > 0) {
+        patientsList = [...patientsList, ...searchedRes.data];
+      }
+    }
+
+    if (patientsList.length === 0) {
+      return null;
+    }
+
+    const belongsToHintPatient = (entry: any, patientMatched: boolean): boolean => {
+      if (!patientMatched) return false;
+      const recMemberId =
+        entry?.patientId ??
+        entry?.memberId ??
+        entry?.familyMemberId ??
+        entry?.patientProfileId ??
+        entry?.profileId ??
+        entry?.patient?.id ??
+        entry?.member?.id;
+      if (hintPid && recMemberId != null && String(recMemberId).trim() !== hintPid) {
+        return false;
+      }
+      const recName = normalizeName(
+        entry?.patientName ||
+        entry?.memberName ||
+        entry?.familyMemberName ||
+        entry?.patientFullName ||
+        entry?.forPatient
+      );
+      if (hintName && recName && recName !== hintName) {
+        return false;
+      }
+      return true;
+    };
+
+    const isRxEntry = (entry: any, sourceTag: string, hasNestedPrescription: boolean): boolean => {
+      if (!entry || typeof entry !== 'object') return false;
+      if (sourceTag === 'prescription' || hasNestedPrescription) return true;
+      const typeText = String(
+        entry.recordType || entry.type || entry.categoryName || entry.category || entry.reportName || entry.title || ''
+      ).trim().toUpperCase();
+      if (typeText.includes('PRESCRIPTION')) return true;
+      if (Array.isArray(entry.medicines) && entry.medicines.length > 0) return true;
+      if (typeof entry.medicines === 'string' && entry.medicines.trim().startsWith('[')) return true;
+      if (Array.isArray(entry.medications) && entry.medications.length > 0) return true;
+      if (entry.medicineName) return true;
+      return false;
+    };
+
+    interface CandidateRx {
+      tier: number;
+      recId: number;
+      timeMs: number;
+      entryDate: string;
+      parsed: {
+        description: string;
+        medicines: Array<{ medicineName: string; dosage: string; durationDays: number; frequency?: string }>;
+        existingFiles: Array<{ fileName: string; url: string }>;
+      };
+    }
+
+    const candidates: CandidateRx[] = [];
+    const arraySources: Array<[string[], string]> = [
+      [['prescriptions', 'recentPrescriptions', 'prescriptionHistory'], 'prescription'],
+      [['medicalRecords', 'records', 'reports', 'labReports'], 'medicalRecord'],
+      [['consultations', 'visits', 'consultationHistory', 'history', 'visitHistory', 'recentConsultations', 'appointments'], 'consultation'],
+      [['documents', 'medicalDocuments', 'uploadedDocuments', 'files'], 'document']
+    ];
+
+    const evaluateEntry = (rawItem: any, sourceTag: string, patientMatched: boolean) => {
+      if (!rawItem || typeof rawItem !== 'object') return;
+
+      if (Array.isArray(rawItem.prescriptions)) {
+        for (const subRx of rawItem.prescriptions) {
+          evaluateEntry(
+            {
+              ...subRx,
+              appointmentId: subRx?.appointmentId ?? rawItem.appointmentId ?? rawItem.id,
+              appointmentDate: subRx?.appointmentDate ?? rawItem.appointmentDate ?? rawItem.date
+            },
+            'prescription',
+            patientMatched
+          );
+        }
+      }
+
+      const hasNestedPrescription = Boolean(rawItem.prescription && typeof rawItem.prescription === 'object');
+      const entry = hasNestedPrescription
+        ? {
+            ...rawItem,
+            ...rawItem.prescription,
+            appointmentId: rawItem.appointmentId ?? rawItem.prescription.appointmentId,
+            appointmentDate: rawItem.appointmentDate ?? rawItem.prescription.appointmentDate
+          }
+        : rawItem;
+
+      if (!isRxEntry(entry, sourceTag, hasNestedPrescription)) return;
+
+      const parsed = this.extractNormalizedPrescriptionData(entry);
+      if (!parsed) return;
+
+      const entryApptId = Number(entry.appointmentId ?? entry.consultationId ?? rawItem.appointmentId ?? rawItem.id ?? 0);
+      const entryDate = this.extractIsoDatePart(
+        entry.appointmentDate || entry.consultationDate || entry.recordDate || entry.visitDate || entry.date || entry.createdAt || entry.updatedAt
+      );
+      const entryPatientOk = belongsToHintPatient(entry, patientMatched);
+
+      let tier = 0;
+      if (targetApptId > 0 && entryApptId === targetApptId) {
+        tier = 1;
+      } else if (entryPatientOk && hintDate && entryDate && entryDate === hintDate) {
+        tier = 2;
+      } else if (entryPatientOk && hintDate && entryDate && entryDate < hintDate) {
+        tier = 3;
+      } else if (entryPatientOk) {
+        tier = 4;
+      }
+
+      if (tier > 0) {
+        const recId = Number(entry.recordId ?? entry.prescriptionId ?? entry.id ?? 0) || 0;
+        const tsRaw = entry.updatedAt || entry.createdAt || entry.recordDate || entry.appointmentDate || entry.visitDate || entry.date;
+        const parsedTs = tsRaw ? Date.parse(String(tsRaw)) : NaN;
+        const dateFallbackTs = entryDate ? Date.parse(entryDate) : NaN;
+        const timeMs = !Number.isNaN(parsedTs) ? parsedTs : (!Number.isNaN(dateFallbackTs) ? dateFallbackTs : 0);
+        candidates.push({ tier, recId, timeMs, entryDate, parsed });
+      }
+    };
+
+    for (const patient of patientsList) {
+      const patientMatched = doesPatientMatch(patient);
+      if (patientMatched) {
+        for (const singleKey of ['prescription', 'latestPrescription', 'lastPrescription']) {
+          if ((patient as any)?.[singleKey] && typeof (patient as any)[singleKey] === 'object') {
+            evaluateEntry((patient as any)[singleKey], 'prescription', true);
+          }
+        }
+      }
+      for (const [keys, sourceTag] of arraySources) {
+        for (const key of keys) {
+          const arr = (patient as any)?.[key];
+          if (!Array.isArray(arr)) continue;
+          for (const rawItem of arr) {
+            evaluateEntry(rawItem, sourceTag, patientMatched);
+          }
+        }
+      }
+    }
+
+    if (candidates.length === 0) {
+      return null;
+    }
+
+    candidates.sort((a, b) => {
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (b.timeMs !== a.timeMs) return b.timeMs - a.timeMs;
+      return b.recId - a.recId;
+    });
+
+    const winner = candidates[0];
+    return {
+      ...winner.parsed,
+      sourceDate: winner.entryDate || undefined,
+      isPreviousVisit: winner.tier > 1
+    };
+  }
+
+  private extractIsoDatePart(raw: any): string {
+    const str = String(raw || '').trim();
+    if (!str) return '';
+    const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    const parsed = Date.parse(str);
+    if (!Number.isNaN(parsed)) {
+      const d = new Date(parsed);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+    return '';
+  }
+
+  extractNormalizedPrescriptionData(entry: any): {
+    description: string;
+    medicines: Array<{ medicineName: string; dosage: string; durationDays: number; frequency?: string }>;
+    existingFiles: Array<{ fileName: string; url: string }>;
+  } | null {
+    if (!entry || typeof entry !== 'object') return null;
+    const src = entry.prescription && typeof entry.prescription === 'object'
+      ? { ...entry, ...entry.prescription }
+      : entry;
+
+    const description = String(
+      src.description ?? src.notes ?? src.clinicalNotes ?? src.diagnosisNotes ?? src.prescriptionNotes ?? src.summary ?? ''
+    ).trim();
+
+    let rawMedsSource: any = src.medicines ?? src.medications ?? src.prescriptionMedicines;
+    if (typeof rawMedsSource === 'string') {
+      try {
+        rawMedsSource = JSON.parse(rawMedsSource);
+      } catch {
+        rawMedsSource = [];
+      }
+    }
+
+    const rawMeds: any[] = Array.isArray(rawMedsSource) && rawMedsSource.length > 0
+      ? rawMedsSource
+      : (src.medicineName ? [src] : []);
+
+    const medicines = rawMeds
+      .map(m => {
+        const dosageVal = String(m?.dosage || m?.dose || '').trim();
+        const freqVal = String(m?.frequency || '').trim();
+        return {
+          medicineName: String(m?.medicineName || m?.name || m?.drugName || m?.medicine || '').trim(),
+          dosage: dosageVal || freqVal,
+          durationDays: Math.max(1, Number(m?.durationDays ?? m?.days ?? 5) || 5),
+          frequency: freqVal || undefined
+        };
+      })
+      .filter(m => m.medicineName.length > 0);
+
+    const existingFiles: Array<{ fileName: string; url: string }> = [];
+    const seenUrls = new Set<string>();
+    const addFile = (f: any) => {
+      if (!f) return;
+      if (typeof f === 'string') {
+        const clean = f.trim();
+        if (clean && !seenUrls.has(clean)) {
+          seenUrls.add(clean);
+          existingFiles.push({
+            fileName: clean.split('/').pop()?.split('?')[0] || 'prescription-file',
+            url: clean
+          });
+        }
+        return;
+      }
+      const url = String(
+        f.url || f.fileUrl || f.documentUrl || f.reportUrl || f.filePath || f.documentPath || f.downloadUrl || f.path || f.docUrl || f.src || f.dataUrl || ''
+      ).trim();
+      const fileName = String(
+        f.fileName || f.documentName || f.reportName || f.name || f.title || (url ? url.split('/').pop()?.split('?')[0] : '') || 'prescription-file'
+      ).trim();
+      if (url && !seenUrls.has(url)) {
+        seenUrls.add(url);
+        existingFiles.push({ fileName, url });
+      }
+    };
+
+    for (const key of ['files', 'documents', 'medicalDocuments', 'uploadDocuments', 'uploadedDocuments', 'attachments', 'prescriptionFiles']) {
+      if (Array.isArray(src[key])) {
+        src[key].forEach(addFile);
+      }
+    }
+    if (src.url || src.fileUrl || src.documentUrl || src.reportUrl || src.filePath || src.documentPath || src.downloadUrl || src.docUrl || src.src) {
+      addFile(src);
+    }
+
+    if (!description && medicines.length === 0 && existingFiles.length === 0) {
+      return null;
+    }
+
+    return { description, medicines, existingFiles };
   }
 
   // 8. HOSPITAL LICENSE STATUS & RENEWAL

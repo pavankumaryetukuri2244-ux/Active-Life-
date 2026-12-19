@@ -41,8 +41,6 @@ export class ActiveConsultationCallService {
   timerWarningLevel: 'normal' | 'warning' | 'critical' = 'normal';
 
   clinicalNotes = '';
-  testsAndAdvice = '';
-  followUpNotes = '';
   medicines: PrescriptionMedicineInput[] = [this.createDefaultMedicine()];
 
   readonly consultationEnded$ = new Subject<number>();
@@ -51,8 +49,6 @@ export class ActiveConsultationCallService {
     appointmentId: number;
     clinicalNotes: string;
     medicines: PrescriptionMedicineInput[];
-    testsAndAdvice: string;
-    followUpNotes: string;
     uploadDocuments: Array<{ fileName: string; dataUrl: string }>;
   } | null = null;
 
@@ -149,8 +145,6 @@ export class ActiveConsultationCallService {
 
     this.clinicalNotes = view?.clinicalNotes || item.diagnosisNotes || '';
     this.medicines = [this.createDefaultMedicine()];
-    this.testsAndAdvice = '';
-    this.followUpNotes = '';
     this.restoreDraftPrescription(view?.draftPrescription);
 
     this.roomBanner = view?.patientPresent
@@ -209,14 +203,10 @@ export class ActiveConsultationCallService {
     try {
       const parsed = JSON.parse(raw) as {
         medicines?: PrescriptionMedicineInput[];
-        testsAndAdvice?: string;
-        followUpNotes?: string;
       };
       if (Array.isArray(parsed.medicines) && parsed.medicines.length > 0) {
         this.medicines = parsed.medicines;
       }
-      this.testsAndAdvice = parsed.testsAndAdvice || '';
-      this.followUpNotes = parsed.followUpNotes || '';
     } catch {
       // ignore invalid draft
     }
@@ -582,7 +572,7 @@ export class ActiveConsultationCallService {
     }
     this.disposeJitsi();
 
-    if (appointmentId && (this.clinicalNotes.trim() || this.testsAndAdvice.trim() || this.followUpNotes.trim())) {
+    if (appointmentId && this.clinicalNotes.trim()) {
       await this.saveDraftNotes();
     }
     if (appointmentId) {
@@ -590,8 +580,6 @@ export class ActiveConsultationCallService {
         appointmentId,
         clinicalNotes: this.clinicalNotes,
         medicines: this.medicines.map((m) => ({ ...m })),
-        testsAndAdvice: this.testsAndAdvice,
-        followUpNotes: this.followUpNotes,
         uploadDocuments: [...this.prescriptionUploadDocs],
       };
     }
@@ -782,8 +770,6 @@ export class ActiveConsultationCallService {
     }
     const draft = JSON.stringify({
       medicines: this.medicines,
-      testsAndAdvice: this.testsAndAdvice,
-      followUpNotes: this.followUpNotes,
     });
     const res = await this.consultationService.saveNotes(
       this.activeAppointmentId,
@@ -811,7 +797,7 @@ export class ActiveConsultationCallService {
       await this.doctorService.addPrescription({
         appointmentId,
         reportName: 'Consultation Prescription',
-        description: [this.clinicalNotes, this.testsAndAdvice, this.followUpNotes].filter(Boolean).join('\n'),
+        description: this.clinicalNotes.trim() || undefined,
         medicines: validMeds,
         uploadDocuments: this.prescriptionUploadDocs,
       });

@@ -117,14 +117,6 @@
                   </div>
                 }
               </div>
-
-              <button
-                type="button"
-                class="btn btn-sm text-white fw-semibold"
-                style="background: #00A36C; border-radius: 10px; padding: 7px 12px; white-space: nowrap;"
-                (click)="writePrescriptionFor(selectedPatient)">
-                Add Prescription
-              </button>
             </div>
 
             @if (getConditionsText(selectedPatient) || getAllergiesText(selectedPatient)) {
