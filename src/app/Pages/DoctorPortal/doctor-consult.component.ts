@@ -340,7 +340,14 @@ export class DoctorConsultComponent implements OnInit, OnDestroy {
       statusValues.some(
         (s) => s === 'COMPLETED' || s === 'ENDED' || s === 'TIME_EXPIRED' || s === 'PATIENT_NO_SHOW',
       );
-    const isActive = statusValues.some((s) => s === 'ACTIVE' || s === 'IN_PROGRESS');
+    const isActive = statusValues.some(
+      (s) =>
+        s === 'ACTIVE' ||
+        s === 'IN_PROGRESS' ||
+        s === 'RECONNECTING' ||
+        s === 'PATIENT_WAITING' ||
+        s === 'DOCTOR_WAITING',
+    );
     const sessionStatus: ConsultationViewItem['sessionStatus'] =
       isCompleted ? 'completed' : isActive ? 'started' : 'waiting';
     return {

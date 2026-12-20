@@ -155,8 +155,9 @@ export class ConsultationService {
     return this.post<ConsultationView>(`/${appointmentId}/doctor/join`);
   }
 
-  doctorLeave(appointmentId: number): Promise<ServiceResult<ConsultationView>> {
-    return this.post<ConsultationView>(`/${appointmentId}/doctor/leave`);
+  doctorLeave(appointmentId: number, reason?: 'LEAVE' | 'INTERRUPTED'): Promise<ServiceResult<ConsultationView>> {
+    const suffix = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    return this.post<ConsultationView>(`/${appointmentId}/doctor/leave${suffix}`);
   }
 
   endConsultation(appointmentId: number): Promise<ServiceResult<ConsultationView>> {

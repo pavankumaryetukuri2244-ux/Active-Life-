@@ -272,6 +272,15 @@ export class ActiveConsultationCallService {
         this.configureDurationTimer(this.activeItem, view);
       }
 
+      if (statusUpper === 'RECONNECTING') {
+        this.isReconnecting = true;
+        this.roomBanner = 'Connection interrupted. Please stay on this page or rejoin to reconnect.';
+        return;
+      }
+      if (statusUpper === 'IN_PROGRESS') {
+        this.isReconnecting = false;
+      }
+
       this.roomBanner = view.patientPresent
         ? `${view.patientName || 'Patient'} has joined the consultation.`
         : `Waiting for ${view.patientName || 'patient'} to join...`;
@@ -688,7 +697,7 @@ export class ActiveConsultationCallService {
     this.roomBanner =
       'Connection interrupted. Please check your internet and stay on this page to rejoin.';
     if (this.activeAppointmentId) {
-      void this.consultationService.doctorLeave(this.activeAppointmentId);
+      void this.consultationService.doctorLeave(this.activeAppointmentId, 'INTERRUPTED');
     }
   }
 
