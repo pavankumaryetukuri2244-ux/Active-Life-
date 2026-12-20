@@ -240,7 +240,6 @@ export class ConsultationService {
           'camera',
           'desktop',
           'fullscreen',
-          'hangup',
           'tileview',
           'settings',
         ],

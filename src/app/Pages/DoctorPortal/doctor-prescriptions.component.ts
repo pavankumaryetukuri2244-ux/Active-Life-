@@ -1168,9 +1168,11 @@ export class DoctorPrescriptionsComponent implements OnInit {
     this.isSubmitting = true;
     let uploadDocuments = this.attachedFiles.length > 0
       ? this.attachedFiles.slice(0, 4)
-      : await this.resolveExistingFilesToUploadDocs();
+      : [];
 
-    if (uploadDocuments.length === 0) {
+    // When editing an existing prescription that already has files, keep them on the
+    // backend instead of re-uploading copies or generating a duplicate PNG.
+    if (uploadDocuments.length === 0 && this.existingFiles.length === 0) {
       uploadDocuments = [
         {
           fileName: `prescription-${appointmentIdNum}.png`,
