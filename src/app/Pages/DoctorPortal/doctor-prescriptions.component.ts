@@ -606,8 +606,8 @@ export class DoctorPrescriptionsComponent implements OnInit {
   medicines: MedicineFormRow[] = [
     {
       medicineName: '',
-      dosage: '1-0-1',
-      durationDays: 5
+      dosage: '',
+      durationDays: 1
     }
   ];
 
@@ -856,7 +856,9 @@ export class DoctorPrescriptionsComponent implements OnInit {
         patientName: this.patientName || this.initialAppointment?.patientName || this.initialAppointment?.fullName,
         appointmentDate: this.consultationDate || this.initialAppointment?.appointmentDate
       });
-      applyCandidate(savedRx);
+      if (savedRx && !savedRx.isPreviousVisit) {
+        applyCandidate(savedRx);
+      }
 
       // Check consultation status view (clinicalNotes / draftPrescription / nested prescription)
       let view = this.initialConsultationView || this.callService.activeView || null;
@@ -908,14 +910,10 @@ export class DoctorPrescriptionsComponent implements OnInit {
         this.description = mergedDescription;
         this.medicines = mergedMedicines.length > 0
           ? mergedMedicines
-          : [{ medicineName: '', dosage: '1-0-1', durationDays: 5 }];
+          : [{ medicineName: '', dosage: '', durationDays: 1 }];
         this.existingFiles = mergedFiles;
         this.attachedFiles = [];
-        if (savedRx?.isPreviousVisit && (mergedDescription || mergedMedicines.length > 0 || mergedFiles.length > 0)) {
-          this.previousLoadedLabel = savedRx.sourceDate
-            ? `Pre-filled from previous prescription (${savedRx.sourceDate})`
-            : 'Pre-filled from previous prescription';
-        }
+        this.previousLoadedLabel = '';
       }
     } finally {
       this.isLoadingExisting = false;
@@ -926,7 +924,7 @@ export class DoctorPrescriptionsComponent implements OnInit {
     this.hasUserEditedForm = true;
     this.previousLoadedLabel = '';
     this.description = '';
-    this.medicines = [{ medicineName: '', dosage: '1-0-1', durationDays: 5 }];
+    this.medicines = [{ medicineName: '', dosage: '', durationDays: 1 }];
     this.existingFiles = [];
     this.attachedFiles = [];
   }
@@ -935,8 +933,8 @@ export class DoctorPrescriptionsComponent implements OnInit {
     this.hasUserEditedForm = true;
     this.medicines.push({
       medicineName: '',
-      dosage: '1-0-1',
-      durationDays: 5
+      dosage: '',
+      durationDays: 1
     });
   }
 
