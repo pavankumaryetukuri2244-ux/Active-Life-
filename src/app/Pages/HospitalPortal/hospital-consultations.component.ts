@@ -66,10 +66,80 @@ interface HospitalPrescriptionMedicine {
       line-height: 1.2;
     }
 
+    .hc-queue-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hc-queue-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0;
+      color: #0F172A;
+    }
+
+    .hc-queue-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hc-seg-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+    }
+
+    .hc-seg-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .hc-seg-btn:hover {
+      color: #0F172A;
+      background: #E2E8F0;
+    }
+
+    .hc-seg-btn.active {
+      background: #0F172A;
+      color: #FFFFFF;
+    }
+
+    .hc-seg-btn--primary.active {
+      background: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .hc-queue-search {
+      width: 220px;
+      height: 36px;
+      border-radius: 10px;
+      padding: 6px 12px;
+      border-color: #E2E8F0;
+      font-size: 13px;
+    }
+
     .hc-appt-table-wrap {
       border: 1px solid #E2E8F0;
       border-radius: 14px;
-      overflow: hidden;
+      overflow-x: auto;
       background: #FFFFFF;
     }
 
@@ -79,19 +149,21 @@ interface HospitalPrescriptionMedicine {
       --bs-table-hover-bg: #F8FAFC;
       --bs-table-hover-color: #0F172A;
       --bs-table-border-color: #F1F5F9;
-      font-size: 14.5px;
+      font-size: 14px;
       margin-bottom: 0;
+      width: 100%;
     }
 
     .hc-appt-table thead th {
       background-color: #F8FAFC !important;
       color: #475569 !important;
       border-bottom: 1px solid #E2E8F0 !important;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       padding: 13px 16px;
       letter-spacing: 0.1px;
       white-space: nowrap;
+      vertical-align: middle;
     }
 
     .hc-appt-table tbody tr {
@@ -107,16 +179,37 @@ interface HospitalPrescriptionMedicine {
     .hc-appt-table tbody td {
       background-color: transparent !important;
       border-bottom: 1px solid #F1F5F9 !important;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 500;
       color: #1E293B;
       padding: 14px 16px;
+      vertical-align: middle;
     }
 
     .hc-appt-table tbody td.hc-appt-complaint {
-      font-size: 12.5px;
+      font-size: 13.5px;
       font-weight: 500;
       color: #475569;
+      min-width: 140px;
+      max-width: 240px;
+    }
+
+    .hc-mode-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: #F1F5F9;
+      color: #334155;
+      letter-spacing: 0.2px;
+    }
+
+    .hc-rx-btn {
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
     }
 
     .hc-appt-table tbody tr:last-child td {
@@ -139,6 +232,109 @@ interface HospitalPrescriptionMedicine {
       background: #ECFDF5;
       color: #047857;
       border: 1px solid #D1FAE5;
+    }
+
+    .hc-rx-backdrop {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 256px;
+      z-index: 2200;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    :host-context(.closed-sidebar:not(.closed-sidebar-open):not(.closed-sidebar-md)) .hc-rx-backdrop {
+      left: 76px;
+    }
+
+    @media (max-width: 991.98px) {
+      .hc-rx-backdrop {
+        left: 0 !important;
+        padding: 12px;
+      }
+    }
+
+    .hc-rx-modal {
+      width: 100%;
+      max-width: 620px;
+      max-height: min(86vh, 680px);
+      background: #FFFFFF;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      border: 1px solid #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .hc-rx-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .hc-rx-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .hc-rx-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    .hc-rx-pill-label {
+      font-weight: 500;
+      opacity: 0.8;
+    }
+
+    .hc-rx-pill--patient {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+    }
+
+    .hc-rx-pill--doctor {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+    }
+
+    .hc-rx-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 20px;
+    }
+
+    .hc-rx-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      flex-shrink: 0;
     }
   `]
 })
@@ -409,11 +605,16 @@ export class HospitalConsultationsComponent implements OnInit {
       this.errorMsg = dashRes.message;
     }
 
-    if (todayRes.success && Array.isArray(todayRes.data)) {
+    if (todayRes.success && Array.isArray(todayRes.data) && todayRes.data.length > 0) {
       this.todayAppointments = todayRes.data;
+    } else if (dashRes.success && dashRes.data && (dashRes.data.upcoming?.length || dashRes.data.completed?.length)) {
+      this.todayAppointments = [
+        ...(Array.isArray(dashRes.data.upcoming) ? dashRes.data.upcoming : []),
+        ...(Array.isArray(dashRes.data.completed) ? dashRes.data.completed : [])
+      ];
     } else {
       this.todayAppointments = [];
-      if (!this.errorMsg && todayRes.message) {
+      if (!this.errorMsg && !todayRes.success && todayRes.message) {
         this.errorMsg = todayRes.message;
       }
     }
@@ -428,6 +629,24 @@ export class HospitalConsultationsComponent implements OnInit {
     });
 
     this.isLoading = false;
+  }
+
+  formatDateTime(appt: ConsultationRecord): string {
+    const rawDate = String(appt.appointmentDate || '').trim();
+    let dateLabel = rawDate;
+    if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+      const parsed = Date.parse(rawDate.slice(0, 10) + 'T00:00:00');
+      if (!Number.isNaN(parsed)) {
+        dateLabel = new Date(parsed).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      }
+    }
+    const timeLabel = String(appt.appointmentTime || appt.slotTime || '').trim();
+    if (dateLabel && timeLabel) return `${dateLabel} • ${timeLabel}`;
+    return dateLabel || timeLabel || '—';
   }
 
   onDoctorChange(): void {
@@ -453,9 +672,9 @@ export class HospitalConsultationsComponent implements OnInit {
       }
       if (!q) return true;
       return (
-        (appt.patientName || '').toLowerCase().includes(q) ||
+        (appt.patientName || appt.fullName || '').toLowerCase().includes(q) ||
         (appt.doctorName || '').toLowerCase().includes(q) ||
-        (appt.chiefComplaint || '').toLowerCase().includes(q)
+        (appt.chiefComplaint || appt.symptoms || '').toLowerCase().includes(q)
       );
     });
   }

@@ -66,8 +66,8 @@
 
   <!-- Upcoming & Completed Split -->
   <div class="row g-4 mb-4">
-    <div class="col-lg-6">
-      <div class="hc-card he-100 mb-0">
+    <div class="col-lg-6 d-flex">
+      <div class="hc-card w-100 mb-0">
         <h2 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; color: #0F172A;">
           Upcoming Consultations ({{ dashboardData?.upcoming?.length || 0 }})
         </h2>
@@ -93,8 +93,8 @@
       </div>
     </div>
 
-    <div class="col-lg-6">
-      <div class="hc-card he-100 mb-0">
+    <div class="col-lg-6 d-flex">
+      <div class="hc-card w-100 mb-0">
         <h2 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; color: #0F172A;">
           Completed Consultations ({{ dashboardData?.completed?.length || 0 }})
         </h2>
@@ -123,39 +123,37 @@
 
   <!-- Consultations Queue (Today & Previous) -->
   <div class="hc-card">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-      <div>
-        <h2 style="font-size: 16.5px; font-weight: 700; margin: 0; color: #0F172A;">
-          Consultations Queue ({{ filteredAppointments.length }})
-        </h2>
-      </div>
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+    <div class="hc-queue-toolbar mb-3">
+      <h2 class="hc-queue-title">
+        Consultations Queue ({{ filteredAppointments.length }})
+      </h2>
+
+      <div class="hc-queue-controls">
+        <div class="hc-seg-group" role="group" aria-label="Date scope">
           @for (scope of [
             { key: 'ALL', label: 'All (' + (todayAppointments.length + previousAppointments.length) + ')' },
             { key: 'TODAY', label: 'Today (' + todayAppointments.length + ')' },
             { key: 'PREVIOUS', label: 'Previous (' + previousAppointments.length + ')' }
           ]; track scope.key) {
-            <button type="button" class="btn btn-sm fw-semibold"
-              [ngClass]="dateScope === scope.key ? 'btn-dark' : 'btn-outline-secondary'"
-              style="height: 34px; border-radius: 8px; padding: 0 10px;"
+            <button type="button" class="hc-seg-btn"
+              [class.active]="dateScope === scope.key"
               (click)="dateScope = $any(scope.key)">
               {{ scope.label }}
             </button>
           }
         </div>
-        <input type="text" class="form-control form-control-sm"
-          style="width: 220px; height: 34px; border-radius: 10px; padding: 6px 12px;"
+
+        <input type="text" class="form-control form-control-sm hc-queue-search"
           [(ngModel)]="searchQuery" placeholder="Search patient or doctor..." />
-        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+
+        <div class="hc-seg-group" role="group" aria-label="Status filter">
           @for (tab of [
             { key: 'ALL', label: 'All' },
             { key: 'SCHEDULED', label: 'Scheduled' },
             { key: 'COMPLETED', label: 'Completed' }
           ]; track tab.key) {
-            <button type="button" class="btn btn-sm fw-semibold"
-              [ngClass]="statusFilter === tab.key ? 'btn-primary' : 'btn-light'"
-              style="height: 34px; border-radius: 8px; padding: 0 12px;"
+            <button type="button" class="hc-seg-btn hc-seg-btn--primary"
+              [class.active]="statusFilter === tab.key"
               (click)="statusFilter = $any(tab.key)">
               {{ tab.label }}
             </button>
@@ -183,32 +181,33 @@
               <th>Mode</th>
               <th>Date &amp; Time</th>
               <th>Chief Complaint</th>
-              <th>Status</th>
-              <th>Prescription</th>
+              <th class="text-center">Status</th>
+              <th class="text-end">Prescription</th>
             </tr>
           </thead>
           <tbody>
             @for (appt of filteredAppointments; track (appt.appointmentId || $index)) {
               <tr>
-                <td>
-                  <strong style="font-size: 15px; font-weight: 700; color: #0F172A;">{{ appt.patientName || 'Patient' }}</strong>
-                  @if (appt.age) { <span class="text-muted" style="font-size: 13.5px;"> ({{ appt.age }} yrs)</span> }
+                <td class="text-nowrap">
+                  <strong style="font-size: 14.5px; font-weight: 700; color: #0F172A;">{{ appt.patientName || appt.fullName || 'Patient' }}</strong>
+                  @if (appt.age) { <span class="text-muted" style="font-size: 13px;"> ({{ appt.age }} yrs)</span> }
                 </td>
-                <td>{{ appt.doctorName || 'Doctor' }}</td>
-                <td>{{ appt.consultationLabel || appt.consultationMode }}</td>
-                <td style="font-weight: 600; color: #0F172A;">
-                  @if (appt.appointmentDate) { <span>{{ appt.appointmentDate }} &bull; </span> }
-                  <span>{{ appt.appointmentTime || appt.slotTime || '—' }}</span>
+                <td class="text-nowrap">{{ appt.doctorName || 'Doctor' }}</td>
+                <td class="text-nowrap">
+                  <span class="hc-mode-pill">{{ appt.consultationLabel || appt.consultationMode || '—' }}</span>
                 </td>
-                <td class="hc-appt-complaint">{{ appt.chiefComplaint || appt.appointmentType || '—' }}</td>
-                <td>
+                <td class="text-nowrap" style="font-weight: 600; color: #0F172A;">
+                  {{ formatDateTime(appt) }}
+                </td>
+                <td class="hc-appt-complaint">{{ appt.chiefComplaint || appt.symptoms || appt.appointmentType || '—' }}</td>
+                <td class="text-center text-nowrap">
                   <span class="hc-status-pill"
                     [class.hc-status-pill--completed]="(appt.status || '').toUpperCase() === 'COMPLETED'">
-                    {{ appt.status }}
+                    {{ appt.status || 'SCHEDULED' }}
                   </span>
                 </td>
-                <td>
-                  <button type="button" class="btn btn-sm btn-outline-primary"
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-primary hc-rx-btn"
                     [disabled]="!appt.appointmentId || !(appt.doctorId || selectedDoctorId)"
                     (click)="openPrescription(appt)">
                     Write Prescription
@@ -223,35 +222,40 @@
   </div>
 
   @if (prescriptionModalOpen && prescriptionAppointment) {
-    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-      style="z-index: 1060; background: rgba(15, 23, 42, 0.55); overflow-y: auto;">
-      <div class="bg-white rounded-4 shadow-lg w-100" style="max-width: 780px; max-height: 92vh; overflow-y: auto;">
-        <div class="d-flex justify-content-between align-items-start p-4 border-bottom">
+    <div class="hc-rx-backdrop" (click)="closePrescription()">
+      <div class="hc-rx-modal" (click)="$event.stopPropagation()">
+        <div class="hc-rx-header">
           <div>
-            <h2 class="h5 fw-bold mb-1">Create Hospital Prescription</h2>
-            <div class="text-muted small">
-              {{ prescriptionAppointment.patientName || prescriptionAppointment.fullName }}
+            <h2 class="h5 fw-bold mb-0" style="color: #0F172A;">Prescription</h2>
+            <div class="hc-rx-meta-pills">
+              <span class="hc-rx-pill hc-rx-pill--patient">
+                <span class="hc-rx-pill-label">Patient:</span>
+                <span>{{ prescriptionAppointment.patientName || prescriptionAppointment.fullName || 'Patient' }}</span>
+              </span>
               @if (prescriptionAppointment.doctorName) {
-                <span> &bull; {{ prescriptionAppointment.doctorName }}</span>
+                <span class="hc-rx-pill hc-rx-pill--doctor">
+                  <span class="hc-rx-pill-label">Doctor:</span>
+                  <span>{{ prescriptionAppointment.doctorName }}</span>
+                </span>
               }
             </div>
           </div>
-          <button type="button" class="btn-close" aria-label="Close" (click)="closePrescription()"
+          <button type="button" class="btn-close mt-1" aria-label="Close" (click)="closePrescription()"
             [disabled]="prescriptionSubmitting"></button>
         </div>
 
-        <div class="p-4">
+        <div class="hc-rx-body">
           @if (prescriptionError) {
-            <div class="alert alert-danger py-2">{{ prescriptionError }}</div>
+            <div class="alert alert-danger py-2 small fw-semibold">{{ prescriptionError }}</div>
           }
           @if (!frequencyOptions.length) {
-            <div class="alert alert-warning py-2">Prescription frequency options could not be loaded from the backend.</div>
+            <div class="alert alert-warning py-2 small">Prescription frequency options could not be loaded from the backend.</div>
           }
 
-          <div class="row g-3 mb-4">
+          <div class="row g-2 mb-3">
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Category</label>
-              <select class="form-select" [(ngModel)]="prescriptionCategory">
+              <label class="form-label small fw-semibold mb-1">Category</label>
+              <select class="form-select form-select-sm" [(ngModel)]="prescriptionCategory">
                 <option value="">Select category</option>
                 @for (cat of categoryOptions; track cat) {
                   <option [value]="cat">{{ cat }}</option>
@@ -259,12 +263,12 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Report name</label>
-              <input class="form-control" maxlength="255" [(ngModel)]="prescriptionReportName" placeholder="Enter report name">
+              <label class="form-label small fw-semibold mb-1">Report name</label>
+              <input class="form-control form-control-sm" maxlength="255" [(ngModel)]="prescriptionReportName" placeholder="Enter report name">
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Hospital name</label>
-              <select class="form-select" [(ngModel)]="prescriptionHospitalName">
+              <label class="form-label small fw-semibold mb-1">Hospital name</label>
+              <select class="form-select form-select-sm" [(ngModel)]="prescriptionHospitalName">
                 <option value="">Select hospital</option>
                 @for (hosp of hospitalOptions; track hosp) {
                   <option [value]="hosp">{{ hosp }}</option>
@@ -272,8 +276,8 @@
               </select>
             </div>
             <div class="col-12">
-              <label class="form-label fw-semibold">Description</label>
-              <textarea class="form-control" rows="2" maxlength="2000" [(ngModel)]="prescriptionDescription"></textarea>
+              <label class="form-label small fw-semibold mb-1">Description</label>
+              <textarea class="form-control form-control-sm" rows="2" maxlength="2000" [(ngModel)]="prescriptionDescription"></textarea>
             </div>
           </div>
 
@@ -282,21 +286,21 @@
             <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addPrescriptionMedicine()">Add medicine</button>
           </div>
           @for (medicine of prescriptionMedicines; track $index) {
-            <div class="border rounded-3 p-3 mb-2">
-              <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="border rounded-3 p-2 px-3 mb-2 bg-light bg-opacity-50">
+              <div class="d-flex justify-content-between align-items-center mb-1">
                 <strong class="small">Medicine {{ $index + 1 }}</strong>
                 @if (prescriptionMedicines.length > 1) {
-                  <button type="button" class="btn btn-sm btn-link text-danger" (click)="removePrescriptionMedicine($index)">Remove</button>
+                  <button type="button" class="btn btn-sm btn-link text-danger py-0" (click)="removePrescriptionMedicine($index)">Remove</button>
                 }
               </div>
               <div class="row g-2">
                 <div class="col-md-6">
-                  <label class="form-label small">Medicine name *</label>
-                  <input class="form-control" [(ngModel)]="medicine.medicineName" [ngModelOptions]="{standalone: true}" maxlength="255">
+                  <label class="form-label small mb-1">Medicine name *</label>
+                  <input class="form-control form-control-sm" [(ngModel)]="medicine.medicineName" [ngModelOptions]="{standalone: true}" maxlength="255">
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label small">Frequency *</label>
-                  <select class="form-select" [(ngModel)]="medicine.frequency" [ngModelOptions]="{standalone: true}">
+                  <label class="form-label small mb-1">Frequency *</label>
+                  <select class="form-select form-select-sm" [(ngModel)]="medicine.frequency" [ngModelOptions]="{standalone: true}">
                     <option value="">Select frequency</option>
                     @for (frequency of frequencyOptions; track frequency) {
                       <option [value]="frequency">{{ frequency }}</option>
@@ -304,16 +308,16 @@
                   </select>
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label small">Dosage</label>
-                  <input class="form-control" [(ngModel)]="medicine.dosage" [ngModelOptions]="{standalone: true}" placeholder="e.g. 500mg">
+                  <label class="form-label small mb-1">Dosage</label>
+                  <input class="form-control form-control-sm" [(ngModel)]="medicine.dosage" [ngModelOptions]="{standalone: true}" placeholder="e.g. 500mg">
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label small">Duration (days) *</label>
-                  <input type="number" class="form-control" min="1" step="1" [(ngModel)]="medicine.durationDays" [ngModelOptions]="{standalone: true}">
+                  <label class="form-label small mb-1">Duration (days) *</label>
+                  <input type="number" class="form-control form-control-sm" min="1" step="1" [(ngModel)]="medicine.durationDays" [ngModelOptions]="{standalone: true}">
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label small">Medication form</label>
-                  <select class="form-select" [(ngModel)]="medicine.medicationForm" [ngModelOptions]="{standalone: true}">
+                  <label class="form-label small mb-1">Medication form</label>
+                  <select class="form-select form-select-sm" [(ngModel)]="medicine.medicationForm" [ngModelOptions]="{standalone: true}">
                     <option value="">Select form</option>
                     @for (form of medicationFormOptions; track form) {
                       <option [value]="form">{{ form }}</option>
@@ -324,9 +328,9 @@
             </div>
           }
 
-          <div class="mt-3">
-            <label class="form-label fw-semibold">Upload files * (1–4 PDF, PNG, or JPEG; max 10 MB each)</label>
-            <input type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+          <div class="mt-2">
+            <label class="form-label small fw-semibold mb-1">Upload files * (1–4 PDF, PNG, or JPEG; max 10 MB each)</label>
+            <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
               multiple (change)="onPrescriptionFilesSelected($event)">
             @if (prescriptionFiles.length) {
               <ul class="small mt-2 mb-0">
@@ -338,9 +342,9 @@
           </div>
         </div>
 
-        <div class="d-flex justify-content-end gap-2 p-3 border-top">
-          <button type="button" class="btn btn-light" (click)="closePrescription()" [disabled]="prescriptionSubmitting">Cancel</button>
-          <button type="button" class="btn btn-primary" (click)="submitHospitalPrescription()" [disabled]="prescriptionSubmitting">
+        <div class="hc-rx-footer">
+          <button type="button" class="btn btn-sm btn-light border px-3" (click)="closePrescription()" [disabled]="prescriptionSubmitting">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary px-3 fw-semibold" (click)="submitHospitalPrescription()" [disabled]="prescriptionSubmitting">
             @if (prescriptionSubmitting) { Saving... } @else { Save prescription }
           </button>
         </div>
