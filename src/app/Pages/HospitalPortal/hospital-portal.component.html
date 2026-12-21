@@ -212,7 +212,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
           <select class="form-select" style="min-width: 225px; border-radius: 10px; font-size: 14px; font-weight: 500;"
             [(ngModel)]="selectedDashboardDoctorId" (ngModelChange)="onDashboardDoctorChange()">
-            <option value="">All Hospital Doctors ({{ hospitalDoctors.length }})</option>
+            <option value="">All Hospital Doctors</option>
             @for (doc of hospitalDoctors; track doc.id) {
               <option [value]="doc.id">{{ doc.fullName }}</option>
             }
