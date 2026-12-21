@@ -79,54 +79,6 @@ import { DoctorPrescriptionsComponent } from '../../../Pages/DoctorPortal/doctor
           <!-- Persistent single Jitsi host: NEVER unmounted while call is active -->
           <div class="acd-jitsi-wrap" [class.acd-jitsi-wrap-side]="callService.activeRoomTab === 'prescription'">
             <div #jitsiDockHost class="acd-jitsi-host"></div>
-
-            <div class="acd-controls">
-              <button
-                type="button"
-                class="btn btn-sm"
-                [class.btn-warning]="callService.isMuted"
-                [class.btn-light]="!callService.isMuted"
-                (click)="callService.toggleMute()">
-                {{ callService.isMuted ? 'Unmute' : 'Mute' }}
-              </button>
-
-              @if (!callService.isAudioOnly) {
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  [class.btn-warning]="callService.isVideoStopped"
-                  [class.btn-light]="!callService.isVideoStopped"
-                  (click)="callService.toggleVideo()">
-                  {{ callService.isVideoStopped ? 'Camera on' : 'Camera off' }}
-                </button>
-                @if (callService.activeRoomTab === 'consultation') {
-                  <button
-                    type="button"
-                    class="btn btn-sm"
-                    [class.btn-success]="callService.isScreenSharing"
-                    [class.btn-light]="!callService.isScreenSharing"
-                    (click)="callService.toggleScreenShare()">
-                    {{ callService.isScreenSharing ? 'Stop share' : 'Share screen' }}
-                  </button>
-                }
-              }
-
-              @if (callService.activeRoomTab === 'consultation') {
-                <button
-                  type="button"
-                  class="btn btn-sm btn-primary"
-                  (click)="callService.setRoomTab('prescription')">
-                  Write Prescription
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-light"
-                  (click)="callService.setRoomTab('consultation')">
-                  Full Video
-                </button>
-              }
-            </div>
           </div>
 
           <!-- Prescriptions Module Only (shown alongside live video when activeRoomTab === 'prescription') -->
